@@ -21,9 +21,9 @@ apps/android/**/local.properties
 *.p12
 keystore.properties
 
-# local caches / data
-.cache/
-data/
+# local caches / data (только в корне репозитория; Android-пакет .../fridgechef/data не игнорируется)
+/.cache/
+/data/
 *.sqlite
 *.sqlite-*
 *.db
