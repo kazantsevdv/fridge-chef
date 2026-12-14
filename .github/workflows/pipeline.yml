@@ -73,9 +73,22 @@ jobs:
             API_URL="http://10.0.2.2:8080/api/v1"
           fi
           echo "Android API base URL: ${API_URL}"
+          echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+          if [ -n "${ANDROID_HOME:-}" ] && [ -d "${ANDROID_HOME}/platforms" ]; then
+            ls "${ANDROID_HOME}/platforms" | tr '\n' ' '; echo
+          fi
           chmod +x ./gradlew
+          set +e
           ./gradlew :app:testDebugUnitTest :app:assembleRelease \
-            -Pfridge.apiBaseUrl="${API_URL}" --no-daemon --console=plain
+            -Pfridge.apiBaseUrl="${API_URL}" --no-daemon --console=plain 2>&1 | tee /tmp/gradle.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "Gradle exited with ${status}"
+            tail -n 12 /tmp/gradle.log | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit "$status"
 
       - name: Подготовка артефакта
         run: |
