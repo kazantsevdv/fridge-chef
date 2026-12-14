@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ApiError, createApiClient } from '../src/index.js';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const fixture = (name: string): unknown =>
+  JSON.parse(readFileSync(resolve(ROOT, '..', 'contracts', 'fixtures', name), 'utf8'));
+
+test('generateRecipe: шлёт X-Client, JSON и валидирует ответ', async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(fixture('recipe-catalog.json')), {
+      status: 201,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  const client = createApiClient({
+    baseUrl: 'http://localhost:8080/api/v1/',
+    client: 'web',
+    fetch: fakeFetch,
+  });
+  const recipe = await client.generateRecipe({
+    ingredients: ['яйца', 'помидоры'],
+    timeMinutes: 30,
+    servings: 2,
+  });
+
+  assert.equal(recipe.source, 'catalog');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]!.url, 'http://localhost:8080/api/v1/recipes');
+  const headers = calls[0]!.init.headers as Record<string, string>;
+  assert.equal(headers['x-client'], 'web');
+  assert.equal(headers['content-type'], 'application/json');
+  assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), {
+    ingredients: ['яйца', 'помидоры'],
+    timeMinutes: 30,
+    servings: 2,
+  });
+});
+
+test('ошибка API превращается в ApiError с кодом и requestId', async () => {
+  const fakeFetch = (async () =>
+    new Response(JSON.stringify(fixture('error.json')), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+    })) as typeof fetch;
+  const client = createApiClient({ baseUrl: 'http://x/api/v1', fetch: fakeFetch });
+  await assert.rejects(
+    () => client.generateRecipe({ ingredients: ['яйца'], timeMinutes: 30, servings: 2 }),
+    (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.status, 400);
+      assert.equal(error.code, 'VALIDATION_ERROR');
+      assert.equal(error.requestId, 'req_fixture_error');
+      return true;
+    },
+  );
+});
+
+test('битый ответ даёт INVALID_RESPONSE', async () => {
+  const fakeFetch = (async () =>
+    new Response(JSON.stringify({ unexpected: true }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })) as typeof fetch;
+  const client = createApiClient({ baseUrl: 'http://x/api/v1', fetch: fakeFetch });
+  await assert.rejects(
+    () => client.health(),
+    (error: unknown) => error instanceof ApiError && error.code === 'INVALID_RESPONSE',
+  );
+});

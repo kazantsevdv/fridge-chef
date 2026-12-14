@@ -1,0 +1,161 @@
+import {
+  CLIENT_HEADER,
+  ErrorResponseSchema,
+  HealthResponseSchema,
+  MetaResponseSchema,
+  RecipeListResponseSchema,
+  RecipeSchema,
+  type ClientKind,
+  type GenerateRecipeRequestInput,
+  type HealthResponse,
+  type MetaResponse,
+  type Recipe,
+  type RecipeListResponse,
+} from '@fridge-chef/contracts';
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string | null;
+
+  constructor(message: string, options: { status: number; code: string; requestId?: string | null }) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = options.status;
+    this.code = options.code;
+    this.requestId = options.requestId ?? null;
+  }
+}
+
+export interface ApiClientOptions {
+  /** Например "/api/v1" для веба или "https://host/api/v1" для Android/smoke-тестов. */
+  baseUrl: string;
+  /** Передаётся в заголовке X-Client и попадает в метаданные рецепта. */
+  client?: ClientKind;
+  fetch?: typeof globalThis.fetch;
+  /** Таймаут обычных запросов, мс. */
+  timeoutMs?: number;
+  /** Таймаут генерации (там работает LLM), мс. */
+  generationTimeoutMs?: number;
+}
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+export interface ApiClient {
+  health(options?: RequestOptions): Promise<HealthResponse>;
+  meta(options?: RequestOptions): Promise<MetaResponse>;
+  generateRecipe(input: GenerateRecipeRequestInput, options?: RequestOptions): Promise<Recipe>;
+  listRecipes(limit?: number, options?: RequestOptions): Promise<RecipeListResponse>;
+  getRecipe(id: string, options?: RequestOptions): Promise<Recipe>;
+}
+
+function normalizeBaseUrl(baseUrl: string): string {
+  return baseUrl.replace(/\/+$/, '');
+}
+
+interface SchemaLike<T> {
+  safeParse(value: unknown): { success: true; data: T } | { success: false };
+}
+
+export function createApiClient(options: ApiClientOptions): ApiClient {
+  const baseUrl = normalizeBaseUrl(options.baseUrl);
+  const client = options.client ?? 'api';
+  const fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const generationTimeoutMs = options.generationTimeoutMs ?? 90_000;
+
+  async function request<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    schema: SchemaLike<T>,
+    init: { body?: unknown; timeoutMs: number; signal?: AbortSignal },
+  ): Promise<T> {
+    const signals: AbortSignal[] = [AbortSignal.timeout(init.timeoutMs)];
+    if (init.signal) signals.push(init.signal);
+    const signal = signals.length === 1 ? signals[0] : AbortSignal.any(signals);
+
+    let response: Response;
+    try {
+      response = await fetchImpl(`${baseUrl}${path}`, {
+        method,
+        headers: {
+          accept: 'application/json',
+          [CLIENT_HEADER]: client,
+          ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
+        },
+        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+        signal,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error && error.name === 'TimeoutError'
+          ? 'Сервер не ответил вовремя'
+          : error instanceof Error
+            ? error.message
+            : 'Сетевая ошибка';
+      throw new ApiError(message, { status: 0, code: 'NETWORK_ERROR' });
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new ApiError('Сервер вернул не JSON', {
+        status: response.status,
+        code: 'INVALID_RESPONSE',
+        requestId: response.headers.get('x-request-id'),
+      });
+    }
+
+    if (!response.ok) {
+      const parsedError = ErrorResponseSchema.safeParse(payload);
+      if (parsedError.success) {
+        throw new ApiError(parsedError.data.error.message, {
+          status: response.status,
+          code: parsedError.data.error.code,
+          requestId: parsedError.data.error.requestId,
+        });
+      }
+      throw new ApiError(`HTTP ${response.status}`, {
+        status: response.status,
+        code: 'HTTP_ERROR',
+        requestId: response.headers.get('x-request-id'),
+      });
+    }
+
+    const parsed = schema.safeParse(payload);
+    if (!parsed.success) {
+      throw new ApiError('Ответ сервера не соответствует контракту', {
+        status: response.status,
+        code: 'INVALID_RESPONSE',
+        requestId: response.headers.get('x-request-id'),
+      });
+    }
+    return parsed.data;
+  }
+
+  return {
+    health: (opts) => request('GET', '/health', HealthResponseSchema, { timeoutMs, signal: opts?.signal }),
+    meta: (opts) => request('GET', '/meta', MetaResponseSchema, { timeoutMs, signal: opts?.signal }),
+    generateRecipe: (input, opts) =>
+      request('POST', '/recipes', RecipeSchema, {
+        body: input,
+        timeoutMs: generationTimeoutMs,
+        signal: opts?.signal,
+      }),
+    listRecipes: (limit, opts) => {
+      const query = limit !== undefined ? `?limit=${encodeURIComponent(String(limit))}` : '';
+      return request('GET', `/recipes${query}`, RecipeListResponseSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      });
+    },
+    getRecipe: (id, opts) =>
+      request('GET', `/recipes/${encodeURIComponent(id)}`, RecipeSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+  };
+}

@@ -1,0 +1,314 @@
+# Из холодильника · fridge-chef
+
+AI-сервис, который подбирает рецепт из открытого каталога или придумывает новый из того, что есть дома. Один и тот же API используют веб-интерфейс, Android-приложение и smoke-тесты деплоя. Монорепа: бэкенд, фронтенд, мобильное приложение, общие контракты, каталог рецептов и автоматический деплой на VPS.
+
+<p align="center">
+  <img src="docs/screenshots/web.png" width="62%" alt="Веб-интерфейс: рецепт из каталога" />
+  <img src="docs/screenshots/android.png" width="30%" alt="Android-приложение: тот же рецепт из каталога" />
+</p>
+
+## Что умеет
+
+- **Гибридный AI-подбор.** Пользователь отмечает продукты, время и порции (опционально — пожелание). Сервер нормализует ингредиенты, детерминированно ищет кандидатов в каталоге из **1301 рецепта**, затем DeepSeek выбирает лучший из топ-8 и объясняет выбор — или решает, что подходящего нет, и **придумывает рецепт с нуля** по той же строгой схеме.
+- **Один API — два клиента.** Веб (React + Vite) и Android (Kotlin + Jetpack Compose) работают с `/api/v1`, видят общую историю подборов и передают `X-Client: web|android`; `requestId`, `inputHash`, модель и версия промпта сохраняются в метаданных каждого рецепта.
+- **Общий контракт.** Zod-схемы в `packages/contracts` — единственный источник правды: из них собираются TypeScript-типы, OpenAPI, JSON-фикстуры для Android-тестов; бэкенд валидирует ими и вход, и JSON от модели.
+- **Каталог из открытого источника.** 1301 рецепт из русского Викиучебника (CC BY-SA 4.0) с атрибуцией, словарь из 973 канонических ингредиентов, отчёт сборки и воспроизводимый пайплайн.
+- **Автодеплой.** Push в `main` → проверки → сборка APK → Docker-образы → доставка на VPS по SSH → `docker compose up` → health/smoke с проверкой версии = SHA коммита → автоматический откат при провале. Секреты — только в GitHub Secrets и `/opt/fridge-chef/.env` (chmod 600).
+- **Поднимается с нуля одной командой.** `deploy/bootstrap.sh` на чистом VPS ставит Docker, копирует проект, собирает образы, запускает контейнеры и ждёт health. После перезагрузки VPS всё поднимается само (`restart: unless-stopped` + `systemctl enable docker`).
+
+## Архитектура
+
+```
+        Веб (React + Vite)                 Android (Kotlin + Compose, APK)
+        приложение в браузере               устанавливается артефактом из CI
+                 │                                       │
+                 └────────── HTTPS /api/v1/* ────────────┘
+                                    │
+                         Caddy (TLS Let's Encrypt, статика веба)
+                                    │  /api/*
+                         Fastify API (TypeScript, Node 24)
+                          │            │              │
+                   каталог 1301   SQLite (volume)   AiProvider ──▶ DeepSeek API
+                   рецепт + словарь  история          ключ только на сервере
+```
+
+Один домен: Caddy отдаёт статику веба и проксирует `/api/*` в API; API наружу не опубликован.
+
+### Структура монорепы
+
+```
+apps/
+  api/        Fastify + TypeScript: REST API, retrieval, AI-оркестрация, SQLite (node:sqlite)
+  web/        React 19 + Vite + TypeScript
+  android/    Kotlin + Jetpack Compose + Material 3, kotlinx.serialization, HttpURLConnection
+packages/
+  contracts/  Zod-схемы, константы, OpenAPI (openapi.json), общие JSON-фикстуры
+  api-client/ типизированный клиент: веб, smoke-тесты, бенчмарк
+catalog/
+  recipes.json     1301 рецепт (CC BY-SA 4.0), ~5 МБ
+  ingredients.json словарь 973 канонических ингредиентов и синонимов
+  REPORT.md        воронка сборки, категории, топ ингредиентов
+  SOURCES.md       ссылка и ревизия Викиучебника для каждого рецепта
+  LICENSE          CC BY-SA 4.0
+tools/
+  catalog/    fetch-pages → extract → build-dictionary → build-catalog → validate
+  bench/      замер на 20 запросах (docs/BENCH.md)
+deploy/
+  Dockerfile.api, Dockerfile.web, Caddyfile, docker-compose.yml, bootstrap.sh
+.github/workflows/pipeline.yml   CI/CD: проверки, APK, деплой
+docs/         BENCH.md, bench.json, скриншоты
+```
+
+### Общий код между слоями
+
+| Что | Где | Кто использует |
+|---|---|---|
+| Схемы запроса/ответа/ошибок, лимиты, подсказки, текст про базовые продукты | `packages/contracts/src` (Zod) | API (валидация входа и ответов LLM), веб, `api-client`, сборщик каталога |
+| OpenAPI 3.1 | `packages/contracts/openapi.json` (генерируется из Zod, CI проверяет актуальность) | документация, будущие клиенты |
+| Типизированный клиент | `packages/api-client` | веб, бенчмарк, smoke-тесты |
+| Фикстуры ответов | `packages/contracts/fixtures/*.json` | тесты контрактов (TS) и `ContractFixturesTest` (Android) |
+| Параметры UI | `GET /api/v1/meta` (лимиты, `timeOptions`, `suggestedIngredients`, `pantryAssumption`) | веб и Android получают одни и те же значения с сервера |
+
+Android-модели повторяют контракт и проверяются теми же фикстурами, что и TypeScript: если контракт изменился, а Android — нет, CI упадёт на `ContractFixturesTest`.
+
+## AI-пайплайн
+
+1. **Валидация входа** (`GenerateRecipeRequestSchema`): 1–15 продуктов, время 10–180 мин, 1–8 порций, пожелание до 200 символов, `excludeCatalogIds` до 30.
+2. **Нормализация ингредиентов** по словарю: «яйца» → `yaytso`, «помидоры» → `pomidor`, «куриная грудка» → `kuritsa`; запасной вариант — грубый стеммер для падежных форм.
+3. **Retrieval по каталогу (код, без LLM):** для каждого рецепта считаются покрытие обязательных ингредиентов (`coverage`), доля использованных продуктов пользователя (`usage`) и число недостающих; жёсткие фильтры — время и `excludeCatalogIds`. Берётся до 8 кандидатов с разнообразием по категориям.
+4. **LLM-выбор (DeepSeek, `recipes.select.v1`):** модель получает запрос и топ-8 кандидатов и возвращает `{decision: "catalog", catalogId, reason}` или `{decision: "generate", reason}`. `catalogId` обязан быть из списка; ответ валидируется Zod, при ошибке — один ремонтный запрос. Текст, шаги и количества каталожного рецепта берутся **из каталога**, не из ответа модели; порции пересчитываются детерминированно.
+5. **Генерация (DeepSeek, `recipes.generate.v1`):** если кандидатов нет или модель решила, что они не подходят, модель придумывает рецепт в JSON-режиме. Сервер проверяет схему, `timeMinutes ≤ доступного времени`, точное число порций, наличие `reason`; один ремонтный ретрай. Флаги `have` и `pantry` пересчитываются детерминированно.
+6. **Сохранение:** каждый успешный результат — снапшот в SQLite с `source`, `catalogId`, `model`, `promptVersion`, `inputHash`, `client`, `requestId`, `latencyMs`.
+7. **Деградация:** если LLM недоступен, но кандидаты в каталоге есть — возвращается лучший по score с `aiUsed: false` и пометкой в UI. Если кандидатов нет — `502 AI_UNAVAILABLE` по контракту ошибок.
+
+Базовые продукты (**соль, перец, вода, растительное масло**) считаются имеющимися: они не попадают в «докупить». Это явно написано в UI и в `/meta`.
+
+**Один и тот же запрос с веба и Android** даёт одинаковый `inputHash` (SHA-256 от нормализованных продуктов, времени, порций, пожелания и `excludeCatalogIds`) и разные `requestId`/`client`. Метаданные видны в карточке рецепта и в логе API.
+
+### Каталог
+
+- Источник: [русский Викиучебник](https://ru.wikibooks.org/wiki/Категория:Рецепты), 1402 страницы, лицензия **CC BY-SA 4.0**.
+- Воронка: 1402 страницы → 17 не разобрались при извлечении → 53 отклонены как непригодные → 30 отсеяны гейтом качества → 1 дубликат → **1301 рецепт**.
+- В среднем 8.0 ингредиентов и 6.2 шага на рецепт; 1025 рецептов используют базовые продукты; 967 уникальных ингредиентов задействовано в рецептах, словарь — 973 позиции.
+- Категории: основные блюда 444, соусы 181, супы 173, закуски 142, выпечка 128, десерты 112, салаты 71, напитки 32, завтраки 18. Подробнее — [catalog/REPORT.md](catalog/REPORT.md), атрибуция — [catalog/SOURCES.md](catalog/SOURCES.md).
+- КБЖУ есть только у 3 рецептов, где оно было в исходнике; у AI-рецептов это оценка модели с пометкой «примерно». Время приготовления там, где его не было в тексте, оценено моделью на этапе сборки.
+- Каталог и словарь лежат в репозитории и попадают в Docker-образ; в рантайме никаких запросов к Викиучебнику нет. Времена и порции в каталоге — базовые; при запросе на другое число порций числовые количества пересчитываются.
+
+Пересобрать каталог (нужны сеть и `DEEPSEEK_API_KEY` в локальном `.env`; кэши в `.cache/catalog` не коммитятся):
+
+```bash
+npm run catalog:fetch
+npm run catalog:extract -- --concurrency 12   # ~5 минут, ~$1.3 на DeepSeek
+npm run catalog:dictionary                    # кластеризация 1977 названий в 973 канонических продукта
+npm run catalog:build
+npm run catalog:validate
+```
+
+### Замер на 20 запросах
+
+Полная таблица — [docs/BENCH.md](docs/BENCH.md). Кратко (`tools/bench/bench.ts`, живой API + DeepSeek, каталог 1301):
+
+| Показатель | Значение |
+|---|---:|
+| Успешных ответов | 20/20 |
+| Выбрано из каталога | 10/20 |
+| Придумано AI | 10/20 |
+| Типовые наборы (q01–q13), попавшие в каталог | 8/13 |
+| Среднее время ответа: каталог | ~0.8 с |
+| Среднее время ответа: генерация | ~3.0 с |
+
+## API
+
+База: `/api/v1`. Полная спецификация — [packages/contracts/openapi.json](packages/contracts/openapi.json).
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| `GET` | `/health` | `{status, version, catalogSize, catalogVersion, time}` — используется healthcheck'ами и smoke-тестом деплоя |
+| `GET` | `/meta` | лимиты, варианты времени, подсказки продуктов, текст про базовые продукты |
+| `POST` | `/recipes` | подобрать/сгенерировать рецепт, сохранить в историю; заголовок `X-Client: web\|android\|api\|test` |
+| `GET` | `/recipes?limit=20` | история (общая для всех устройств), `limit` 1–50 |
+| `GET` | `/recipes/:id` | рецепт из истории |
+
+```bash
+curl -sS -X POST http://127.0.0.1:8080/api/v1/recipes \
+  -H 'content-type: application/json' -H 'x-client: api' \
+  -d '{"ingredients":["яйца","помидоры","сыр"],"timeMinutes":30,"servings":2,"note":"без духовки"}'
+```
+
+Ответ `201`:
+
+```json
+{
+  "id": "rcp_...",
+  "source": "catalog",
+  "title": "Сыр в тесте",
+  "timeMinutes": 20,
+  "servings": 2,
+  "ingredients": [{ "name": "Сыр твёрдых сортов", "amount": "100 г", "have": true, "pantry": false }],
+  "steps": ["..."],
+  "kbjuPerServing": null,
+  "tip": null,
+  "reason": "Этот рецепт использует больше всего имеющихся продуктов и укладывается в 30 минут на 2 порции.",
+  "catalog": { "id": "wb-11492", "sourceName": "Викиучебник", "sourceUrl": "https://ru.wikibooks.org/wiki/...", "license": "CC BY-SA 4.0", "revision": 255306 },
+  "meta": { "requestId": "req_...", "client": "api", "aiUsed": true, "model": "deepseek-chat", "promptVersion": "recipes.select.v1", "inputHash": "b3f4d232...", "createdAt": "...", "latencyMs": 936 }
+}
+```
+
+Ошибки всегда в едином формате `{"error":{"code","message","requestId"}}`: `VALIDATION_ERROR` (400), `RECIPE_NOT_FOUND` / `NOT_FOUND` (404), `RATE_LIMITED` (429 + `Retry-After`), `AI_UNAVAILABLE` / `AI_INVALID_OUTPUT` (502), `INTERNAL_ERROR` (500). На `POST /recipes` действует rate limit по IP (по умолчанию 120 запросов за 10 минут, настраивается `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS`). `X-Request-Id` возвращается в каждом ответе.
+
+## Локальный запуск
+
+Нужны Node.js 24+ и npm. Для Android — JDK 17+ и Android SDK (compileSdk 37).
+
+```bash
+cp .env.example .env          # впишите DEEPSEEK_API_KEY; .env в .gitignore
+npm install
+npm run build:libs
+npm run dev:api               # http://127.0.0.1:8080 (читает .env из корня)
+npm run dev:web               # http://127.0.0.1:5173 (Vite проксирует /api на 8080)
+```
+
+Без `DEEPSEEK_API_KEY` сервер поднимется, но AI-эндпоинты будут отвечать `502` (каталожная деградация работает только при наличии кандидатов). Для реальных запросов ключ нужен в `.env`.
+
+Проверки:
+
+```bash
+npm run typecheck
+npm test                      # контракты, api-client, API (13 тестов на Fastify inject + scripted LLM)
+npm run catalog:validate
+npm run build                 # контракты, api-client, API, веб
+```
+
+Android:
+
+```bash
+cd apps/android
+ANDROID_HOME=$HOME/Android/Sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug \
+  -Pfridge.apiBaseUrl=http://10.0.2.2:8080/api/v1 --no-daemon
+# APK: app/build/outputs/apk/debug/app-debug.apk (applicationId ...fridgechef.debug)
+```
+
+`10.0.2.2` — это localhost компьютера из эмулятора Android. Для release-сборки адрес API задаётся через `-Pfridge.apiBaseUrl=https://ваш-домен/api/v1` или переменную `FRIDGE_API_BASE_URL`; в CI он собирается из секрета `APP_DOMAIN`. Release-APK для демо подписывается debug-ключом (для магазина добавьте собственный keystore в секреты). Ключ DeepSeek в APK не попадает — приложение ходит только в наш API.
+
+Docker Compose локально (без TLS):
+
+```bash
+# в .env: DEEPSEEK_API_KEY=..., APP_DOMAIN=:80, HTTP_PORT=8080, HTTPS_PORT=8443
+docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+curl http://127.0.0.1:8080/api/v1/health
+```
+
+## Деплой на VPS
+
+### Что нужно
+
+- VPS с Ubuntu 22.04/24.04 (или другим Linux с systemd и apt): 1–2 vCPU, 2 ГБ RAM, 10 ГБ диска достаточно — тяжёлая сборка идёт в CI, на VPS только Caddy, Node API и SQLite.
+- SSH-доступ с правами root или `sudo` без пароля (ключ, например `~/.ssh/vps`).
+- Открытые порты 80 и 443; A-запись домена указывает на IP VPS. Если своего домена нет, подойдёт `203-0-113-10.sslip.io` (IP с дефисами + `.sslip.io`) — Caddy выпустит сертификат Let's Encrypt.
+- Репозиторий на GitHub; Actions включены.
+
+### Секреты GitHub Actions
+
+Добавьте в **Settings → Secrets and variables → Actions → Secrets**:
+
+| Секрет | Значение |
+|---|---|
+| `VPS_HOST` | IP или хост VPS |
+| `VPS_USER` | SSH-пользователь (например, `root` или `ubuntu`) |
+| `VPS_SSH_KEY` | приватный SSH-ключ целиком (с `-----BEGIN ...-----`) |
+| `VPS_PORT` | необязательно, по умолчанию 22 |
+| `DEEPSEEK_API_KEY` | ключ DeepSeek; в репозиторий не попадает |
+| `APP_DOMAIN` | домен без схемы, например `fridge.example.com` |
+
+Необязательные **Variables**: `DEEPSEEK_MODEL` (по умолчанию `deepseek-chat`), `DEEPSEEK_BASE_URL`. Пока секреты не заданы, job `prepare` выставляет `deploy_ready=false`, и деплой пропускается с уведомлением — остальные проверки и сборка APK зелёные.
+
+### Первый запуск на чистом VPS — одной командой
+
+Из корня репозитория (ключ и домен можно не передавать в строке, а положить в локальный `.env`, который не коммитится):
+
+```bash
+DEEPSEEK_API_KEY=sk-... APP_DOMAIN=fridge.example.com \
+  ./deploy/bootstrap.sh root@203.0.113.10 --identity ~/.ssh/vps
+```
+
+Скрипт: проверит SSH → поставит Docker и compose-плагин, включит автозапуск Docker → скопирует проект в `/opt/fridge-chef` (без `.git`, `node_modules`, Android и кэшей) → создаст `/opt/fridge-chef/.env` с правами 600 → соберёт образы и поднимет контейнеры → будет ждать `https://<домен>/api/v1/health` (или HTTP, если `APP_DOMAIN=:80`). Повторный запуск идемпотентен. Скрипт печатает итоговый URL и health-JSON.
+
+### Что происходит после push в main
+
+`.github/workflows/pipeline.yml`:
+
+1. **`node-checks`** — `npm ci`, сборка общих пакетов, проверка актуальности OpenAPI/фикстур, typecheck, тесты, `catalog:validate`, сборка веба, скан секретов gitleaks.
+2. **`android`** — юнит-тесты (включая `ContractFixturesTest`), release-APK с адресом API из `APP_DOMAIN`, загрузка артефакта **`fridge-chef-android-apk`** (`fridge-chef-android-<sha>.apk`, 30 дней).
+3. **`prepare`** — проверяет, что ветка `main` и все секреты деплоя заданы.
+4. **`deploy`** (только `main` и при наличии секретов, после успеха первых трёх job'ов):
+   - собирает Docker-образы `fridge-chef-api:<sha>` и `fridge-chef-web:<sha>`;
+   - доставляет их на VPS через `docker save | gzip | ssh … docker load` — без registry и лишних токенов;
+   - обновляет `/opt/fridge-chef/deploy/docker-compose.yml` и `.env` (chmod 600, `IMAGE_TAG=<sha>`);
+   - `docker compose up -d --no-build --remove-orphans`;
+   - ждёт, пока `https://<APP_DOMAIN>/api/v1/health` вернёт `version == <sha>` (до 2 минут), проверяет `/meta`, главную страницу и делает один AI-smoke-запрос;
+   - при провале health-теста автоматически возвращает предыдущий `IMAGE_TAG` из `.env` и поднимает его (`up -d --no-build`), job падает.
+
+Секреты не хранятся в репозитории: в нём только `.env.example`, `.env*` и keystore-файлы в `.gitignore`, а CI дополнительно прогоняет gitleaks. Ключ DeepSeek есть только в GitHub Secrets и `/opt/fridge-chef/.env` на VPS; в Docker-образы, веб-бандл, APK и логи он не попадает (в логах — только факт `deepseekConfigured`).
+
+### Перезагрузка VPS
+
+- Docker включён в автозапуск (`systemctl enable --now docker` в `bootstrap.sh`).
+- У сервисов `restart: unless-stopped`, healthcheck у API, `depends_on: condition: service_healthy` у веба.
+- Данные — в named volume `fridge_data` (SQLite), сертификаты Caddy — в `caddy_data`/`caddy_config`.
+
+Проверка:
+
+```bash
+ssh root@<VPS_HOST> reboot
+# через ~30–60 секунд:
+curl -fsS https://<APP_DOMAIN>/api/v1/health
+curl -fsS 'https://<APP_DOMAIN>/api/v1/recipes?limit=5'   # история сохранилась
+```
+
+### Ручной откат
+
+```bash
+ssh root@<VPS_HOST>
+cd /opt/fridge-chef
+# посмотреть доступные теги образов:
+docker images | grep fridge-chef
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<предыдущий-sha>/' .env
+docker compose -f deploy/docker-compose.yml --env-file .env up -d --no-build --remove-orphans
+```
+
+## Проверка
+
+Локально проверено (и воспроизводится командами из репозитория):
+
+- `npm test` — 13 тестов API (выбор из каталога, генерация, ремонтные ретраи, деградация без AI, валидация, rate limit, ранжирование), тесты контрактов и `api-client`; `catalog:validate` — 1301 рецепт, 0 ошибок; `ContractFixturesTest` в Android — 6 тестов.
+- Один и тот же запрос `["яйца","помидоры","сыр"], 30 мин, 2 порции` с веба и с Android-эмулятора (APK установлен через adb) вернул карточку «Сыр в тесте» из каталога; `inputHash` совпал (`b3f4d232af…`), `requestId` и `client` различаются; запись с Android появилась в истории веба и наоборот.
+- Docker Compose-стек (api + web/Caddy) поднят локально: `GET /` отдаёт SPA, `POST /api/v1/recipes` через Caddy возвращает рецепт и сохраняет его в volume; после `docker restart` контейнеров health и история на месте.
+- `tools/bench/bench.ts`: 20/20 успешных ответов, 10 из каталога, 10 сгенерировано — см. [docs/BENCH.md](docs/BENCH.md).
+
+Чек-лист после настройки VPS (заполняется после первого деплоя):
+
+```bash
+# 1. Health и версия = текущий SHA
+curl -fsS https://<APP_DOMAIN>/api/v1/health
+# 2. Один и тот же запрос с разных клиентов; сверить inputHash/requestId в ответах
+curl -fsS -X POST https://<APP_DOMAIN>/api/v1/recipes -H 'content-type: application/json' -H 'x-client: web' \
+  -d '{"ingredients":["яйца","помидоры","сыр"],"timeMinutes":30,"servings":2}'
+curl -fsS -X POST https://<APP_DOMAIN>/api/v1/recipes -H 'content-type: application/json' -H 'x-client: android' \
+  -d '{"ingredients":["яйца","помидоры","сыр"],"timeMinutes":30,"servings":2}'
+# 3. История общая
+curl -fsS 'https://<APP_DOMAIN>/api/v1/recipes?limit=3'
+# 4. Перезагрузка VPS и повторный health
+```
+
+## Ограничения и что можно улучшить
+
+- Нет аккаунтов и приватности: история и каталог общие для всех, кто знает URL; AI-эндпоинт прикрыт rate limit по IP и лимитом длины входа. Для публичного продакшена стоит добавить авторизацию и распределённый rate limit (Redis).
+- SQLite и in-memory rate limit рассчитаны на один инстанс API; при масштабировании — Postgres и общий лимитер.
+- 1301 рецепт из Викиучебника неоднородны по качеству: время приготовления часто оценено моделью, КБЖУ почти нигде нет, встречаются неудачные формулировки в шагах. Гейт качества и отчёт сборки лежат в `tools/catalog` и `catalog/REPORT.md`.
+- Android release-APK в CI подписан debug-ключом (это артефакт для проверки, не для публикации в магазине); стриминга ответа нет; «Ещё вариант» исключает уже показанные каталожные рецепты и переспрашивает модель.
+- Кэш извлечения каталога (`.cache/catalog`) намеренно не коммитится; для пересборки каталога нужен сетевой доступ к Викиучебнику и ключ DeepSeek.
+
+## Лицензии
+
+- Код сервиса — MIT (см. [LICENSE](LICENSE)).
+- Каталог рецептов и производные данные (`catalog/`) — CC BY-SA 4.0, происходит от русского Викиучебника; атрибуция и ревизии — в [catalog/SOURCES.md](catalog/SOURCES.md), условия — в [catalog/LICENSE](catalog/LICENSE).

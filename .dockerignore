@@ -1,0 +1,15 @@
+.git
+.cache
+data
+node_modules
+**/node_modules
+**/dist
+**/build
+apps/android
+*.mp4
+*.7z
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store

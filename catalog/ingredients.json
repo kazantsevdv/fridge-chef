@@ -1,0 +1,8431 @@
+{
+  "version": "2026-12-14",
+  "generatedAt": "2026-12-14T16:27:23.260Z",
+  "ingredients": [
+    {
+      "id": "abgora",
+      "name": "Абгора",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "abrikos",
+      "name": "Абрикос",
+      "aliases": [
+        "абрикосы"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "abrikosovyy-marmelad",
+      "name": "Абрикосовый мармелад",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "avokado",
+      "name": "Авокадо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "agar-agar",
+      "name": "Агар-агар",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "adzhika",
+      "name": "Аджика",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "ayva",
+      "name": "Айва",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "ayvar",
+      "name": "Айвар",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "alycha",
+      "name": "Алыча",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "alycha-sushenaya",
+      "name": "Алыча сушёная",
+      "aliases": [
+        "алыча или слива сушеная"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "amchur",
+      "name": "Амчур",
+      "aliases": [
+        "амчур порошок манго"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "ananas",
+      "name": "Ананас",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "angliyskiy-krem",
+      "name": "Английский крем",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "angliyskiy-maslyanyy-sous",
+      "name": "Английский масляный соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "angliyskiy-maffin",
+      "name": "Английский маффин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "anis",
+      "name": "Анис",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "antonovskoe-yabloko",
+      "name": "Антоновское яблоко",
+      "aliases": [
+        "антоновские яблоки"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "anchous",
+      "name": "Анчоус",
+      "aliases": [
+        "анчоусы",
+        "соленое филе анчоусов",
+        "филе анчоуса в масле",
+        "филе анчоусов",
+        "филе анчоусов соленое",
+        "филе соленых анчоусов"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "anchousnaya-essentsiya",
+      "name": "Анчоусная эссенция",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "anchousnoe-maslo",
+      "name": "Анчоусное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "apelsin",
+      "name": "Апельсин",
+      "aliases": [
+        "красный апельсин"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "apelsinovaya-korka",
+      "name": "Апельсиновая корка",
+      "aliases": [
+        "апельсиновая шкурка",
+        "сушеные корочки апельсина"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "apelsinovaya-smes-dlya-chizkeyka",
+      "name": "Апельсиновая смесь для чизкейка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "apelsinovaya-tsedra",
+      "name": "Апельсиновая цедра",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "apelsinovyy-sahar",
+      "name": "Апельсиновый сахар",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "apelsinovyy-sok",
+      "name": "Апельсиновый сок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "arahis",
+      "name": "Арахис",
+      "aliases": [],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "arahisovoe-maslo",
+      "name": "Арахисовое масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "arahisovyy-sous",
+      "name": "Арахисовый соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "arbuz",
+      "name": "Арбуз",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "arganovoe-maslo",
+      "name": "Аргановое масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "aromaty",
+      "name": "Ароматы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "artishok",
+      "name": "Артишок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "asafetida",
+      "name": "Асафетида",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "baget",
+      "name": "Багет",
+      "aliases": [
+        "багет итальянский или французский"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "badyan",
+      "name": "Бадьян",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "bazilik",
+      "name": "Базилик",
+      "aliases": [
+        "базилик зеленый",
+        "базилик свежий",
+        "зелень базилика"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "baklazhan",
+      "name": "Баклажан",
+      "aliases": [
+        "баклажаны"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "balzamicheskiy-uksus",
+      "name": "Бальзамический уксус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "bamiya",
+      "name": "Бамия",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "banan",
+      "name": "Банан",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "bananovyy-liker",
+      "name": "Банановый ликёр",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "baraniy-zheludok",
+      "name": "Бараний желудок",
+      "aliases": [
+        "бараний или свиной желудок"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "baraniy-zhir",
+      "name": "Бараний жир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "baranina",
+      "name": "Баранина",
+      "aliases": [
+        "баранина без реберной кости",
+        "баранина говядина или свинина",
+        "баранина или говядина",
+        "баранина или свинина",
+        "баранина с костями",
+        "баранина с реберной костью",
+        "баранья грудинка",
+        "баранья грудинка копченая",
+        "баранья лопатка"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "barane-serdtse",
+      "name": "Баранье сердце",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "barani-kishki",
+      "name": "Бараньи кишки",
+      "aliases": [
+        "бараньи тонкие кишки"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "barani-nozhki",
+      "name": "Бараньи ножки",
+      "aliases": [
+        "бараньи или свиные ножки"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "barani-potroha",
+      "name": "Бараньи потроха",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "barani-pochki",
+      "name": "Бараньи почки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "barani-semenniki",
+      "name": "Бараньи семенники",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "baranya-golova",
+      "name": "Баранья голова",
+      "aliases": [
+        "баранья или свиная голова"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "baranya-pechen",
+      "name": "Баранья печень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "barbaris",
+      "name": "Барбарис",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "batat",
+      "name": "Батат",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "baton",
+      "name": "Батон",
+      "aliases": [
+        "хлеб белый",
+        "хлеб черствый"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "bedrenets",
+      "name": "Бедренец",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "bekon",
+      "name": "Бекон",
+      "aliases": [
+        "бекон в полосках",
+        "бекон грудинка",
+        "бекон жирный",
+        "бекон постный",
+        "бекон сухой",
+        "канадский бекон"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "belaya-passerovka",
+      "name": "Белая пассеровка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "belaya-fasol",
+      "name": "Белая фасоль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "beloe-vino",
+      "name": "Белое вино",
+      "aliases": [
+        "белое столовое вино",
+        "белое сухое вино"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "beloe-konsome",
+      "name": "Белое консоме",
+      "aliases": [
+        "белый консоме"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "belokochannaya-kapusta",
+      "name": "Белокочанная капуста",
+      "aliases": [
+        "белая капуста",
+        "капуста белокочанная"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "belye-suhari",
+      "name": "Белые сухари",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "belyy-bulon",
+      "name": "Белый бульон",
+      "aliases": [
+        "белый куриный бульон",
+        "белый мясной бульон"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "belyy-vermut",
+      "name": "Белый вермут",
+      "aliases": [
+        "сухой белый вермут"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "belyy-vinnyy-uksus",
+      "name": "Белый винный уксус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "belyy-grib",
+      "name": "Белый гриб",
+      "aliases": [
+        "белые грибы",
+        "белые сушеные грибы",
+        "сухие белые грибы"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "belyy-kvas",
+      "name": "Белый квас",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "belyy-koren",
+      "name": "Белый корень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "belyy-myasnoy-sous",
+      "name": "Белый мясной соус",
+      "aliases": [
+        "белый соус"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "belyy-perets",
+      "name": "Белый перец",
+      "aliases": [
+        "молотый белый перец"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "belyy-ris",
+      "name": "Белый рис",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "belyy-ru",
+      "name": "Белый ру",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "belyy-uksus",
+      "name": "Белый уксус",
+      "aliases": [
+        "белый уксус 9%"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "belyy-hleb",
+      "name": "Белый хлеб",
+      "aliases": [
+        "белый хлеб для тостов",
+        "белый черствый хлеб",
+        "мякиш белого хлеба",
+        "тертый белый хлеб"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "belyy-shokolad",
+      "name": "Белый шоколад",
+      "aliases": [
+        "шоколад белый"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "berbere",
+      "name": "Бербере",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "bikarbonat-ammoniya",
+      "name": "Бикарбонат аммония",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "biskvit",
+      "name": "Бисквит",
+      "aliases": [
+        "бисквиты"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "bob",
+      "name": "Боб",
+      "aliases": [
+        "бобы",
+        "отварные садовые или соевые бобы"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "boby-adzuki",
+      "name": "Бобы адзуки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "boby-obzharennye",
+      "name": "Бобы обжаренные",
+      "aliases": [
+        "перетертые обжаренные бобы"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "bok-choy",
+      "name": "Бок-чой",
+      "aliases": [
+        "капуста бок-чой"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "bolgarskiy-perets",
+      "name": "Болгарский перец",
+      "aliases": [
+        "болгарский перец или помидор",
+        "болгарский перец или чили",
+        "красный болгарский перец",
+        "красный сладкий перец",
+        "перец болгарский",
+        "перец болгарский длинный",
+        "перец болгарский желтый",
+        "перец болгарский зеленый",
+        "перец болгарский красный",
+        "перец болгарский круглый бабура",
+        "перец болгарский сладкий",
+        "перец красный свежий",
+        "перец красный стручковый жгучий",
+        "перец полусладкий",
+        "перец сладкий",
+        "перец сладкий красный",
+        "перец сладкий свежий",
+        "перец сладкий стручковый",
+        "перец стручковый",
+        "перец чили сладкий",
+        "сладкий перец"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "borschevik",
+      "name": "Борщевик",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "brez",
+      "name": "Брез",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "brendi",
+      "name": "Бренди",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "brokkoli",
+      "name": "Брокколи",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "brusnika",
+      "name": "Брусника",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "brynza",
+      "name": "Брынза",
+      "aliases": [
+        "брынза или фета"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "bryukva",
+      "name": "Брюква",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "bryusselskaya-kapusta",
+      "name": "Брюссельская капуста",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "buket-garni",
+      "name": "Букет гарни",
+      "aliases": [
+        "букет гарни из зелени",
+        "букет зелени"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "bulgur",
+      "name": "Булгур",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "bulochka",
+      "name": "Булочка",
+      "aliases": [
+        "булочки воздушные",
+        "булочки с хрустящей корочкой"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "bulochka-dlya-gamburgera",
+      "name": "Булочка для гамбургера",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "bulochka-dlya-hot-doga",
+      "name": "Булочка для хот-дога",
+      "aliases": [
+        "булочка для хот-догов"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "bulon",
+      "name": "Бульон",
+      "aliases": [
+        "бульон грибной",
+        "бульон даси",
+        "бульон из бараньих костей",
+        "бульон из дичи",
+        "бульон из телятины",
+        "бульон или вода",
+        "бульон или кипяченая вода",
+        "бульон или отвар",
+        "бульон куриный",
+        "бульон мясной",
+        "бульон отвар или вода",
+        "высаженный красный бульон"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "bulonnyy-kubik",
+      "name": "Бульонный кубик",
+      "aliases": [
+        "бульонные кубики"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "bychok",
+      "name": "Бычок",
+      "aliases": [
+        "бычки свежие"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "vakame",
+      "name": "Вакаме",
+      "aliases": [
+        "вакаме сушеная"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "vanilin",
+      "name": "Ванилин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "vanil",
+      "name": "Ваниль",
+      "aliases": [
+        "ванильная палочка",
+        "ванильная эссенция",
+        "ванильный экстракт"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "vanilnoe-morozhenoe",
+      "name": "Ванильное мороженое",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "vanilnyy-sahar",
+      "name": "Ванильный сахар",
+      "aliases": [
+        "сахар ванильный"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "varenaya-kolbasa",
+      "name": "Варёная колбаса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "varene",
+      "name": "Варенье",
+      "aliases": [
+        "варенье из черной смородины",
+        "варенье или пастила",
+        "варенье смородиновое",
+        "виноградное желе или джем",
+        "сливовое варенье"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "vermishel",
+      "name": "Вермишель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "vetchina",
+      "name": "Ветчина",
+      "aliases": [
+        "ветчина вареная",
+        "ветчина нежирная сырая",
+        "ветчина постная",
+        "ветчина сырая",
+        "отварная ветчина"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "viziga",
+      "name": "Визига",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "vinnyy-kamen",
+      "name": "Винный камень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "vinnyy-uksus",
+      "name": "Винный уксус",
+      "aliases": [
+        "виноградный уксус"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "vino",
+      "name": "Вино",
+      "aliases": [
+        "вино белое",
+        "вино белое сухое",
+        "вино розовое",
+        "виноградное вино",
+        "испанское вино"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "vinograd",
+      "name": "Виноград",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "vinogradnyy-list",
+      "name": "Виноградный лист",
+      "aliases": [
+        "виноградные листья"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "vinogradnyy-uksus",
+      "name": "Виноградный уксус",
+      "aliases": [
+        "красный виноградный уксус"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "vishnya",
+      "name": "Вишня",
+      "aliases": [
+        "ветка вишни",
+        "вишневые листья",
+        "вишня без косточек",
+        "вишня или слива",
+        "вишня или черешня из компота",
+        "вишня консервированная",
+        "вишня маринованная"
+      ],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "voda",
+      "name": "Вода",
+      "aliases": [
+        "вода для варки",
+        "вода для жженки",
+        "вода или бульон",
+        "вода или куриный бульон",
+        "вода или молоко",
+        "вода или мясной бульон",
+        "вода кипяченая холодная",
+        "вода со льдом",
+        "вода теплая",
+        "вода холодная",
+        "газированная вода",
+        "горячая вода",
+        "горячая вода кипяток",
+        "горячая жидкость соус или суп",
+        "жидкость вода молоко или сливки",
+        "лед или очень холодная вода",
+        "теплая вода",
+        "холодная вода"
+      ],
+      "pantry": true,
+      "category": "Напитки"
+    },
+    {
+      "id": "vodka",
+      "name": "Водка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "vorobey",
+      "name": "Воробей",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "vusterskiy-sous",
+      "name": "Вустерский соус",
+      "aliases": [
+        "вустерширский соус"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "vymya",
+      "name": "Вымя",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "vyalenyy-pomidor",
+      "name": "Вяленый помидор",
+      "aliases": [
+        "вяленые помидоры"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "galangal",
+      "name": "Галангал",
+      "aliases": [
+        "молотый галангал"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "galeta",
+      "name": "Галета",
+      "aliases": [
+        "галеты"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "garam-masala",
+      "name": "Гарам масала",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "garnir",
+      "name": "Гарнир",
+      "aliases": [
+        "гарнир овощной"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "gashenaya-izvest",
+      "name": "Гашеная известь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "gvozdika",
+      "name": "Гвоздика",
+      "aliases": [
+        "гвоздика в порошке",
+        "гвоздика молотая"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "glazur",
+      "name": "Глазурь",
+      "aliases": [
+        "глазурь с киршем"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "govyadina",
+      "name": "Говядина",
+      "aliases": [
+        "говядина вареная",
+        "говядина консервированная",
+        "говядина на кости",
+        "говядина отварная",
+        "говядина постная",
+        "говядина сырая",
+        "говядина тонкий или толстый край",
+        "говяжье филе",
+        "говяжья вырезка",
+        "говяжья голяшка",
+        "говяжья диафрагма"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhiy-bulon",
+      "name": "Говяжий бульон",
+      "aliases": [
+        "говяжий бульон в кубиках",
+        "говяжий или куриный бульон"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "govyazhiy-zheludok",
+      "name": "Говяжий желудок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhiy-zhir",
+      "name": "Говяжий жир",
+      "aliases": [
+        "говяжий почечный жир"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "govyazhiy-mozg",
+      "name": "Говяжий мозг",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhiy-sok",
+      "name": "Говяжий сок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "govyazhiy-farsh",
+      "name": "Говяжий фарш",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhiy-yazyk",
+      "name": "Говяжий язык",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhe-serdtse",
+      "name": "Говяжье сердце",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhi-ili-svinye-nogi",
+      "name": "Говяжьи или свиные ноги",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhi-kosti",
+      "name": "Говяжьи кости",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhi-nogi-i-guby-gole",
+      "name": "Говяжьи ноги и губы голье",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhi-nozhki-i-rubtsy",
+      "name": "Говяжьи ножки и рубцы",
+      "aliases": [
+        "говяжьи или бараньи ножки и рубцы"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhi-pochki",
+      "name": "Говяжьи почки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhi-hvosty",
+      "name": "Говяжьи хвосты",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "govyazhya-grudinka",
+      "name": "Говяжья грудинка",
+      "aliases": [
+        "соленая говяжья грудинка"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "golen-indeyki",
+      "name": "Голень индейки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "gollandskiy-sous",
+      "name": "Голландский соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "golova-lososya",
+      "name": "Голова лосося",
+      "aliases": [
+        "головы лосося"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "gorbusha-konservirovannaya",
+      "name": "Горбуша консервированная",
+      "aliases": [
+        "горбуша консервированная в собственном соку"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "goroh",
+      "name": "Горох",
+      "aliases": [
+        "горох или чечевица",
+        "лущеный горох"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "gorohovoe-pyure",
+      "name": "Гороховое пюре",
+      "aliases": [
+        "пюре гороховое"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "gorchitsa",
+      "name": "Горчица",
+      "aliases": [
+        "горчица в зернах",
+        "горчица готовая",
+        "горчица столовая",
+        "старая горчица"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "gorchichnoe-zerno",
+      "name": "Горчичное зерно",
+      "aliases": [
+        "зерна горчицы"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "gorchichnoe-maslo",
+      "name": "Горчичное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "gorchichnyy-poroshok",
+      "name": "Горчичный порошок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "gorchichnyy-sous",
+      "name": "Горчичный соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "gorkiy-shokolad",
+      "name": "Горький шоколад",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "granat",
+      "name": "Гранат",
+      "aliases": [
+        "зерна граната",
+        "лавашана гранат"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "granola",
+      "name": "Гранола",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "grenki",
+      "name": "Гренки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "gretskiy-oreh",
+      "name": "Грецкий орех",
+      "aliases": [
+        "грецкие орехи",
+        "грецкие орехи молотые",
+        "грецкий орех молотый",
+        "орех грецкий",
+        "орехи грецкие",
+        "ядра грецких орехов"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "grechka",
+      "name": "Гречка",
+      "aliases": [
+        "гречневая каша",
+        "гречневая каша-размазня",
+        "гречневая крупа"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "grechnevaya-muka",
+      "name": "Гречневая мука",
+      "aliases": [
+        "мука гречневая"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "grib",
+      "name": "Гриб",
+      "aliases": [
+        "грибы",
+        "грибы белые сушеные",
+        "грибы отварные",
+        "грибы свежие",
+        "грибы соленые",
+        "грибы сухие",
+        "грибы сушеные",
+        "грибы шампиньоны",
+        "грибы шиитаке",
+        "древесные грибы",
+        "лесные грибы",
+        "свежие грибы",
+        "сушеные грибы",
+        "шампиньоны"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "gribnaya-smes-dyuksel",
+      "name": "Грибная смесь дюксель",
+      "aliases": [
+        "дюксель"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "gribnaya-essentsiya",
+      "name": "Грибная эссенция",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "gribnoy-bulon",
+      "name": "Грибной бульон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "grudinka",
+      "name": "Грудинка",
+      "aliases": [
+        "грудинка свиная"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "grusha",
+      "name": "Груша",
+      "aliases": [
+        "груши для варки",
+        "груши сушеные"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "gusinaya-pechen",
+      "name": "Гусиная печень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "gusinyy-zhir",
+      "name": "Гусиный жир",
+      "aliases": [
+        "жир гусиный или смалец"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "derevyannaya-shpazhka",
+      "name": "Деревянная шпажка",
+      "aliases": [
+        "длинные деревянные шпажки"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "dzhaggeri",
+      "name": "Джаггери",
+      "aliases": [
+        "джагери"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "dzhem",
+      "name": "Джем",
+      "aliases": [
+        "джем или варенье"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "diafragma-yagnenka-ili-svini",
+      "name": "Диафрагма ягнёнка или свиньи",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "dich-ili-ptitsa",
+      "name": "Дичь или птица",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "domashniy-syr",
+      "name": "Домашний сыр",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "domashnyaya-ptitsa",
+      "name": "Домашняя птица",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "donyshko-artishoka",
+      "name": "Донышко артишока",
+      "aliases": [
+        "донышки артишоков"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "doshab",
+      "name": "Дошаб",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "drozhzhevoe-testo",
+      "name": "Дрожжевое тесто",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "drozhzhi",
+      "name": "Дрожжи",
+      "aliases": [
+        "дрожжи пекарские",
+        "дрожжи прессованные",
+        "дрожжи свежие",
+        "дрожжи сухие",
+        "дрожжи сухие быстродействующие",
+        "дрожжи хлебопекарные прессованные",
+        "сухие дрожжи",
+        "сухие пекарские дрожжи"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "dushistaya-trava",
+      "name": "Душистая трава",
+      "aliases": [
+        "душистые травы"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "dushistyy-perets",
+      "name": "Душистый перец",
+      "aliases": [
+        "душистый перец горошком",
+        "молотый душистый перец"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "dushitsa",
+      "name": "Душица",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "dynya",
+      "name": "Дыня",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "zhasminovyy-chay",
+      "name": "Жасминовый чай",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "zhelatin",
+      "name": "Желатин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "zhele-iz-krasnoy-smorodiny",
+      "name": "Желе из красной смородины",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "zhele-iz-smorodiny",
+      "name": "Желе из смородины",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "zhele-iz-yablok-ili-ayvy",
+      "name": "Желе из яблок или айвы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "zheltoe-vino",
+      "name": "Жёлтое вино",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "zheltok",
+      "name": "Желток",
+      "aliases": [
+        "желтки",
+        "желтки крутые",
+        "желтки сырые"
+      ],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "zheltyy-perets",
+      "name": "Жёлтый перец",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "zheltyy-sushenyy-goroh",
+      "name": "Жёлтый сушёный горох",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "zheludok",
+      "name": "Желудок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "zhemchuzhina-tapioki",
+      "name": "Жемчужина тапиоки",
+      "aliases": [
+        "жемчужины тапиоки"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "zhivotnyy-zhir",
+      "name": "Животный жир",
+      "aliases": [
+        "жир животный",
+        "жир животный топленый",
+        "жир топленый"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "zhir",
+      "name": "Жир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "zhir-dlya-zhareniya",
+      "name": "Жир для жарения",
+      "aliases": [
+        "жир для жарки",
+        "жир для обжаривания",
+        "жир для пряжения",
+        "жир для фритюра"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "zhir-dlya-smazyvaniya-lista",
+      "name": "Жир для смазывания листа",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "zhir-iz-bulona",
+      "name": "Жир из бульона",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "zhir-ili-rastitelnoe-maslo",
+      "name": "Жир или растительное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "zhirnaya-svinina",
+      "name": "Жирная свинина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "zhirnoe-myaso-s-golovy",
+      "name": "Жирное мясо с головы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "zhirnyy-bulon",
+      "name": "Жирный бульон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "zaatar",
+      "name": "Заатар",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "zavarnoe-testo",
+      "name": "Заварное тесто",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "zavarnoy-krem",
+      "name": "Заварной крем",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "zakvaska",
+      "name": "Закваска",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "zakvaska-boza",
+      "name": "Закваска боза",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "zakisshie-otrubi",
+      "name": "Закисшие отруби",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "zamenitel-yaytsa",
+      "name": "Заменитель яйца",
+      "aliases": [],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "zamorozhennaya-chernika-ili-smorodina",
+      "name": "Замороженная черника или смородина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "zamorozhennyy-zelenyy-goroshek",
+      "name": "Замороженный зелёный горошек",
+      "aliases": [
+        "замороженный горошек"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "zapechennaya-vetchina",
+      "name": "Запечённая ветчина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "zasaharennyy-frukt",
+      "name": "Засахаренный фрукт",
+      "aliases": [
+        "засахаренные фрукты"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "zayats",
+      "name": "Заяц",
+      "aliases": [
+        "заяц или кролик",
+        "заячья задняя часть"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "zayachya-krov",
+      "name": "Заячья кровь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "zelenaya-olivka-farshirovannaya-krasnym-pertsem",
+      "name": "Зелёная оливка, фаршированная красным перцем",
+      "aliases": [
+        "зеленые оливки фаршированные красным перцем"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "zelenaya-paprika",
+      "name": "Зелёная паприка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "zelenaya-fasol",
+      "name": "Зелёная фасоль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "zelenoe-maslo",
+      "name": "Зелёное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "zelenyy-bolgarskiy-perets",
+      "name": "Зелёный болгарский перец",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "zelenyy-goroshek",
+      "name": "Зелёный горошек",
+      "aliases": [
+        "горошек",
+        "горошек зеленый консервированный",
+        "горошек отварной",
+        "зеленый горошек консервированный"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "zelenyy-gretskiy-oreh",
+      "name": "Зелёный грецкий орех",
+      "aliases": [
+        "зеленые грецкие орехи"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "zelenyy-kardamon",
+      "name": "Зелёный кардамон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "zelenyy-luk",
+      "name": "Зелёный лук",
+      "aliases": [
+        "лук зеленый",
+        "лук зеленый или репчатый",
+        "лук-батун"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "zelenyy-perets",
+      "name": "Зелёный перец",
+      "aliases": [
+        "зеленый сладкий перец"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "zelenyy-salat",
+      "name": "Зелёный салат",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "zelenyy-chesnok",
+      "name": "Зелёный чеснок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "zelen",
+      "name": "Зелень",
+      "aliases": [
+        "зелень кинзы петрушки и/или базилика",
+        "зелень крапивы и лебеды",
+        "зелень мелко нарубленная",
+        "зелень мяты и кинзы",
+        "зелень петрушка кинза",
+        "зелень петрушка укроп кинза",
+        "зелень петрушки и кинзы",
+        "зелень петрушки и укропа",
+        "зелень петрушки или киндзы",
+        "зелень петрушки или листья салата",
+        "зелень петрушки или укроп",
+        "зелень петрушки или укропа",
+        "зелень петрушки кервеля эстрагона",
+        "зелень петрушки укропа и лука",
+        "зелень рубленая",
+        "зелень свежая",
+        "зелень свежая разная",
+        "зелень сушеная",
+        "зелень укропа и петрушки",
+        "зелень укропа или петрушки"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "zemlyanika",
+      "name": "Земляника",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "zefir",
+      "name": "Зефир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "zira",
+      "name": "Зира",
+      "aliases": [
+        "зира кумин"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "izyum",
+      "name": "Изюм",
+      "aliases": [
+        "изюм без косточек",
+        "изюм коринка",
+        "изюм сорта коринф",
+        "изюм сорта смирна",
+        "изюм сояги",
+        "изюм султана"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "izyum-ili-finiki",
+      "name": "Изюм или финики",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "ikra",
+      "name": "Икра",
+      "aliases": [
+        "икра зернистая",
+        "икра паюсная",
+        "икра черная"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "imbirnyy-sok",
+      "name": "Имбирный сок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "imbir",
+      "name": "Имбирь",
+      "aliases": [
+        "имбирь в порошке",
+        "имбирь молотый",
+        "имбирь свежий",
+        "молотый имбирь",
+        "сухой корень имбиря"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "imbir-i-chesnok",
+      "name": "Имбирь и чеснок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "indeyka",
+      "name": "Индейка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "inzhir",
+      "name": "Инжир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "inzhir-sushenyy",
+      "name": "Инжир сушёный",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "issop",
+      "name": "Иссоп",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "yogurt",
+      "name": "Йогурт",
+      "aliases": [
+        "йогурт натуральный",
+        "натуральный йогурт"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "kabachok",
+      "name": "Кабачок",
+      "aliases": [
+        "кабачки"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kayenskiy-perets",
+      "name": "Кайенский перец",
+      "aliases": [
+        "каенский перец"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "kaymak",
+      "name": "Каймак",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "kakao",
+      "name": "Какао",
+      "aliases": [
+        "какао в брикетах",
+        "какао-порошок"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "kalina",
+      "name": "Калина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "kalmar",
+      "name": "Кальмар",
+      "aliases": [
+        "кальмары"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "kapersy",
+      "name": "Каперсы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kapusta",
+      "name": "Капуста",
+      "aliases": [
+        "белокочанная капуста",
+        "капуста белая",
+        "капуста белокочанная",
+        "капуста белокочанная свежая",
+        "капуста свежая",
+        "острокочанная капуста",
+        "отварная капуста"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "karamel",
+      "name": "Карамель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "kardamon",
+      "name": "Кардамон",
+      "aliases": [
+        "кардамон или корица",
+        "кардамон молотый",
+        "молотый кардамон"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "karmin",
+      "name": "Кармин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "karp",
+      "name": "Карп",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "karri",
+      "name": "Карри",
+      "aliases": [
+        "кари"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "kartofel",
+      "name": "Картофель",
+      "aliases": [
+        "вареный картофель",
+        "картофелина",
+        "картофель вареный",
+        "картофель молодой",
+        "картофель отварной",
+        "картофель отварной или жареный",
+        "картошка",
+        "отварной картофель"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kartofel-fri",
+      "name": "Картофель фри",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kartofelnaya-muka",
+      "name": "Картофельная мука",
+      "aliases": [
+        "мука картофельная"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "kartofelnoe-pyure",
+      "name": "Картофельное пюре",
+      "aliases": [
+        "картофельное пюре густое"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kartofelnyy-krahmal",
+      "name": "Картофельный крахмал",
+      "aliases": [
+        "крахмал картофельный"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "karettok",
+      "name": "Карэтток",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "katyk",
+      "name": "Катык",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "kashkaldaki",
+      "name": "Кашкалдаки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "kashtan",
+      "name": "Каштан",
+      "aliases": [
+        "каштаны",
+        "каштаны съедобные"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "kvas",
+      "name": "Квас",
+      "aliases": [
+        "квас хлебный"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "kvashenaya-kapusta",
+      "name": "Квашеная капуста",
+      "aliases": [
+        "капуста квашеная",
+        "квашеная капуста чукрут",
+        "квашеная шинкованная капуста"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kedrovyy-oreh",
+      "name": "Кедровый орех",
+      "aliases": [
+        "кедровые орехи",
+        "кедровые орешки"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "keks",
+      "name": "Кекс",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "kervel",
+      "name": "Кервель",
+      "aliases": [
+        "зелень кервеля",
+        "кервель и эстрагон"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "ketchup",
+      "name": "Кетчуп",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "kefir",
+      "name": "Кефир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "keshyu",
+      "name": "Кешью",
+      "aliases": [
+        "орехи кешью"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "kizil",
+      "name": "Кизил",
+      "aliases": [
+        "кизил-ахта"
+      ],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "kimchi",
+      "name": "Кимчи",
+      "aliases": [
+        "кимчхи"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kinza",
+      "name": "Кинза",
+      "aliases": [
+        "зелень кинзы",
+        "зелень кориандра",
+        "кинза или мята",
+        "кинза или петрушка",
+        "кинза или укроп",
+        "кинза рубленая"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "kinoa",
+      "name": "Киноа",
+      "aliases": [
+        "приготовленная квиноа"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "kipyatok",
+      "name": "Кипяток",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "kipyachenoe-moloko",
+      "name": "Кипячёное молоко",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "kirsh",
+      "name": "Кирш",
+      "aliases": [
+        "киршвассер или ром"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "kisloe-moloko",
+      "name": "Кислое молоко",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "kishka",
+      "name": "Кишка",
+      "aliases": [
+        "кишки",
+        "кишки для сосисок",
+        "кишки свиные сухие"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kishmish",
+      "name": "Кишмиш",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "klenovyy-sok",
+      "name": "Кленовый сок",
+      "aliases": [
+        "сок клена"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "klubnika",
+      "name": "Клубника",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "klyukva",
+      "name": "Клюква",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "klyar",
+      "name": "Кляр",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "kozhitsa-gribov",
+      "name": "Кожица грибов",
+      "aliases": [
+        "кожица от грибов",
+        "кожица с грибов",
+        "кожура шампиньонов"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "kozhura-limona",
+      "name": "Кожура лимона",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "kozhura-tryufelya",
+      "name": "Кожура трюфеля",
+      "aliases": [
+        "кожура трюфелей"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "kokos",
+      "name": "Кокос",
+      "aliases": [
+        "сушеный кокос",
+        "тертый кокос"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "kokosovaya-struzhka",
+      "name": "Кокосовая стружка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "kokosovoe-maslo",
+      "name": "Кокосовое масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "kokosovoe-moloko",
+      "name": "Кокосовое молоко",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "kolbasa",
+      "name": "Колбаса",
+      "aliases": [
+        "дебреценская колбаса",
+        "докторская колбаса",
+        "колбаса вареная",
+        "колбаса домашняя",
+        "колбаса копченая",
+        "колбаса полукопченая",
+        "колбаса чесночная"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kolotyy-led",
+      "name": "Колотый лёд",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "kolrabi",
+      "name": "Кольраби",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kombizhir",
+      "name": "Комбижир",
+      "aliases": [
+        "комбижир животный"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "konditerskiy-krem",
+      "name": "Кондитерский крем",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "konina",
+      "name": "Конина",
+      "aliases": [
+        "конина реберная"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "konservirovannaya-kukuruza",
+      "name": "Консервированная кукуруза",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "konservirovannaya-fasol",
+      "name": "Консервированная фасоль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "konservirovannoe-mango",
+      "name": "Консервированное манго",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "konservirovannye-griby",
+      "name": "Консервированные грибы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "konservirovannye-pomidory",
+      "name": "Консервированные помидоры",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "konservirovannye-frukty",
+      "name": "Консервированные фрукты",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "konservirovannyy-tunets",
+      "name": "Консервированный тунец",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "konskaya-kolbasa",
+      "name": "Конская колбаса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "konskie-kishki",
+      "name": "Конские кишки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "konskoe-salo",
+      "name": "Конское сало",
+      "aliases": [
+        "конское сало с ребер"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "konsome",
+      "name": "Консоме",
+      "aliases": [
+        "консоме из кур куропаток или фазанов"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "konyak",
+      "name": "Коньяк",
+      "aliases": [
+        "коньяк или бренди"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "koptilnoe-maslo",
+      "name": "Коптильное масло",
+      "aliases": [
+        "масло коптильное"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "kopchenaya-grudinka",
+      "name": "Копченая грудинка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenaya-kolbasa",
+      "name": "Копченая колбаса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenaya-paprika",
+      "name": "Копченая паприка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "kopchenaya-podcherevina",
+      "name": "Копченая подчеревина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenaya-solonina",
+      "name": "Копченая солонина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenoe-salo",
+      "name": "Копченое сало",
+      "aliases": [
+        "копченое сало или бекон"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenosti",
+      "name": "Копчености",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenyy-okorok",
+      "name": "Копченый окорок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenyy-ugor",
+      "name": "Копченый угорь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "kopchenyy-shpik",
+      "name": "Копченый шпик",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kopchenyy-yazyk",
+      "name": "Копченый язык",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "koreyskaya-sol",
+      "name": "Корейская соль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "koren-imbirya",
+      "name": "Корень имбиря",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "koren-morkovi",
+      "name": "Корень моркови",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "koren-petrushki",
+      "name": "Корень петрушки",
+      "aliases": [
+        "корень петрушки или сельдерея",
+        "корешок петрушки",
+        "корни петрушки"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "koren-seldereya",
+      "name": "Корень сельдерея",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "koren-hrena",
+      "name": "Корень хрена",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "korenya",
+      "name": "Коренья",
+      "aliases": [
+        "коренья и лук",
+        "коренья петрушка пастернак сельдерей морковь"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "koriandr",
+      "name": "Кориандр",
+      "aliases": [
+        "зерна кориандра",
+        "кориандр молотый",
+        "кориандр свежий",
+        "кориандр семена",
+        "кориандр сушеный в порошке",
+        "листья кориандра",
+        "листья кориандра измельченные"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "korinka",
+      "name": "Коринка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "koritsa",
+      "name": "Корица",
+      "aliases": [
+        "корица в порошке",
+        "корица молотая",
+        "палочки корицы"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "korichnevyy-bulon",
+      "name": "Коричневый бульон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "korichnevyy-sahar",
+      "name": "Коричневый сахар",
+      "aliases": [
+        "коричневый ру",
+        "коричневый тростниковый сахар"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "kornishon",
+      "name": "Корнишон",
+      "aliases": [
+        "корнишоны",
+        "корнишоны и каперсы"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "korove-moloko",
+      "name": "Коровье молоко",
+      "aliases": [
+        "коровье пастеризованное молоко"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "koryushka",
+      "name": "Корюшка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "kosti",
+      "name": "Кости",
+      "aliases": [
+        "кости бараньи",
+        "кости бараньи или говяжьи",
+        "кости фазана"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kostnyy-mozg",
+      "name": "Костный мозг",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kotel",
+      "name": "Котёл",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "kofe",
+      "name": "Кофе",
+      "aliases": [
+        "кофе в зернах"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "kochhudzhan",
+      "name": "Кочхуджан",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "krab",
+      "name": "Краб",
+      "aliases": [
+        "крабы"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "krabovye-kusochki",
+      "name": "Крабовые кусочки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "krabovye-palochki",
+      "name": "Крабовые палочки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "krapiva",
+      "name": "Крапива",
+      "aliases": [
+        "крапива молодая"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "krasitel-dlya-yaits",
+      "name": "Краситель для яиц",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "krasnaya-ikra",
+      "name": "Красная икра",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "krasnaya-ryba",
+      "name": "Красная рыба",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "krasnaya-fasol",
+      "name": "Красная фасоль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "krasnaya-chechevitsa",
+      "name": "Красная чечевица",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "krasnoe-vino",
+      "name": "Красное вино",
+      "aliases": [
+        "красное сухое вино",
+        "сухое красное вино"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "krasnoe-myaso",
+      "name": "Красное мясо",
+      "aliases": [
+        "красное мясо свинина или дичь"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "krasnokochannaya-kapusta",
+      "name": "Краснокочанная капуста",
+      "aliases": [
+        "капуста красная",
+        "красная капуста"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "krasnyy-bulon",
+      "name": "Красный бульон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "krasnyy-gorkiy-perets",
+      "name": "Красный горький перец",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "krasnyy-luk",
+      "name": "Красный лук",
+      "aliases": [
+        "красный сладкий лук"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "krasnyy-ostryy-perets",
+      "name": "Красный острый перец",
+      "aliases": [
+        "красный перец острый",
+        "красный перец чили",
+        "красный стручковый перец"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "krasnyy-perets-v-hlopyah",
+      "name": "Красный перец в хлопьях",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "krasnyy-perets-pimento",
+      "name": "Красный перец пимьенто",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "krasnyy-perets-slabozhguchiy",
+      "name": "Красный перец слабожгучий",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "krasnyy-ru",
+      "name": "Красный ру",
+      "aliases": [
+        "красное ру"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "krasnyy-sladkiy-perets",
+      "name": "Красный сладкий перец",
+      "aliases": [
+        "молотый красный сладкий перец"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "krasnyy-sous",
+      "name": "Красный соус",
+      "aliases": [
+        "основной красный соус"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "krahmal",
+      "name": "Крахмал",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "krahmalnyy-sirop",
+      "name": "Крахмальный сироп",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "krevetka",
+      "name": "Креветка",
+      "aliases": [
+        "креветки",
+        "креветки или крабы",
+        "розовые креветки",
+        "сушеные креветки"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "krevetochnaya-pasta",
+      "name": "Креветочная паста",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "krevetochnye-chipsy",
+      "name": "Креветочные чипсы",
+      "aliases": [
+        "креветочные чипсы крупук"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "krem-bryule",
+      "name": "Крем-брюле",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "krem-fresh",
+      "name": "Крем-фреш",
+      "aliases": [
+        "крем-фреш или сметана"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "krepkiy-kofeynyy-nastoy",
+      "name": "Крепкий кофейный настой",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "kress-salat",
+      "name": "Кресс-салат",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "krov",
+      "name": "Кровь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "krolik",
+      "name": "Кролик",
+      "aliases": [
+        "крольчатина"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kroshki",
+      "name": "Крошки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "krupa",
+      "name": "Крупа",
+      "aliases": [
+        "крупа или рис"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "krupa-yachnevaya",
+      "name": "Крупа ячневая",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "krutony",
+      "name": "Крутоны",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "kryzhovnik",
+      "name": "Крыжовник",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "kukuruza",
+      "name": "Кукуруза",
+      "aliases": [
+        "кукуруза консервированная",
+        "кукуруза молодая"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "kukuruznaya-krupa",
+      "name": "Кукурузная крупа",
+      "aliases": [
+        "крупа кукурузная"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "kukuruznaya-lepeshka",
+      "name": "Кукурузная лепёшка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "kukuruznaya-muka",
+      "name": "Кукурузная мука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "kukuruznaya-tortilya",
+      "name": "Кукурузная тортилья",
+      "aliases": [
+        "кукурузные тортильи"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "kukuruznoe-maslo",
+      "name": "Кукурузное масло",
+      "aliases": [
+        "кукурузное или соевое масло"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "kukuruznye-hlopya",
+      "name": "Кукурузные хлопья",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "kukuruznyy-krahmal",
+      "name": "Кукурузный крахмал",
+      "aliases": [
+        "крахмал кукурузный",
+        "мука или кукурузный крахмал"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "kumin",
+      "name": "Кумин",
+      "aliases": [
+        "кумин зира"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "kunzhut",
+      "name": "Кунжут",
+      "aliases": [
+        "кунжутное семя"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "kunzhutnoe-maslo",
+      "name": "Кунжутное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "kuraga",
+      "name": "Курага",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "kurbulon",
+      "name": "Курбульон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "kurdyuchnoe-salo",
+      "name": "Курдючное сало",
+      "aliases": [
+        "жир курдючный",
+        "курдючное или нутряное сало",
+        "курдючный жир"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "kurinoe-pyure",
+      "name": "Куриное пюре",
+      "aliases": [
+        "пюре из курицы"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kurinoe-yaytso",
+      "name": "Куриное яйцо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "kurinyy-bulon",
+      "name": "Куриный бульон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "kurinyy-zhir",
+      "name": "Куриный жир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "kurinyy-sok",
+      "name": "Куриный сок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "kuritsa",
+      "name": "Курица",
+      "aliases": [
+        "куриная грудинка",
+        "куриная грудка",
+        "куриная печенка",
+        "куриная шейка",
+        "куриное мясо",
+        "куриное филе",
+        "куриное филе бедра",
+        "куриные бедра",
+        "куриные голени",
+        "куриные индюшиные утиные или гусиные потроха",
+        "куриные ножки",
+        "курица или цыпленок",
+        "курица тикка",
+        "курятина",
+        "курятина мякоть",
+        "отварная курятина"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kurkuma",
+      "name": "Куркума",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "kuropatka",
+      "name": "Куропатка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "kutum-holodnogo-kopcheniya",
+      "name": "Кутум холодного копчения",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "kerob",
+      "name": "Кэроб",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "lavash",
+      "name": "Лаваш",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "lavashana",
+      "name": "Лавашана",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "lavrovyy-list",
+      "name": "Лавровый лист",
+      "aliases": [
+        "лавровые листья"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "laym",
+      "name": "Лайм",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "lanspik",
+      "name": "Ланспик",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "lapsha",
+      "name": "Лапша",
+      "aliases": [
+        "лапша быстрого приготовления",
+        "лапша вонтон",
+        "лапша для кукси",
+        "тонкое тесто для лапши"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "lastochkino-gnezdo",
+      "name": "Ласточкино гнездо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "latuk",
+      "name": "Латук",
+      "aliases": [
+        "листья салата-латука"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "lebeda",
+      "name": "Лебеда",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "legkoe",
+      "name": "Лёгкое",
+      "aliases": [
+        "легкие"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "led",
+      "name": "Лёд",
+      "aliases": [
+        "лед колотый"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "lemongrass",
+      "name": "Лемонграсс",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "lepestok",
+      "name": "Лепесток",
+      "aliases": [
+        "лепестки"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "lepestok-rozy",
+      "name": "Лепесток розы",
+      "aliases": [
+        "лепестки роз",
+        "листья розы"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "lesnoy-grib",
+      "name": "Лесной гриб",
+      "aliases": [
+        "грибы свежие",
+        "лесные грибы",
+        "шампиньоны"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "lesnoy-oreh",
+      "name": "Лесной орех",
+      "aliases": [
+        "орех лесной"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "letnyaya-yagoda",
+      "name": "Летняя ягода",
+      "aliases": [
+        "летние ягоды"
+      ],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "lecho",
+      "name": "Лечо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "liker",
+      "name": "Ликёр",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "limon",
+      "name": "Лимон",
+      "aliases": [
+        "лимоны"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "limonnaya-kislota",
+      "name": "Лимонная кислота",
+      "aliases": [
+        "кислота лимонная"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "limonnaya-kozhura",
+      "name": "Лимонная кожура",
+      "aliases": [
+        "цедра лимонная тертая",
+        "шкурка лимона"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "limonnyy-sirop",
+      "name": "Лимонный сироп",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "limonnyy-sok",
+      "name": "Лимонный сок",
+      "aliases": [
+        "лимонный сок или винный уксус",
+        "свежий лимонный сок",
+        "сок лимонный"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "list-ananasa",
+      "name": "Лист ананаса",
+      "aliases": [
+        "листья ананаса"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "list-vishni",
+      "name": "Лист вишни",
+      "aliases": [
+        "листья вишни",
+        "листья черной смородины или вишни"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "list-duba",
+      "name": "Лист дуба",
+      "aliases": [
+        "листья дуба"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "list-karri",
+      "name": "Лист карри",
+      "aliases": [
+        "листья карри"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "list-chernoy-smorodiny",
+      "name": "Лист чёрной смородины",
+      "aliases": [
+        "листья черной смородины"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "listovoy-salat",
+      "name": "Листовой салат",
+      "aliases": [
+        "листья салата"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "luk",
+      "name": "Лук",
+      "aliases": [
+        "белая луковица",
+        "белый лук",
+        "лук белый",
+        "лук мелкий",
+        "лук репчатый",
+        "лук репчатый белый",
+        "лук репчатый или зеленый",
+        "лук синий",
+        "лук сладкий",
+        "луковица",
+        "луковички",
+        "маленькая луковица",
+        "маленькие луковицы",
+        "обжаренный лук",
+        "репчатый лук"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "luk-porey",
+      "name": "Лук-порей",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "luk-shalot",
+      "name": "Лук-шалот",
+      "aliases": [
+        "лук-шарлот"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "lukovoe-pyure",
+      "name": "Луковое пюре",
+      "aliases": [
+        "пюре из лука"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "lukovyy-poroshok",
+      "name": "Луковый порошок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "lummi",
+      "name": "Лумми",
+      "aliases": [
+        "луми сушеный черный лайм"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "lezon",
+      "name": "Льезон",
+      "aliases": [
+        "льезон из желтков и сливок"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "lnyanoe-maslo",
+      "name": "Льняное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "lyard",
+      "name": "Лярд",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "madera",
+      "name": "Мадера",
+      "aliases": [
+        "мадера или портвейн",
+        "мадера или шерри"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "mayonez",
+      "name": "Майонез",
+      "aliases": [
+        "майонез или сметана"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "mayoran",
+      "name": "Майоран",
+      "aliases": [
+        "мариоран"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "mak",
+      "name": "Мак",
+      "aliases": [],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "makarony",
+      "name": "Макароны",
+      "aliases": [
+        "макаронные изделия",
+        "макароны мелкие",
+        "макароны пенне ригате",
+        "паста",
+        "пенне",
+        "рожки",
+        "спагетти"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "malina",
+      "name": "Малина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "malinovyy-marmelad",
+      "name": "Малиновый мармелад",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "mango",
+      "name": "Манго",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "mango-chatni",
+      "name": "Манго чатни",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "mandarin",
+      "name": "Мандарин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "mannaya-krupa",
+      "name": "Манная крупа",
+      "aliases": [
+        "манка",
+        "манная крупа мелкого помола"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "maraskin",
+      "name": "Мараскин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "margarin",
+      "name": "Маргарин",
+      "aliases": [
+        "маргарин или сливочное масло",
+        "маргарин сливочный",
+        "маргарин столовый"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "marinad",
+      "name": "Маринад",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "marinovannaya-svekla",
+      "name": "Маринованная свёкла",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "marinovannaya-svinina",
+      "name": "Маринованная свинина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "marinovannyy-bychiy-yazyk",
+      "name": "Маринованный бычий язык",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "marinovannyy-ogurets",
+      "name": "Маринованный огурец",
+      "aliases": [
+        "маринованные огурцы",
+        "огурцы маринованные",
+        "огурцы соленые или маринованные"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "maslina",
+      "name": "Маслина",
+      "aliases": [
+        "маслины",
+        "маслины без косточек",
+        "маслины без косточки",
+        "маслины черные без косточек"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "maslo",
+      "name": "Масло",
+      "aliases": [
+        "масло для жарки",
+        "масло для обжаривания",
+        "масло для смазывания противня",
+        "масло сливочное",
+        "сливочное или льняное масло",
+        "сливочное или оливковое масло",
+        "сливочное или топленое масло",
+        "сливочное масло",
+        "сливочное масло и маргарин crisco"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "maslo-iz-omara",
+      "name": "Масло из омара",
+      "aliases": [
+        "масло из омаров"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "maslo-kanoly",
+      "name": "Масло канолы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "maslo-metrdotel",
+      "name": "Масло метрдотель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "maslo-paprika",
+      "name": "Масло паприка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "maslyanyy-sous",
+      "name": "Масляный соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "matsa",
+      "name": "Маца",
+      "aliases": [
+        "молотая маца"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "matsoni",
+      "name": "Мацони",
+      "aliases": [
+        "мацун"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "med",
+      "name": "Мёд",
+      "aliases": [
+        "мед или сахар"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "medovyy-pryanik",
+      "name": "Медовый пряник",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "melanzh",
+      "name": "Меланж",
+      "aliases": [],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "melassa",
+      "name": "Меласса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "melkaya-ryba",
+      "name": "Мелкая рыба",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "merenga",
+      "name": "Меренга",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "mesklen",
+      "name": "Месклен",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "midiya",
+      "name": "Мидия",
+      "aliases": [
+        "мидии",
+        "мидии свежие в ракушке"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "mindal",
+      "name": "Миндаль",
+      "aliases": [
+        "горький миндаль",
+        "миндаль горький",
+        "миндаль жареный",
+        "миндаль или орехи",
+        "миндаль молотый очищенный",
+        "миндаль очищенный",
+        "миндаль очищенный половинки",
+        "миндаль сладкий",
+        "миндаль стружка",
+        "молотый миндаль"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "mindalnaya-muka",
+      "name": "Миндальная мука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "mindalnoe-maslo",
+      "name": "Миндальное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "mindalnoe-pechene",
+      "name": "Миндальное печенье",
+      "aliases": [
+        "миндальное печенье макароны"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "mineralnaya-voda",
+      "name": "Минеральная вода",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "mirin",
+      "name": "Мирин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "mirpua",
+      "name": "Мирпуа",
+      "aliases": [
+        "мирпуа с ветчиной"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "miso",
+      "name": "Мисо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "mozhzhevelovaya-yagoda",
+      "name": "Можжевеловая ягода",
+      "aliases": [
+        "можжевеловые ягоды",
+        "ягоды можжевельника"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "mozg",
+      "name": "Мозг",
+      "aliases": [
+        "мозги",
+        "мозги консервированные"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "mozgovaya-govyazhya-kost",
+      "name": "Мозговая говяжья кость",
+      "aliases": [
+        "мозговые говяжьи кости"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "molodaya-baranina",
+      "name": "Молодая баранина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "molodaya-krapiva",
+      "name": "Молодая крапива",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "molodaya-svekla-s-botvoy",
+      "name": "Молодая свёкла с ботвой",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "molodaya-fasol",
+      "name": "Молодая фасоль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "molodoy-kartofel",
+      "name": "Молодой картофель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "molodoy-luk",
+      "name": "Молодой лук",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "moloko",
+      "name": "Молоко",
+      "aliases": [
+        "молоко и вода",
+        "молоко коровье",
+        "молоко цельное",
+        "обезжиренное молоко"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "moloko-ili-zhidkaya-smetana",
+      "name": "Молоко или жидкая сметана",
+      "aliases": [
+        "сладкое молоко или жидкая сметана"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "molotaya-koritsa",
+      "name": "Молотая корица",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "molotoe-kunzhutnoe-semya",
+      "name": "Молотое кунжутное семя",
+      "aliases": [],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "molotye-semena-kinzy",
+      "name": "Молотые семена кинзы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "molotye-suhari",
+      "name": "Молотые сухари",
+      "aliases": [
+        "мука или молотые сухари"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "molochnyy-shokolad",
+      "name": "Молочный шоколад",
+      "aliases": [
+        "шоколад молочный"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "morkovnoe-pyure",
+      "name": "Морковное пюре",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "morkovnyy-sok",
+      "name": "Морковный сок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "morkov",
+      "name": "Морковь",
+      "aliases": [
+        "вареная морковь",
+        "морковка",
+        "морковь красная",
+        "морковь свежая"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "morozhenoe",
+      "name": "Мороженое",
+      "aliases": [
+        "мороженое пломбир",
+        "сливочное мороженое"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "morskaya-sol",
+      "name": "Морская соль",
+      "aliases": [
+        "хлопья морской соли"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "morskoy-grebeshok",
+      "name": "Морской гребешок",
+      "aliases": [
+        "морские гребешки"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "mortadella",
+      "name": "Мортаделла",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "motsarella",
+      "name": "Моцарелла",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "muka",
+      "name": "Мука",
+      "aliases": [
+        "мука для посыпания противня",
+        "мука обычного помола",
+        "мука пшеничная",
+        "мука пшеничная 1-го сорта",
+        "мука среднего помола",
+        "мука-крупчатка",
+        "рисовая или картофельная мука"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "muka-iz-spelty",
+      "name": "Мука из спельты",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "muka-iz-chernoy-chechevitsy",
+      "name": "Мука из чёрной чечевицы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "muka-tef",
+      "name": "Мука теф",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "muskatnyy-oreh",
+      "name": "Мускатный орех",
+      "aliases": [
+        "молотый мускатный орех",
+        "мускатный орех молотый",
+        "мускатный орех тертый",
+        "орех мускатный"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "muskatnyy-tsvet",
+      "name": "Мускатный цвет",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "muchnoe-maslo",
+      "name": "Мучное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "myasnaya-glazur",
+      "name": "Мясная глазурь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "myasnoe-zhele",
+      "name": "Мясное желе",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnoy-bulon",
+      "name": "Мясной бульон",
+      "aliases": [
+        "мясной бульон или вода"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnoy-salat",
+      "name": "Мясной салат",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnoy-sok",
+      "name": "Мясной сок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnoy-farsh",
+      "name": "Мясной фарш",
+      "aliases": [
+        "мясной фарш жареный",
+        "фарш мясной",
+        "фарш свино-говяжий"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnye-konservy",
+      "name": "Мясные консервы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnye-kosti",
+      "name": "Мясные кости",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnye-produkty",
+      "name": "Мясные продукты",
+      "aliases": [
+        "вареные или жареные мясные продукты"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myasnye-subprodukty",
+      "name": "Мясные субпродукты",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myaso",
+      "name": "Мясо",
+      "aliases": [
+        "мякоть баранины говядины или телятины",
+        "мясо антрекот",
+        "мясо для бульона",
+        "мясо для оттяжки",
+        "мясо для тушения",
+        "мясо отварное",
+        "мясо отварное или жареное",
+        "мясо подбедерка",
+        "мясо телятина ягнятина или цыплята",
+        "мясо третьего сорта для бульона",
+        "отварное мясо",
+        "рубленое мясо"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myaso-indeyki",
+      "name": "Мясо индейки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myaso-krolika",
+      "name": "Мясо кролика",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "myaso-omara",
+      "name": "Мясо омара",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "myata",
+      "name": "Мята",
+      "aliases": [
+        "листья мяты",
+        "мята свежая",
+        "мята сушеная",
+        "садовая мята",
+        "свежая мята",
+        "сушеная мята"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "nachinka",
+      "name": "Начинка",
+      "aliases": [
+        "начинка и закуски"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "niter-kebbeh",
+      "name": "Нитер кеббех",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "nitritnaya-sol",
+      "name": "Нитритная соль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "nori",
+      "name": "Нори",
+      "aliases": [
+        "водоросли нори",
+        "листы нори"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "nut",
+      "name": "Нут",
+      "aliases": [
+        "горох нут",
+        "отварной нут"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "nutovaya-muka",
+      "name": "Нутовая мука",
+      "aliases": [
+        "мука из нута"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "nutryanoy-zhir",
+      "name": "Нутряной жир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "ovoschi",
+      "name": "Овощи",
+      "aliases": [
+        "овощи для начинки"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "ovoschnaya-smes",
+      "name": "Овощная смесь",
+      "aliases": [
+        "овощная смесь мирпуа"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "ovoschnoe-pyure",
+      "name": "Овощное пюре",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "ovoschnoy-bulon",
+      "name": "Овощной бульон",
+      "aliases": [
+        "овощной или грибной бульон"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "ovsyanaya-krupa",
+      "name": "Овсяная крупа",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "ovsyanaya-muka",
+      "name": "Овсяная мука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "ovsyanye-hlopya",
+      "name": "Овсяные хлопья",
+      "aliases": [
+        "геркулес",
+        "овсянка",
+        "овсяные хлопья геркулес",
+        "хлопья овсяные"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "ogurets",
+      "name": "Огурец",
+      "aliases": [
+        "длинноплодный огурец",
+        "огурец свежий",
+        "огурец тертый",
+        "огурцы",
+        "огурцы свежие",
+        "свежий молодой огурец",
+        "свежий огурец"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "ogurechnyy-rassol",
+      "name": "Огуречный рассол",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "okorok",
+      "name": "Окорок",
+      "aliases": [
+        "окорок шкурка"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "olivka",
+      "name": "Оливка",
+      "aliases": [
+        "оливки",
+        "оливки без косточек",
+        "оливки без косточки",
+        "оливки черные"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "olivkovaya-pasta",
+      "name": "Оливковая паста",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "olivkovoe-maslo",
+      "name": "Оливковое масло",
+      "aliases": [
+        "масло оливковое",
+        "оливковое или растительное масло",
+        "оливковое масло первого отжима",
+        "оливковое масло первого холодного отжима",
+        "оливковое масло extra virgin"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "omar",
+      "name": "Омар",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "oregano",
+      "name": "Орегано",
+      "aliases": [
+        "орегано сушеный"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "oreh",
+      "name": "Орех",
+      "aliases": [
+        "обыкновенные орехи",
+        "орехи",
+        "сырые орехи"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "oreh-molotyy",
+      "name": "Орех молотый",
+      "aliases": [
+        "орехи молотые"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "osetrina",
+      "name": "Осетрина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "osnova-dlya-pitstsy",
+      "name": "Основа для пиццы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "otvar-iz-midiy",
+      "name": "Отвар из мидий",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "otvar-shampinonov",
+      "name": "Отвар шампиньонов",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "pazhitnik",
+      "name": "Пажитник",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "paltus",
+      "name": "Палтус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "palmovyy-sahar",
+      "name": "Пальмовый сахар",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "panirovka",
+      "name": "Панировка",
+      "aliases": [
+        "панировочные белые сухари",
+        "панировочные сухари"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "paprika",
+      "name": "Паприка",
+      "aliases": [
+        "красная паприка",
+        "красный перец паприка",
+        "острая паприка",
+        "паприка молотая",
+        "паприка свежая"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "parmezan",
+      "name": "Пармезан",
+      "aliases": [
+        "пармезан натертый",
+        "тертый пармезан"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "pasta-iz-imbirya-i-zelenogo-chili",
+      "name": "Паста из имбиря и зелёного чили",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "pasta-iz-krasnyh-bobov-adzuki",
+      "name": "Паста из красных бобов адзуки",
+      "aliases": [
+        "паста анко из красных бобов адзуки"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "pasta-karri",
+      "name": "Паста карри",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "pasta-orzo",
+      "name": "Паста орзо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "pasta-tanduri-masala",
+      "name": "Паста тандури масала",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "pasta-harissa",
+      "name": "Паста харисса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "pasta-chili",
+      "name": "Паста чили",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "patoka",
+      "name": "Патока",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "pahta",
+      "name": "Пахта",
+      "aliases": [
+        "пахта кисломолочная"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "pekarskiy-poroshok",
+      "name": "Пекарский порошок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "pekinskaya-kapusta",
+      "name": "Пекинская капуста",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "perets",
+      "name": "Перец",
+      "aliases": [
+        "горький перец",
+        "жгучий перец",
+        "красный и/или черный молотый перец",
+        "красный молотый перец",
+        "красный перец",
+        "красный перец молотый",
+        "молотый перец",
+        "молотый перец ахи панка",
+        "молотый черный перец",
+        "перец английский",
+        "перец в горошке",
+        "перец в зернах",
+        "перец гвоздичный",
+        "перец горошком",
+        "перец горький",
+        "перец душистый",
+        "перец душистый горошком",
+        "перец душистый молотый",
+        "перец жгучий",
+        "перец кайенский",
+        "перец красный",
+        "перец красный или черный",
+        "перец красный молотый",
+        "перец молотый",
+        "перец молотый черный",
+        "перец острый",
+        "перец острый чили",
+        "перец простой",
+        "перец серрано или халапеньо",
+        "перец халапеньо",
+        "перец черный",
+        "перец черный в зернах",
+        "перец черный горошком",
+        "перец черный молотый",
+        "перец черный свежемолотый",
+        "перец черный свежемолотый крупного помола",
+        "перец чили",
+        "перец чили анчо",
+        "перец чили в хлопьях",
+        "перец чили зеленый",
+        "перец чили зеленый консервированный",
+        "перец чили красный",
+        "перец чили молотый",
+        "перец чили свежий",
+        "перец чипотле",
+        "свежемолотый перец",
+        "свежемолотый черный перец"
+      ],
+      "pantry": true,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "perets-kayenskiy",
+      "name": "Перец кайенский",
+      "aliases": [
+        "зеленый перец чили",
+        "острый красный перец",
+        "острый перец",
+        "паприка или кайенский перец",
+        "сухой перец чили",
+        "сушеный перец чили",
+        "сушеный перец чили де арболь"
+      ],
+      "pantry": true,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "perlovaya-krupa",
+      "name": "Перловая крупа",
+      "aliases": [
+        "крупа перловая"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "persik",
+      "name": "Персик",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "pesochnoe-testo",
+      "name": "Песочное тесто",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "petrushka",
+      "name": "Петрушка",
+      "aliases": [
+        "зелень петрушки",
+        "листья петрушки",
+        "петрушка жареная",
+        "петрушка и сельдерей",
+        "петрушка и укроп",
+        "петрушка корень и зелень",
+        "петрушка плосколистная",
+        "петрушка свежая",
+        "свежая петрушка",
+        "стебель петрушки",
+        "стебли петрушки"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "petushinye-grebeshki",
+      "name": "Петушиные гребешки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pechenye-yabloki-ili-zharenyy-kartofel",
+      "name": "Печёные яблоки или жареный картофель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "pechen",
+      "name": "Печень",
+      "aliases": [
+        "печенка телячья или говяжья",
+        "печень баранья",
+        "печень говяжья"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pechene",
+      "name": "Печенье",
+      "aliases": [
+        "сливочное печенье"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "pivo",
+      "name": "Пиво",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "pikuli",
+      "name": "Пикули",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "pita",
+      "name": "Пита",
+      "aliases": [
+        "лепешка пита"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "pischevaya-soda",
+      "name": "Пищевая сода",
+      "aliases": [
+        "питьевая сода"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "pischevod",
+      "name": "Пищевод",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pischevoy-krasitel",
+      "name": "Пищевой краситель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "pischevoy-led",
+      "name": "Пищевой лёд",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "plavlenyy-syr",
+      "name": "Плавленый сыр",
+      "aliases": [
+        "сыр плавленый"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "plantan",
+      "name": "Плантан",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "plombir",
+      "name": "Пломбир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "pobegi-bambuka",
+      "name": "Побеги бамбука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "pobegi-bobov-mung",
+      "name": "Побеги бобов мунг",
+      "aliases": [
+        "побеги золотистой фасоли маш",
+        "побеги фасоли маш"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "povarennaya-sol",
+      "name": "Поваренная соль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "povidlo",
+      "name": "Повидло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "podliva",
+      "name": "Подлива",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "pomidor",
+      "name": "Помидор",
+      "aliases": [
+        "очень спелый помидор",
+        "помидор зеленый",
+        "помидор свежий",
+        "помидоры",
+        "помидоры в собственном соку",
+        "помидоры нарезанные",
+        "помидоры свежие",
+        "помидоры сливки",
+        "помидоры сорта сливка",
+        "помидоры черри",
+        "томат",
+        "томаты"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "porey",
+      "name": "Порей",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "porosenok",
+      "name": "Поросёнок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "poroshkovyy-chesnok",
+      "name": "Порошковый чеснок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "poroshok-asafetidy",
+      "name": "Порошок асафетиды",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "poroshok-iz-pantsirey-krevetok",
+      "name": "Порошок из панцирей креветок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "poroshok-imbirya",
+      "name": "Порошок имбиря",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "poroshok-karri",
+      "name": "Порошок карри",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "poroshok-kurkumy",
+      "name": "Порошок куркумы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "poroshok-mango",
+      "name": "Порошок манго",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "poroshok-puttu",
+      "name": "Порошок путту",
+      "aliases": [
+        "порошок путту рисовая мука грубого помола"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "poroshok-chili",
+      "name": "Порошок чили",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "portveyn",
+      "name": "Портвейн",
+      "aliases": [
+        "портвейн белый"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "postnyy-bekon",
+      "name": "Постный бекон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "potroha-domashney-ptitsy",
+      "name": "Потроха домашней птицы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pochechnoe-svinoe-salo",
+      "name": "Почечное свиное сало",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pochechnyy-zhir",
+      "name": "Почечный жир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pochka",
+      "name": "Почка",
+      "aliases": [
+        "почки",
+        "почки бараньи",
+        "почки говяжьи"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "praline",
+      "name": "Пралине",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "presnovodnaya-ryba",
+      "name": "Пресноводная рыба",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "presnoe-testo",
+      "name": "Пресное тесто",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "priprava",
+      "name": "Приправа",
+      "aliases": [
+        "приправа для рыбы",
+        "приправа например вегета",
+        "приправа сушеная",
+        "приправы сухая аджика паприка хмели-сунели"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "provanskie-travy",
+      "name": "Прованские травы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "provanskoe-maslo",
+      "name": "Прованское масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "prosvirnyak",
+      "name": "Просвирняк",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "prostokvasha",
+      "name": "Простокваша",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "protein-vanilnyy",
+      "name": "Протеин ванильный",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "protein-shokoladnyy",
+      "name": "Протеин шоколадный",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "proshutto",
+      "name": "Прошутто",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pryanost",
+      "name": "Пряность",
+      "aliases": [
+        "пряности"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "puding-vanilnyy",
+      "name": "Пудинг ванильный",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "puding-shokoladnyy",
+      "name": "Пудинг шоколадный",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "pulyarka",
+      "name": "Пулярка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "pshenitsa",
+      "name": "Пшеница",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "pshenichnaya-krupa",
+      "name": "Пшеничная крупа",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "pshenichnaya-muka",
+      "name": "Пшеничная мука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "pshenichnye-otrubi",
+      "name": "Пшеничные отруби",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "pshenichnyy-suhar",
+      "name": "Пшеничный сухарь",
+      "aliases": [
+        "пшеничные сухари"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "pshennaya-krupa",
+      "name": "Пшённая крупа",
+      "aliases": [
+        "крупа пшенная",
+        "пшено"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "pyure-iz-trav",
+      "name": "Пюре из трав",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "radichchio",
+      "name": "Радиччио",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "razryhlitel",
+      "name": "Разрыхлитель",
+      "aliases": [
+        "разрыхлитель теста"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "rak",
+      "name": "Рак",
+      "aliases": [
+        "вареные раки",
+        "внутренности раков",
+        "раки"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "rakovoe-maslo",
+      "name": "Раковое масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "rakovye-sheyki",
+      "name": "Раковые шейки",
+      "aliases": [
+        "раковые шейки отварные"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "rakovyy-sous",
+      "name": "Раковый соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "ramen",
+      "name": "Рамен",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "rapana",
+      "name": "Рапана",
+      "aliases": [
+        "рапаны"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "rastvorimyy-kofe",
+      "name": "Растворимый кофе",
+      "aliases": [
+        "растворимый кофе nescafé"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "rastitelnoe-maslo",
+      "name": "Растительное масло",
+      "aliases": [
+        "масло подсолнечное",
+        "масло растительное",
+        "масло растительное рафинированное",
+        "подсолнечное масло",
+        "растительное или арахисовое масло",
+        "растительное масло или курдючное сало",
+        "растительное масло нерафинированное",
+        "растительное масло оливковое",
+        "растительное масло рафинированное"
+      ],
+      "pantry": true,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "rastoplennoe-maslo",
+      "name": "Растопленное масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "reven",
+      "name": "Ревень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "regan",
+      "name": "Реган",
+      "aliases": [
+        "сухой реган"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "redis",
+      "name": "Редис",
+      "aliases": [
+        "красная редиска",
+        "редис красный"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "redka",
+      "name": "Редька",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "rezeda",
+      "name": "Резеда",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "reynveyn",
+      "name": "Рейнвейн",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "repa",
+      "name": "Репа",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "rechnaya-ryba",
+      "name": "Речная рыба",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "rzhanaya-muka",
+      "name": "Ржаная мука",
+      "aliases": [
+        "мука ржаная"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "rzhanoe-testo",
+      "name": "Ржаное тесто",
+      "aliases": [
+        "ржаное или пшеничное тесто"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "rzhanoy-hleb",
+      "name": "Ржаной хлеб",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "ris",
+      "name": "Рис",
+      "aliases": [
+        "рис вареный",
+        "рис длиннозернистый",
+        "рис для ризотто",
+        "рис для суши",
+        "рис или спагетти",
+        "рис круглозерный",
+        "рис лонтонг",
+        "рис припущенный"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "risovaya-bumaga",
+      "name": "Рисовая бумага",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "risovaya-vermishel",
+      "name": "Рисовая вермишель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "risovaya-muka",
+      "name": "Рисовая мука",
+      "aliases": [
+        "мука рисовая"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "rozmarin",
+      "name": "Розмарин",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "rozovaya-voda",
+      "name": "Розовая вода",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "rozovoe-maslo",
+      "name": "Розовое масло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "rom",
+      "name": "Ром",
+      "aliases": [
+        "ром или коньяк",
+        "ром коричневый или янтарный"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "rostki-soi",
+      "name": "Ростки сои",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "rostki-fasoli",
+      "name": "Ростки фасоли",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "rubets",
+      "name": "Рубец",
+      "aliases": [
+        "рубец обработанный"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "russkiy-sous",
+      "name": "Русский соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "ryba",
+      "name": "Рыба",
+      "aliases": [
+        "белая рыба",
+        "рыба крупная хек или треска",
+        "рыба кусками",
+        "рыбное филе",
+        "филе рыбы"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "rybnaya-glazur",
+      "name": "Рыбная глазурь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "rybnoe-konsome",
+      "name": "Рыбное консоме",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "rybnoe-file",
+      "name": "Рыбное филе",
+      "aliases": [
+        "белая рыба",
+        "филе рыбы"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "rybnye-kotlety",
+      "name": "Рыбные котлеты",
+      "aliases": [
+        "рыбные котлеты омук"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "rybnyy-bulon",
+      "name": "Рыбный бульон",
+      "aliases": [
+        "рыбный бульон концентрированный фюме",
+        "рыбный или куриный бульон",
+        "рыбный курбульон на красном вине"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "rybnyy-lanspik",
+      "name": "Рыбный ланспик",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "rybnyy-sous",
+      "name": "Рыбный соус",
+      "aliases": [
+        "рыбный соус нам пла"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "rybi-kosti-i-golovy",
+      "name": "Рыбьи кости и головы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "ryazhenka",
+      "name": "Ряженка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "sago",
+      "name": "Саго",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "salat",
+      "name": "Салат",
+      "aliases": [
+        "салат айсберг или салат-латук",
+        "салат зеленый",
+        "салат из зелени",
+        "салат или руккола",
+        "салат или шпинат",
+        "салат лиственный",
+        "салат лоло бендо",
+        "салат лоло россо",
+        "салат рождественский",
+        "салат свежий",
+        "салат-латук"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "salatnaya-zapravka",
+      "name": "Салатная заправка",
+      "aliases": [
+        "заправка салатная"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "salo",
+      "name": "Сало",
+      "aliases": [
+        "внутреннее сало",
+        "сало баранье",
+        "сало бекон",
+        "сало жирное",
+        "сало курдючное",
+        "сало обрезное",
+        "сало растительное",
+        "сало свиное",
+        "сало свиное или баранье",
+        "сало свиное топленое",
+        "сало топленое",
+        "сало топленое свиное",
+        "сало шпик",
+        "сало-шпиг",
+        "сало-шпик",
+        "свиное наружное сало",
+        "свиное почечное сало",
+        "свиное сало"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "salnik",
+      "name": "Сальник",
+      "aliases": [
+        "свиной сальник"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "salsa",
+      "name": "Сальса",
+      "aliases": [
+        "сальса американа"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "salyami",
+      "name": "Салями",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "sardiny",
+      "name": "Сардины",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "sahar",
+      "name": "Сахар",
+      "aliases": [
+        "гранулированный сахар",
+        "сахар коричневый или обычный",
+        "сахар кусковой колотый",
+        "сахар-песок",
+        "сахарный песок",
+        "светлый коричневый сахар"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "sahar-dlya-zhzhenki",
+      "name": "Сахар для жжёнки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "saharnaya-prisypka",
+      "name": "Сахарная присыпка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "saharnaya-pudra",
+      "name": "Сахарная пудра",
+      "aliases": [
+        "пудра сахарная"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "saharnyy-sirop",
+      "name": "Сахарный сироп",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "svezhaya-zelen",
+      "name": "Свежая зелень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "svekla",
+      "name": "Свёкла",
+      "aliases": [
+        "красная свекла",
+        "свекла отварная или маринованная"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "svekolnyy-kvas",
+      "name": "Свекольный квас",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "svekolnyy-otvar",
+      "name": "Свекольный отвар",
+      "aliases": [
+        "отвар из-под свеклы"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "svinaya-golova",
+      "name": "Свиная голова",
+      "aliases": [
+        "свинина голова ножки шкура"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinaya-kishka",
+      "name": "Свиная кишка",
+      "aliases": [
+        "свиные кишки",
+        "тонкие свиные кишки"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinaya-kozhura",
+      "name": "Свиная кожура",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinaya-krov",
+      "name": "Свиная кровь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinaya-nozhka",
+      "name": "Свиная ножка",
+      "aliases": [
+        "свиные ножки"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinaya-pechen",
+      "name": "Свиная печень",
+      "aliases": [
+        "вареная свиная печень",
+        "сырая свиная печень"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinaya-rulka",
+      "name": "Свиная рулька",
+      "aliases": [
+        "свиная голяшка рулька"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinina",
+      "name": "Свинина",
+      "aliases": [
+        "вареная свинина",
+        "нежирная свинина",
+        "свиная вырезка",
+        "свиная грудинка",
+        "свиная корейка",
+        "свиная лопатка",
+        "свиная мякоть",
+        "свиная мякоть от филея",
+        "свинина жирная",
+        "свинина или говядина",
+        "свинина постная",
+        "свинина с прослойкой",
+        "свиной окорок",
+        "свиные или бараньи отбивные"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinoe-uho",
+      "name": "Свиное ухо",
+      "aliases": [
+        "свиные уши"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinoy-zhir",
+      "name": "Свиной жир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "svinoy-farsh",
+      "name": "Свиной фарш",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinoy-hvost",
+      "name": "Свиной хвост",
+      "aliases": [
+        "свиные хвосты"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinye-legkie",
+      "name": "Свиные лёгкие",
+      "aliases": [
+        "вареные свиные легкие"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "svinye-rebra",
+      "name": "Свиные рёбра",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "sguschennoe-moloko",
+      "name": "Сгущённое молоко",
+      "aliases": [
+        "молоко сгущенное",
+        "сгущенка",
+        "сгущенное молоко с сахаром"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "sezonnye-syrye-ovoschi",
+      "name": "Сезонные сырые овощи",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "seytan",
+      "name": "Сейтан",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "selitra",
+      "name": "Селитра",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "selderey",
+      "name": "Сельдерей",
+      "aliases": [
+        "зелень сельдерея",
+        "листья сельдерея",
+        "сельдерей или петрушка",
+        "сельдерей корень и зелень",
+        "сельдерей с корнем",
+        "сельдерей стеблевый",
+        "сельдерей стебли",
+        "стебель сельдерея",
+        "стебли сельдерея",
+        "черешковый сельдерей"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "seld",
+      "name": "Сельдь",
+      "aliases": [
+        "филе сельди",
+        "филе сельди матье"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "semga-malosolnaya",
+      "name": "Сёмга малосольная",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "semena-anisa",
+      "name": "Семена аниса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-gorchitsy",
+      "name": "Семена горчицы",
+      "aliases": [
+        "семена черной горчицы"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-kardamona",
+      "name": "Семена кардамона",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-konopli",
+      "name": "Семена конопли",
+      "aliases": [
+        "конопляные семена"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "semena-koriandra",
+      "name": "Семена кориандра",
+      "aliases": [
+        "семена кориандра крупного помола",
+        "семена кориандра молотые"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-kunzhuta",
+      "name": "Семена кунжута",
+      "aliases": [],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "semena-luka",
+      "name": "Семена лука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-maka",
+      "name": "Семена мака",
+      "aliases": [],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "semena-tmina",
+      "name": "Семена тмина",
+      "aliases": [
+        "семена тмина молотые"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-ukropa",
+      "name": "Семена укропа",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-fenugreka",
+      "name": "Семена фенугрека",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "semena-fenhelya",
+      "name": "Семена фенхеля",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "serdtse",
+      "name": "Сердце",
+      "aliases": [
+        "сердце баранье"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "serdtsevina-fioletovogo-artishoka",
+      "name": "Сердцевина фиолетового артишока",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "sirop",
+      "name": "Сироп",
+      "aliases": [
+        "золотой сироп",
+        "сироп с ромом или киршем"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "sirop-agavy-ili-klenovyy-sirop",
+      "name": "Сироп агавы или кленовый сироп",
+      "aliases": [
+        "агава или кленовый сироп",
+        "агава кленовый сироп или мед"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "sitimi-togarasi",
+      "name": "Ситими тогараси",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "slabosolenyy-losos",
+      "name": "Слабосолёный лосось",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "sladkiy-bolgarskiy-perets",
+      "name": "Сладкий болгарский перец",
+      "aliases": [
+        "перец болгарский",
+        "перец сладкий",
+        "сладкий красный стручковый перец",
+        "сладкий перец"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "sladkiy-koren",
+      "name": "Сладкий корень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "sladkiy-luk",
+      "name": "Сладкий лук",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "sliva",
+      "name": "Слива",
+      "aliases": [
+        "слива желтая",
+        "слива маринованная",
+        "слива сушеная",
+        "слива ткемали с косточками"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "slivki",
+      "name": "Сливки",
+      "aliases": [
+        "взбитые сливки",
+        "густые сливки",
+        "сливки 10 %",
+        "сливки 11%",
+        "сливки 18%",
+        "сливки 30%",
+        "сливки 33%",
+        "сливки взбитые",
+        "сливки густые",
+        "сливки жирные",
+        "сливки или крем-фреш",
+        "сливки или молоко",
+        "сливки или сметана",
+        "сливки или сметана 20-%"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "slivochnoe-maslo",
+      "name": "Сливочное масло",
+      "aliases": [
+        "масло сливочное",
+        "масло сливочное или прованское",
+        "масло сливочное растопленное",
+        "несоленое масло"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "slivochnyy-syr",
+      "name": "Сливочный сыр",
+      "aliases": [
+        "сливочный сыр филадельфия"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "sloenoe-testo",
+      "name": "Слоёное тесто",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "smalets",
+      "name": "Смалец",
+      "aliases": [
+        "жир смалец или сливочное масло",
+        "смалец или кулинарный жир"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "smes-dlya-blinov",
+      "name": "Смесь для блинов",
+      "aliases": [
+        "смесь для блинов bisquick"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "smes-pertsev",
+      "name": "Смесь перцев",
+      "aliases": [
+        "смесь перцев миньонет"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "smes-spetsiy",
+      "name": "Смесь специй",
+      "aliases": [
+        "смесь специй панч пхорон"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "smes-shkurok-tsitrusovyh",
+      "name": "Смесь шкурок цитрусовых",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "smetana",
+      "name": "Сметана",
+      "aliases": [
+        "густая сметана",
+        "сметана 15%",
+        "сметана 20%",
+        "сметана или кислое молоко"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "smetannyy-sous",
+      "name": "Сметанный соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "smorodina",
+      "name": "Смородина",
+      "aliases": [
+        "смородина или другие ягоды",
+        "смородина или изюм без сердцевины"
+      ],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "smorchok",
+      "name": "Сморчок",
+      "aliases": [
+        "сморчки"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "snyt",
+      "name": "Сныть",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "soda",
+      "name": "Сода",
+      "aliases": [
+        "сода гашеная",
+        "сода пищевая"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "soevaya-muka",
+      "name": "Соевая мука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "soevye-boby",
+      "name": "Соевые бобы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "soevyy-sous",
+      "name": "Соевый соус",
+      "aliases": [
+        "светлый соевый соус"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "sok-iz-tryufeley",
+      "name": "Сок из трюфелей",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "sok-kapusty-ili-seldereya",
+      "name": "Сок капусты или сельдерея",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "sok-layma",
+      "name": "Сок лайма",
+      "aliases": [
+        "сок лайма или лимона"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "sok-shpinata",
+      "name": "Сок шпината",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "solenaya-voda",
+      "name": "Солёная вода",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "solenye-griby",
+      "name": "Солёные грибы",
+      "aliases": [],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "solenye-krekery",
+      "name": "Солёные крекеры",
+      "aliases": [
+        "крекеры соленые"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "solenyy-limon",
+      "name": "Солёный лимон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "solenyy-ogurets",
+      "name": "Солёный огурец",
+      "aliases": [
+        "огурцы свежие или соленые",
+        "огурцы соленые",
+        "соленые или маринованные огурцы",
+        "соленые огурцы"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "solod",
+      "name": "Солод",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "solodovyy-uksus",
+      "name": "Солодовый уксус",
+      "aliases": [
+        "солодовый уксус или экстракт тамаринда"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "solonina",
+      "name": "Солонина",
+      "aliases": [
+        "солонина говяжья"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "sol",
+      "name": "Соль",
+      "aliases": [
+        "гималайская соль",
+        "крупная морская соль",
+        "крупная соль",
+        "кунжутная соль",
+        "пряная соль",
+        "соль грубого помола",
+        "соль крупная",
+        "соль крупного помола",
+        "соль мелкая",
+        "соль мелкого помола",
+        "соль морская"
+      ],
+      "pantry": true,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "sosiska",
+      "name": "Сосиска",
+      "aliases": [
+        "венская сосиска",
+        "сосиски"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "sotern",
+      "name": "Сотерн",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "sous",
+      "name": "Соус",
+      "aliases": [
+        "густой соус",
+        "соус аллеманд",
+        "соус америкен",
+        "соус батард",
+        "соус беарнез",
+        "соус бер руж",
+        "соус берси",
+        "соус бешамель",
+        "соус бешамель или демиглас",
+        "соус борделез",
+        "соус велуте",
+        "соус велуте на рыбном бульоне",
+        "соус голландез",
+        "соус демиглас",
+        "соус демиглас с томатом",
+        "соус дьябль",
+        "соус из белого вина",
+        "соус из горчицы",
+        "соус из хрена",
+        "соус камберленд",
+        "соус карри",
+        "соус крем",
+        "соус мадера",
+        "соус майонез",
+        "соус морне",
+        "соус норманд",
+        "соус острый",
+        "соус провансаль",
+        "соус пуаврад",
+        "соус равигот",
+        "соус ремолад",
+        "соус робер",
+        "соус с хреном",
+        "соус супрем",
+        "соус табаско",
+        "соус томат",
+        "соус томатный",
+        "соус тосканский",
+        "соус чили или пебре",
+        "соус чимичурри",
+        "соус шатобриан",
+        "соус шофруа белый",
+        "соус эспаньоль",
+        "соус южный",
+        "соус harveys"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "spagetti",
+      "name": "Спагетти",
+      "aliases": [
+        "макаронные изделия",
+        "паста",
+        "пенне",
+        "рожки"
+      ],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "sparzha",
+      "name": "Спаржа",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "spetsii",
+      "name": "Специи",
+      "aliases": [
+        "другие специи",
+        "специи для овощей",
+        "специи для плова",
+        "специи душистый перец мускатный орех гвоздика"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "startovaya-kultura-dlya-tempe",
+      "name": "Стартовая культура для темпе",
+      "aliases": [
+        "стартовая культура для темпе ragi tempe"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "steklyannaya-lapsha",
+      "name": "Стеклянная лапша",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "struchkovaya-fasol",
+      "name": "Стручковая фасоль",
+      "aliases": [
+        "стручковая зеленая фасоль"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "struchkovyy-perets",
+      "name": "Стручковый перец",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "sudak",
+      "name": "Судак",
+      "aliases": [
+        "судак или треска",
+        "филе судака"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "sumah",
+      "name": "Сумах",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "sup-parmante",
+      "name": "Суп пармантье",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "suhari",
+      "name": "Сухари",
+      "aliases": [
+        "сухари молотые",
+        "сухари панировочные",
+        "толченые сухари"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "suhariki-so-vkusom-syra",
+      "name": "Сухарики со вкусом сыра",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "suharnyy-sous",
+      "name": "Сухарный соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "suhaya-kroshka-ot-torta",
+      "name": "Сухая крошка от торта",
+      "aliases": [
+        "сухая крошка от тортов"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "suhoe-moloko",
+      "name": "Сухое молоко",
+      "aliases": [
+        "молоко сухое"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr",
+      "name": "Сыр",
+      "aliases": [
+        "сыр твердый",
+        "сыр твердых сортов",
+        "сыр тертый",
+        "твердый острый сыр",
+        "твердый сыр",
+        "тертый сыр"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-bruss",
+      "name": "Сыр брусс",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-gryuyer",
+      "name": "Сыр грюйер",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-keso-fresko",
+      "name": "Сыр кесо фреско",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-maskarpone",
+      "name": "Сыр маскарпоне",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-motsarella",
+      "name": "Сыр моцарелла",
+      "aliases": [
+        "сыр моцарелла для пиццы"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-parmezan",
+      "name": "Сыр пармезан",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-pekorino-romano",
+      "name": "Сыр пекорино романо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-provolone",
+      "name": "Сыр проволоне",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-tomme",
+      "name": "Сыр томме",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-chedder",
+      "name": "Сыр чеддер",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "syr-emmental",
+      "name": "Сыр эмменталь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "tabasko",
+      "name": "Табаско",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "tabun",
+      "name": "Табун",
+      "aliases": [
+        "лепешка табун"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "tamari",
+      "name": "Тамари",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "tamarind",
+      "name": "Тамаринд",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "tapioka",
+      "name": "Тапиока",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "tarhun",
+      "name": "Тархун",
+      "aliases": [
+        "тархун эстрагон"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "tahini",
+      "name": "Тахини",
+      "aliases": [],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "tvorog",
+      "name": "Творог",
+      "aliases": [
+        "творог зерненый"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "tvorozhnaya-massa",
+      "name": "Творожная масса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "tvorozhnyy-syr",
+      "name": "Творожный сыр",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "telyatina",
+      "name": "Телятина",
+      "aliases": [
+        "телятина постная",
+        "телячий стейк",
+        "телячий фарш",
+        "телячьи брыжи",
+        "телячьи отбивные",
+        "телячьи эскалопы",
+        "телячья мякоть"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "telyachiy-bulon",
+      "name": "Телячий бульон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "telyachi-kosti",
+      "name": "Телячьи кости",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "telyachi-pochki",
+      "name": "Телячьи почки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "telyachya-golyashka",
+      "name": "Телячья голяшка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "telyachya-grudinka",
+      "name": "Телячья грудинка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "telyachya-nozhka",
+      "name": "Телячья ножка",
+      "aliases": [
+        "телячьи ножки"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "telyachya-pechenka",
+      "name": "Телячья печенка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "temnyy-rom",
+      "name": "Темный ром",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "testo",
+      "name": "Тесто",
+      "aliases": [
+        "тесто песочное",
+        "тесто пресное",
+        "тесто пресное или полуслоеное"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "testo-dlya-vontona",
+      "name": "Тесто для вонтона",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "testo-iz-galet",
+      "name": "Тесто из галет",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "testo-fillo",
+      "name": "Тесто филло",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "tigrovaya-krevetka",
+      "name": "Тигровая креветка",
+      "aliases": [
+        "тигровые креветки"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "timyan",
+      "name": "Тимьян",
+      "aliases": [
+        "сухой тимьян"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "tkemali",
+      "name": "Ткемали",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "tmin",
+      "name": "Тмин",
+      "aliases": [
+        "молотый тмин",
+        "тмин молотый"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "tomatilo",
+      "name": "Томатильо",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "tomatnaya-pasta",
+      "name": "Томатная паста",
+      "aliases": [
+        "томат-паста",
+        "томат-пюре"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "tomatnyy-sous",
+      "name": "Томатный соус",
+      "aliases": [
+        "томатный соус светлый"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "tomaty-v-sobstvennom-soku",
+      "name": "Томаты в собственном соку",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "topinambur",
+      "name": "Топинамбур",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "toplenoe-maslo",
+      "name": "Топлёное масло",
+      "aliases": [
+        "масло топленое",
+        "топленое масло гхи",
+        "топленое сливочное масло"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "toplenoe-svinoe-salo",
+      "name": "Топленое свиное сало",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "toplenyy-zhir",
+      "name": "Топленый жир",
+      "aliases": [
+        "топленый или нутряной жир"
+      ],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "tortilya",
+      "name": "Тортилья",
+      "aliases": [
+        "тортильяс пшеничные"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "tost",
+      "name": "Тост",
+      "aliases": [
+        "тосты"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "tofu",
+      "name": "Тофу",
+      "aliases": [
+        "китайский белый тофу"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "travy-suhie-italyanskie",
+      "name": "Травы сухие итальянские",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "trepang",
+      "name": "Трепанг",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "treska",
+      "name": "Треска",
+      "aliases": [
+        "филе сушеной трески"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "treska-kopchenaya-ili-losos",
+      "name": "Треска копчёная или лосось",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "trostnikovyy-korichnevyy-sahar",
+      "name": "Тростниковый коричневый сахар",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "tryufel",
+      "name": "Трюфель",
+      "aliases": [
+        "свежий трюфель",
+        "трюфели"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "tryufelnaya-essentsiya",
+      "name": "Трюфельная эссенция",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "tunets",
+      "name": "Тунец",
+      "aliases": [
+        "филе тунца"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "turach",
+      "name": "Турач",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "turetskiy-goroshek",
+      "name": "Турецкий горошек",
+      "aliases": [
+        "горошек турецкий"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "tushenaya-kapusta",
+      "name": "Тушёная капуста",
+      "aliases": [
+        "капуста тушеная"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "tushka-petushka",
+      "name": "Тушка петушка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "tykva",
+      "name": "Тыква",
+      "aliases": [
+        "тыква или кабачки"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "tyulka",
+      "name": "Тюлька",
+      "aliases": [
+        "тюлька хамса или мойва"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "ugor",
+      "name": "Угорь",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "ukrop",
+      "name": "Укроп",
+      "aliases": [
+        "зелень укропа",
+        "свежий укроп",
+        "укроп и другая зелень",
+        "укроп или зелень петрушки",
+        "укроп или петрушка",
+        "укроп свежий",
+        "укроп сушеный"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "uksus",
+      "name": "Уксус",
+      "aliases": [
+        "рисовый уксус",
+        "уксус 3 %",
+        "уксус 3-%",
+        "уксус 3%-й",
+        "уксус 3%-ный",
+        "уксус 4%-й",
+        "уксус 6%-ный",
+        "уксус 70%",
+        "уксус 9-%",
+        "уксус 9%",
+        "уксус 9%-й",
+        "уксус белый",
+        "уксус винный",
+        "уксус винный белый",
+        "уксус виноградный",
+        "уксус или гранатовый сок",
+        "уксус или лимонный сок",
+        "уксус рисовый 9%",
+        "уксус спиртовой цветной"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "uksus-balzamicheskiy",
+      "name": "Уксус бальзамический",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "ustritsa",
+      "name": "Устрица",
+      "aliases": [
+        "устрицы отварные"
+      ],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "utinaya-pechen",
+      "name": "Утиная печень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "utinoe-yaytso",
+      "name": "Утиное яйцо",
+      "aliases": [
+        "яйца утиные"
+      ],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "utinye-nozhki",
+      "name": "Утиные ножки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "utinyy-zhir",
+      "name": "Утиный жир",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "utyatina-ili-gusyatina",
+      "name": "Утятина или гусятина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "utsho-suneli",
+      "name": "Уцхо-сунели",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "fazan",
+      "name": "Фазан",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "farsh",
+      "name": "Фарш",
+      "aliases": [
+        "мясной фарш",
+        "смешанный свино-говяжий фарш",
+        "фарш дюксель",
+        "фарш мясной",
+        "фарш свино-говяжий"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "fasol",
+      "name": "Фасоль",
+      "aliases": [
+        "фасоль белая",
+        "фасоль в томате или масле",
+        "фасоль красная консервированная",
+        "фасоль лима",
+        "фасоль стручковая",
+        "фасоль сухая"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "fenhel",
+      "name": "Фенхель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "fettuchini",
+      "name": "Феттучини",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "file",
+      "name": "Филе",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "file-ptitsy",
+      "name": "Филе птицы",
+      "aliases": [
+        "филе кур фазанов или куропаток",
+        "филе рябчика или куропатки"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "finik",
+      "name": "Финик",
+      "aliases": [
+        "финики"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "fistashki",
+      "name": "Фисташки",
+      "aliases": [
+        "фисташки несоленые"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "forel",
+      "name": "Форель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "frantsuzskaya-bulka",
+      "name": "Французская булка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "frize",
+      "name": "Фризе",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "frityur",
+      "name": "Фритюр",
+      "aliases": [],
+      "pantry": false,
+      "category": "Масла и жиры"
+    },
+    {
+      "id": "fruktovaya-sol",
+      "name": "Фруктовая соль",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "fruktovyy-marmelad",
+      "name": "Фруктовый мармелад",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "frukty-v-sahare",
+      "name": "Фрукты в сахаре",
+      "aliases": [
+        "фрукты засахаренные"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "funduk",
+      "name": "Фундук",
+      "aliases": [
+        "фундук миндаль или грецкие орехи",
+        "фундук молотый"
+      ],
+      "pantry": false,
+      "category": "Орехи и семена"
+    },
+    {
+      "id": "fyume",
+      "name": "Фюме",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "harissa",
+      "name": "Харисса",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "hleb",
+      "name": "Хлеб",
+      "aliases": [
+        "батон",
+        "булка хрустящего французского хлеба",
+        "кубинский хлеб",
+        "хлеб белый",
+        "хлеб для гренок",
+        "хлеб для сэндвича муффулетта",
+        "хлеб замоченный",
+        "хлеб ржаной",
+        "хлеб черствый",
+        "хрустящий хлеб"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "hlebnye-kroshki",
+      "name": "Хлебные крошки",
+      "aliases": [
+        "хлебные крошки или панировочные сухари",
+        "хлебный мякиш"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "hlebnyy-kvas",
+      "name": "Хлебный квас",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "hlopya-pertsa-chili",
+      "name": "Хлопья перца чили",
+      "aliases": [
+        "хлопья красного перца чили"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "hmeli-suneli",
+      "name": "Хмели-сунели",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "hmel",
+      "name": "Хмель",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "hren",
+      "name": "Хрен",
+      "aliases": [
+        "тертый хрен",
+        "хрен с уксусом",
+        "хрен свежий или заготовленный"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "hren-so-smetanoy",
+      "name": "Хрен со сметаной",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "tsvetnaya-kapusta",
+      "name": "Цветная капуста",
+      "aliases": [
+        "капуста цветная"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "tsvetochnaya-voda",
+      "name": "Цветочная вода",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "tsedra",
+      "name": "Цедра",
+      "aliases": [
+        "лимонная или апельсиновая цедра",
+        "лимонная корка",
+        "лимонная цедра"
+      ],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "tsedra-apelsina",
+      "name": "Цедра апельсина",
+      "aliases": [
+        "цедра красного апельсина"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "tsedra-layma",
+      "name": "Цедра лайма",
+      "aliases": [],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "tsedra-limona",
+      "name": "Цедра лимона",
+      "aliases": [
+        "цедра лимона измельченная",
+        "цедра лимонная"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "tselnozernovaya-lepeshka",
+      "name": "Цельнозерновая лепёшка",
+      "aliases": [
+        "цельнозерновая круглая лепешка"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "tselnozernovaya-muka",
+      "name": "Цельнозерновая мука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "tsukaty",
+      "name": "Цукаты",
+      "aliases": [
+        "цукат",
+        "цукаты апельсиновые измельченные",
+        "цукаты лимонные измельченные"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "tsyplenok",
+      "name": "Цыплёнок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "chaber",
+      "name": "Чабер",
+      "aliases": [
+        "чабер садовый"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "chabrets",
+      "name": "Чабрец",
+      "aliases": [
+        "чабрец сушеный"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "chay",
+      "name": "Чай",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "chankaka",
+      "name": "Чанкака",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "chatni",
+      "name": "Чатни",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "chedder",
+      "name": "Чеддер",
+      "aliases": [
+        "тертый чеддер"
+      ],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "chereshnya",
+      "name": "Черешня",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "chernaya-smorodina",
+      "name": "Чёрная смородина",
+      "aliases": [],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "chernaya-sol",
+      "name": "Чёрная соль",
+      "aliases": [
+        "кала намак черная соль"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "chernosliv",
+      "name": "Чернослив",
+      "aliases": [
+        "чернослив без косточек"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "chernye-olivki",
+      "name": "Чёрные оливки",
+      "aliases": [
+        "черные оливки без косточек"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "chernyy-kardamon",
+      "name": "Чёрный кардамон",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "chernyy-kofe",
+      "name": "Чёрный кофе",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "chernyy-nut",
+      "name": "Чёрный нут",
+      "aliases": [
+        "черный нут без кожицы урад дал"
+      ],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "chernyy-perets",
+      "name": "Чёрный перец",
+      "aliases": [
+        "черный молотый перец",
+        "черный перец горошком",
+        "черный перец молотый"
+      ],
+      "pantry": true,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "chernyy-hleb",
+      "name": "Чёрный хлеб",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "chernyy-chay",
+      "name": "Чёрный чай",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "chernyy-shokolad",
+      "name": "Чёрный шоколад",
+      "aliases": [
+        "шоколад темный"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "cherstvaya-bulochka",
+      "name": "Чёрствая булочка",
+      "aliases": [],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "cherstvyy-hleb",
+      "name": "Чёрствый хлеб",
+      "aliases": [
+        "черствый белый хлеб"
+      ],
+      "pantry": false,
+      "category": "Хлеб и выпечка"
+    },
+    {
+      "id": "chesnok",
+      "name": "Чеснок",
+      "aliases": [
+        "розовый чеснок",
+        "чеснок толченый"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "chesnochnyy-poroshok",
+      "name": "Чесночный порошок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "chechevitsa",
+      "name": "Чечевица",
+      "aliases": [],
+      "pantry": false,
+      "category": "Бобовые"
+    },
+    {
+      "id": "chili",
+      "name": "Чили",
+      "aliases": [
+        "чили мулата",
+        "чили пасилья"
+      ],
+      "pantry": false,
+      "category": "Овощи"
+    },
+    {
+      "id": "chipsy-iz-tortili",
+      "name": "Чипсы из тортильи",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "chorizo",
+      "name": "Чоризо",
+      "aliases": [
+        "колбаски чоризо"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "shalfey",
+      "name": "Шалфей",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "shampanskoe",
+      "name": "Шампанское",
+      "aliases": [
+        "сухое шампанское",
+        "шампанское или белое сухое вино"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "shampinon",
+      "name": "Шампиньон",
+      "aliases": [
+        "грибы свежие",
+        "лесные грибы",
+        "обрезки грибов шампиньоны",
+        "шампиньоны",
+        "шампиньоны или сморчки",
+        "шампиньоны мелкие",
+        "шампиньоны отварные"
+      ],
+      "pantry": false,
+      "category": "Грибы"
+    },
+    {
+      "id": "shafran",
+      "name": "Шафран",
+      "aliases": [
+        "имеретинский шафран"
+      ],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "shveytsarskiy-syr",
+      "name": "Швейцарский сыр",
+      "aliases": [],
+      "pantry": false,
+      "category": "Молочные продукты"
+    },
+    {
+      "id": "shkvarki",
+      "name": "Шкварки",
+      "aliases": [],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "shnitt-luk",
+      "name": "Шнитт-лук",
+      "aliases": [],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "shnurok",
+      "name": "Шнурок",
+      "aliases": [],
+      "pantry": false,
+      "category": "Прочее"
+    },
+    {
+      "id": "shokolad",
+      "name": "Шоколад",
+      "aliases": [
+        "натуральный шоколад",
+        "шоколад черный",
+        "шоколадные кусочки"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "shokoladnyy-krem",
+      "name": "Шоколадный крем",
+      "aliases": [],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "shpik",
+      "name": "Шпик",
+      "aliases": [
+        "шпиг"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "shpinat",
+      "name": "Шпинат",
+      "aliases": [
+        "отварной шпинат",
+        "шпинат или салат"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "schavel",
+      "name": "Щавель",
+      "aliases": [
+        "щавель и салат-латук",
+        "щавель свежий"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "schuka",
+      "name": "Щука",
+      "aliases": [],
+      "pantry": false,
+      "category": "Рыба и морепродукты"
+    },
+    {
+      "id": "ekstrakt-vanili",
+      "name": "Экстракт ванили",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "ekstrakt-mindalya",
+      "name": "Экстракт миндаля",
+      "aliases": [],
+      "pantry": false,
+      "category": "Специи и приправы"
+    },
+    {
+      "id": "estragon",
+      "name": "Эстрагон",
+      "aliases": [
+        "ветки эстрагона",
+        "зелень эстрагона",
+        "листья эстрагона"
+      ],
+      "pantry": false,
+      "category": "Зелень и травы"
+    },
+    {
+      "id": "estragonnyy-uksus",
+      "name": "Эстрагонный уксус",
+      "aliases": [
+        "эстрагоновый уксус"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "yabloko",
+      "name": "Яблоко",
+      "aliases": [
+        "яблоки",
+        "яблоки антоновские",
+        "яблоки вареные",
+        "яблоки кисло-сладкие",
+        "яблоки кислые"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "yablochnyy-sok",
+      "name": "Яблочный сок",
+      "aliases": [
+        "яблочный сок или сироп"
+      ],
+      "pantry": false,
+      "category": "Напитки"
+    },
+    {
+      "id": "yablochnyy-sous",
+      "name": "Яблочный соус",
+      "aliases": [],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "yablochnyy-uksus",
+      "name": "Яблочный уксус",
+      "aliases": [
+        "яблочный уксус 6%"
+      ],
+      "pantry": false,
+      "category": "Соусы"
+    },
+    {
+      "id": "yagnyatina",
+      "name": "Ягнятина",
+      "aliases": [
+        "ягнятина без костей"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "yagodnoe-pyure",
+      "name": "Ягодное пюре",
+      "aliases": [
+        "ягодное или фруктовое пюре"
+      ],
+      "pantry": false,
+      "category": "Фрукты"
+    },
+    {
+      "id": "yagodnyy-sirop",
+      "name": "Ягодный сироп",
+      "aliases": [
+        "ягодный или фруктовый сироп"
+      ],
+      "pantry": false,
+      "category": "Сахар и сладости"
+    },
+    {
+      "id": "yagody",
+      "name": "Ягоды",
+      "aliases": [
+        "ягоды и фрукты",
+        "ягоды из варенья",
+        "ягоды свежие или замороженные"
+      ],
+      "pantry": false,
+      "category": "Ягоды"
+    },
+    {
+      "id": "yazyk",
+      "name": "Язык",
+      "aliases": [
+        "язык маринованный"
+      ],
+      "pantry": false,
+      "category": "Мясо и птица"
+    },
+    {
+      "id": "yaichnyy-belok",
+      "name": "Яичный белок",
+      "aliases": [
+        "белки",
+        "белок",
+        "белок сваренного вкрутую яйца",
+        "яичные белки"
+      ],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "yaichnyy-zheltok",
+      "name": "Яичный желток",
+      "aliases": [
+        "яичные желтки"
+      ],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "yaytso",
+      "name": "Яйцо",
+      "aliases": [
+        "вареное яйцо",
+        "вареные яйца",
+        "яйца",
+        "яйца вареные",
+        "яйца вкрутую",
+        "яйца куриные",
+        "яйца отварные",
+        "яйца свежие",
+        "яйцо вареное",
+        "яйцо вкрутую",
+        "яйцо для смазывания",
+        "яйцо куриное",
+        "яйцо сырое"
+      ],
+      "pantry": false,
+      "category": "Яйца"
+    },
+    {
+      "id": "yachmen",
+      "name": "Ячмень",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "yachnevaya-krupa",
+      "name": "Ячневая крупа",
+      "aliases": [],
+      "pantry": false,
+      "category": "Крупы и макароны"
+    },
+    {
+      "id": "nesquik",
+      "name": "Nesquik",
+      "aliases": [],
+      "pantry": false,
+      "category": "Напитки"
+    }
+  ]
+}

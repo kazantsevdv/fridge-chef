@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Поле ingredients должно содержать хотя бы один продукт.",
+    "requestId": "req_fixture_error"
+  }
+}

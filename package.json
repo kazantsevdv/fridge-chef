@@ -1,0 +1,32 @@
+{
+  "name": "fridge-chef",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI-сервис: подбирает рецепт из открытого каталога или придумывает новый. Web, Android и API в одном монорепо.",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build:libs": "npm run build -w @fridge-chef/contracts && npm run build -w @fridge-chef/api-client",
+    "build": "npm run build:libs && npm run build -w @fridge-chef/api && npm run build -w @fridge-chef/web",
+    "typecheck": "npm run typecheck -w @fridge-chef/contracts && npm run typecheck -w @fridge-chef/api-client && npm run typecheck -w @fridge-chef/api && npm run typecheck -w @fridge-chef/web",
+    "test": "npm run build:libs && npm run test -w @fridge-chef/contracts && npm run test -w @fridge-chef/api-client && npm run test -w @fridge-chef/api",
+    "catalog:fetch": "tsx tools/catalog/fetch-pages.ts",
+    "catalog:extract": "tsx tools/catalog/extract.ts",
+    "catalog:dictionary": "tsx tools/catalog/build-dictionary.ts",
+    "catalog:build": "tsx tools/catalog/build-catalog.ts",
+    "catalog:validate": "tsx tools/catalog/validate.ts",
+    "dev:api": "npm run build:libs && npm run dev -w @fridge-chef/api",
+    "dev:web": "npm run dev -w @fridge-chef/web"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+apps/android/.gradle/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+apps/android/**/local.properties
+
+# environment & secrets — NEVER commit keys
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+keystore.properties
+
+# local caches / data
+.cache/
+data/
+*.sqlite
+*.sqlite-*
+*.db
+*.log
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp

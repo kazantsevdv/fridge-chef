@@ -1,0 +1,153 @@
+{
+  "items": [
+    {
+      "id": "rcp_fixture_generated",
+      "source": "generated",
+      "title": "Гречневые оладьи с бананом",
+      "description": "Неожиданное, но рабочее сочетание гречки и банана — сладкие оладьи к чаю.",
+      "timeMinutes": 25,
+      "servings": 2,
+      "ingredients": [
+        {
+          "name": "Гречка (варёная)",
+          "amount": "200 г",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "name": "Банан",
+          "amount": "1 шт.",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "name": "Яйцо",
+          "amount": "1 шт.",
+          "have": false,
+          "pantry": false
+        },
+        {
+          "name": "Мука",
+          "amount": "2 ст. л.",
+          "have": false,
+          "pantry": false
+        },
+        {
+          "name": "Сахар",
+          "amount": "1 ч. л.",
+          "have": false,
+          "pantry": false
+        },
+        {
+          "name": "Растительное масло",
+          "amount": "для жарки",
+          "have": true,
+          "pantry": true
+        },
+        {
+          "name": "Соль",
+          "amount": "щепотка",
+          "have": true,
+          "pantry": true
+        }
+      ],
+      "steps": [
+        "Разомните банан вилкой в пюре и смешайте с варёной гречкой.",
+        "Добавьте яйцо, муку, сахар и щепотку соли, перемешайте до однородной массы.",
+        "Выкладывайте ложкой на разогретую сковороду с маслом и обжаривайте по 2–3 минуты с каждой стороны."
+      ],
+      "kbjuPerServing": {
+        "kcal": 290,
+        "protein": 9,
+        "fat": 9,
+        "carbs": 44
+      },
+      "tip": "Если масса получилась жидкой, добавьте ещё ложку муки.",
+      "reason": "В каталоге не нашлось подходящего рецепта под этот набор продуктов, поэтому приготовил вариант с нуля.",
+      "catalog": null,
+      "meta": {
+        "requestId": "req_fixture_generated",
+        "client": "android",
+        "aiUsed": true,
+        "model": "deepseek-chat",
+        "promptVersion": "recipes.generate.v1",
+        "inputHash": "3f6c2a0f5b1d4e7a9c8b0d2e4f6a8c0b1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f01",
+        "createdAt": "2026-12-14T12:01:00.000Z",
+        "latencyMs": 3410
+      }
+    },
+    {
+      "id": "rcp_fixture_catalog",
+      "source": "catalog",
+      "title": "Омлет с помидорами и сыром",
+      "description": "Быстрый завтрак из яиц, помидоров и сыра.",
+      "timeMinutes": 20,
+      "servings": 2,
+      "ingredients": [
+        {
+          "name": "Яйцо",
+          "amount": "4 шт.",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "name": "Помидоры",
+          "amount": "2 шт.",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "name": "Сыр",
+          "amount": "80 г",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "name": "Соль",
+          "amount": "по вкусу",
+          "have": true,
+          "pantry": true
+        },
+        {
+          "name": "Зелень",
+          "amount": "по желанию",
+          "have": false,
+          "pantry": false
+        }
+      ],
+      "steps": [
+        "Взбейте яйца с солью до однородности.",
+        "Нарежьте помидоры дольками и обжарьте 2–3 минуты на разогретой сковороде.",
+        "Залейте помидоры яйцами, посыпьте тёртым сыром и готовьте под крышкой 5–7 минут."
+      ],
+      "kbjuPerServing": {
+        "kcal": 320,
+        "protein": 21,
+        "fat": 23,
+        "carbs": 6
+      },
+      "tip": "Не пережаривайте омлет: он должен остаться мягким внутри.",
+      "reason": "Взял из каталога: все основные продукты уже есть, а на готовку уйдёт меньше 30 минут.",
+      "catalog": {
+        "id": "wb-1234",
+        "title": "Омлет с помидорами и сыром",
+        "sourceName": "Викиучебник",
+        "sourceUrl": "https://ru.wikibooks.org/wiki/Рецепт:Омлет_с_помидорами_и_сыром",
+        "license": "CC BY-SA 4.0",
+        "revision": 267890
+      },
+      "meta": {
+        "requestId": "req_fixture_catalog",
+        "client": "web",
+        "aiUsed": true,
+        "model": "deepseek-chat",
+        "promptVersion": "recipes.select.v1",
+        "inputHash": "3f6c2a0f5b1d4e7a9c8b0d2e4f6a8c0b1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f01",
+        "createdAt": "2026-12-14T12:00:00.000Z",
+        "latencyMs": 1820
+      }
+    }
+  ],
+  "total": 2,
+  "catalogSize": 1000
+}

@@ -1,0 +1,9 @@
+Каталог рецептов (catalog/recipes.json, catalog/ingredients.json, catalog/SOURCES.md, catalog/REPORT.md)
+является производной работой от материалов русского Викиучебника (https://ru.wikibooks.org)
+и распространяется по лицензии Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Изменения: тексты рецептов сокращены и структурированы, ингредиенты нормализованы,
+отсутствующие время и число порций оценены, ссылки на исходные страницы и ревизии — в SOURCES.md.
+
+Исходный код сервиса распространяется по лицензии MIT (см. LICENSE в корне репозитория).
