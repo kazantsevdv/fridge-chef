@@ -43,6 +43,35 @@ test('generateRecipe: шлёт X-Client, JSON и валидирует ответ
   });
 });
 
+test('generateRecipeByQuery: шлёт фразу на /recipes/query и возвращает recipe + parsed', async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(fixture('recipe-query.json')), {
+      status: 201,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  const client = createApiClient({
+    baseUrl: 'https://fridge.example.com/api/v1',
+    client: 'android',
+    fetch: fakeFetch,
+  });
+  const response = await client.generateRecipeByQuery({
+    query: 'Хочу суп, у меня есть курица, картофель и лук',
+  });
+  assert.equal(response.parsed.timeMinutes, 30);
+  assert.deepEqual(response.parsed.ingredients, ['курица', 'картофель', 'лук']);
+  assert.equal(response.recipe.catalog?.id, 'wb-2001');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]!.url, 'https://fridge.example.com/api/v1/recipes/query');
+  const headers = calls[0]!.init.headers as Record<string, string>;
+  assert.equal(headers['x-client'], 'android');
+  assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), {
+    query: 'Хочу суп, у меня есть курица, картофель и лук',
+  });
+});
+
 test('ошибка API превращается в ApiError с кодом и requestId', async () => {
   const fakeFetch = (async () =>
     new Response(JSON.stringify(fixture('error.json')), {

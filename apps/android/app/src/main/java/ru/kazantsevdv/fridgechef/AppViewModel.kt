@@ -10,16 +10,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.kazantsevdv.fridgechef.data.ApiException
 import ru.kazantsevdv.fridgechef.data.DEFAULT_LIMITS
+import ru.kazantsevdv.fridgechef.data.DEFAULT_TIME_OPTIONS
 import ru.kazantsevdv.fridgechef.data.FridgeApi
+import ru.kazantsevdv.fridgechef.data.GenerateRecipeByQueryRequest
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeRequest
 import ru.kazantsevdv.fridgechef.data.HealthResponse
 import ru.kazantsevdv.fridgechef.data.Limits
 import ru.kazantsevdv.fridgechef.data.MetaResponse
 import ru.kazantsevdv.fridgechef.data.Recipe
+import kotlin.math.abs
 
 data class UiState(
     val meta: MetaResponse? = null,
     val health: HealthResponse? = null,
+    val query: String = "",
+    val queryError: String? = null,
+    val queryLoading: Boolean = false,
     val ingredients: List<String> = emptyList(),
     val input: String = "",
     val timeMinutes: Int = 30,
@@ -91,6 +97,72 @@ class AppViewModel(
                     },
                     error = null,
                 )
+            }
+        }
+    }
+
+    fun onQueryChange(value: String) {
+        val max = _state.value.limits.queryMaxLength
+        _state.update { it.copy(query = value.take(max), queryError = null) }
+    }
+
+    fun submitQuery() {
+        val current = _state.value
+        if (current.loading || current.variantLoading || current.queryLoading) return
+        val text = current.query.trim()
+        val limits = current.limits
+        if (text.length < limits.queryMinLength) {
+            _state.update {
+                it.copy(
+                    queryError = "Опишите запрос чуть подробнее — например: «Хочу суп без духовки, у меня есть курица, картофель и лук».",
+                )
+            }
+            return
+        }
+        _state.update { it.copy(queryLoading = true, loading = true, queryError = null, error = null, formError = null) }
+        viewModelScope.launch {
+            try {
+                val response = api.generateRecipeByQuery(GenerateRecipeByQueryRequest(query = text))
+                val parsed = response.parsed
+                val options = _state.value.meta?.timeOptions ?: DEFAULT_TIME_OPTIONS
+                val parsedTime = if (parsed.timeMinutes in options) {
+                    parsed.timeMinutes
+                } else {
+                    options.minByOrNull { abs(it - parsed.timeMinutes) } ?: parsed.timeMinutes
+                }
+                val parsedServings = parsed.servings.coerceIn(limits.servingsMin, limits.servingsMax)
+                _state.update { state ->
+                    state.copy(
+                        queryLoading = false,
+                        loading = false,
+                        recipe = response.recipe,
+                        originHistory = false,
+                        activeHistoryId = null,
+                        ingredients = parsed.ingredients,
+                        input = "",
+                        timeMinutes = parsedTime,
+                        servings = parsedServings,
+                        note = parsed.note,
+                        showAllSuggestions = false,
+                        lastRequest = GenerateRecipeRequest(
+                            ingredients = parsed.ingredients,
+                            timeMinutes = parsedTime,
+                            servings = parsedServings,
+                            note = parsed.note,
+                        ),
+                        excludeIds = listOfNotNull(response.recipe.catalog?.id),
+                        queryError = null,
+                        error = null,
+                        formError = null,
+                    )
+                }
+                refreshHistorySilently()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(queryLoading = false, loading = false, queryError = error.userMessage())
+                }
             }
         }
     }
@@ -205,6 +277,7 @@ class AppViewModel(
                 input = "",
                 lastRequest = request,
                 formError = null,
+                queryError = null,
             )
         }
         generate(request.copy(excludeCatalogIds = emptyList()), variant = false)

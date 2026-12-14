@@ -256,6 +256,89 @@ ol {
   color: var(--ink-soft);
 }
 
+.query-card {
+  margin-bottom: 26px;
+  padding: 18px 20px;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.query-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.query-card__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.query-card__head label {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.query-card__head p {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.query-row {
+  display: flex;
+  gap: 10px;
+}
+
+.query-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  font-size: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: #fffefb;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.query-row input::placeholder {
+  color: #a79c8e;
+}
+
+.query-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(196, 89, 45, 0.12);
+}
+
+.query-row input:disabled {
+  opacity: 0.7;
+}
+
+.btn--query {
+  padding: 14px 20px;
+  font-size: 15px;
+  border-radius: 14px;
+}
+
+.query-error {
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 376px minmax(0, 1fr);
@@ -1448,6 +1531,20 @@ ol {
 
   .hero__lead {
     font-size: 15.5px;
+  }
+
+  .query-card {
+    padding: 16px;
+    margin-bottom: 18px;
+    border-radius: 22px;
+  }
+
+  .query-row {
+    flex-direction: column;
+  }
+
+  .btn--query {
+    width: 100%;
   }
 
   .panel {

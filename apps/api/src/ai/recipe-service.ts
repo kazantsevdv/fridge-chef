@@ -1,16 +1,23 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   GeneratedRecipeDraftSchema,
+  LIMITS,
+  ParsedQuerySchema,
+  QueryParseDraftSchema,
   RecipeSchema,
   SelectionResultSchema,
+  TIME_OPTIONS,
   normalizeIngredientText,
   type CatalogIngredient,
   type ClientKind,
   type GenerateRecipeRequest,
   type GeneratedRecipeDraft,
   type Kbju,
+  type ParsedQuery,
+  type QueryParseDraft,
   type Recipe,
   type RecipeIngredient,
+  type RecipeQueryResponse,
 } from '@fridge-chef/contracts';
 import type { ZodError, ZodType } from 'zod';
 import type { Catalog, CanonicalizedIngredients, RetrievalCandidate } from '../catalog.js';
@@ -20,6 +27,7 @@ import {
   GENERATE_PROMPT_VERSION,
   SELECT_PROMPT_VERSION,
   buildGenerationPrompt,
+  buildQueryParsePrompt,
   buildSelectionPrompt,
 } from './prompts.js';
 import { LlmInvalidOutputError, LlmUnavailableError, type LlmProvider } from './provider.js';
@@ -32,6 +40,16 @@ export interface RecipeServiceDeps {
 
 export interface GenerateRecipeArgs {
   request: GenerateRecipeRequest;
+  client: ClientKind;
+  requestId: string;
+  signal?: AbortSignal;
+  /** Момент начала обработки запроса (для честной latency, если до этого был разбор фразы). */
+  startedAt?: number;
+}
+
+export interface GenerateByQueryArgs {
+  query: string;
+  excludeCatalogIds?: string[];
   client: ClientKind;
   requestId: string;
   signal?: AbortSignal;
@@ -64,6 +82,41 @@ function computeInputHash(request: GenerateRecipeRequest): string {
     excludeCatalogIds: [...(request.excludeCatalogIds ?? [])].sort(),
   });
   return createHash('sha256').update(canonical).digest('hex');
+}
+
+/** Приводит сырой разбор фразы к параметрам обычного запроса: чистит, ограничивает, выбирает ближайшее время. */
+function normalizeParsedQuery(draft: QueryParseDraft): ParsedQuery {
+  const seen = new Set<string>();
+  const ingredients: string[] = [];
+  for (const raw of draft.ingredients) {
+    const cleaned = raw.replace(/\s+/g, ' ').trim().slice(0, LIMITS.ingredientMaxLength);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    ingredients.push(cleaned);
+    if (ingredients.length >= LIMITS.ingredientsMax) break;
+  }
+  if (ingredients.length === 0) {
+    throw new ApiError(
+      400,
+      'QUERY_NOT_UNDERSTOOD',
+      'Не нашёл в запросе продукты. Напишите, что есть дома, например: «Хочу суп, у меня есть курица, картофель и лук».',
+    );
+  }
+
+  const rawTime = draft.timeMinutes ?? 30;
+  const timeMinutes = TIME_OPTIONS.reduce<number>(
+    (best, option) => (Math.abs(option - rawTime) < Math.abs(best - rawTime) ? option : best),
+    TIME_OPTIONS[0],
+  );
+  const servings = Math.min(
+    LIMITS.servingsMax,
+    Math.max(LIMITS.servingsMin, Math.round(draft.servings ?? 2)),
+  );
+  const note = (draft.note ?? '').replace(/\s+/g, ' ').trim().slice(0, LIMITS.noteMaxLength);
+
+  return ParsedQuerySchema.parse({ ingredients, timeMinutes, servings, note });
 }
 
 function summarizeZodError(error: ZodError): string {
@@ -234,8 +287,53 @@ function validateDraftAgainstRequest(
 export class RecipeService {
   constructor(private readonly deps: RecipeServiceDeps) {}
 
-  async generate(args: GenerateRecipeArgs): Promise<Recipe> {
+  /** Разбирает фразу «хочу то-то, у меня есть то-то» и сразу запускает обычный гибридный подбор. */
+  async generateByQuery(args: GenerateByQueryArgs): Promise<RecipeQueryResponse> {
     const startedAt = Date.now();
+    const prompt = buildQueryParsePrompt(args.query);
+
+    let draft: QueryParseDraft;
+    try {
+      const result = await callWithRepair({
+        provider: this.deps.provider,
+        system: prompt.system,
+        user: prompt.user,
+        schema: QueryParseDraftSchema,
+        temperature: 0.1,
+        maxTokens: 500,
+        signal: args.signal,
+      });
+      draft = result.data;
+    } catch (error) {
+      if (error instanceof LlmUnavailableError) {
+        throw new ApiError(502, 'AI_UNAVAILABLE', 'AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.');
+      }
+      if (error instanceof LlmInvalidOutputError) {
+        throw new ApiError(502, 'AI_INVALID_OUTPUT', 'AI не смог разобрать описание запроса. Попробуйте переформулировать.');
+      }
+      throw error;
+    }
+
+    const parsed = normalizeParsedQuery(draft);
+    const recipe = await this.generate({
+      request: {
+        ingredients: parsed.ingredients,
+        timeMinutes: parsed.timeMinutes,
+        servings: parsed.servings,
+        note: parsed.note,
+        excludeCatalogIds: (args.excludeCatalogIds ?? []).slice(0, LIMITS.excludeIdsMax),
+      },
+      client: args.client,
+      requestId: args.requestId,
+      signal: args.signal,
+      startedAt,
+    });
+
+    return { recipe, parsed };
+  }
+
+  async generate(args: GenerateRecipeArgs): Promise<Recipe> {
+    const startedAt = args.startedAt ?? Date.now();
     const { request, client, requestId, signal } = args;
     const { catalog, store, provider } = this.deps;
 

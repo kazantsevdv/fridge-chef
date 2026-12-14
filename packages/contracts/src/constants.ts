@@ -13,6 +13,8 @@ export const LIMITS = {
   ingredientsMax: 15,
   ingredientMaxLength: 40,
   noteMaxLength: 200,
+  queryMinLength: 3,
+  queryMaxLength: 500,
   servingsMin: 1,
   servingsMax: 8,
   timeMinMinutes: 10,

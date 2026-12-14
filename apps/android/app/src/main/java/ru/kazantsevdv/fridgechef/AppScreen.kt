@@ -105,7 +105,7 @@ import ru.kazantsevdv.fridgechef.ui.theme.FridgeChefTheme
 import ru.kazantsevdv.fridgechef.ui.theme.ItalicAccentSpan
 import kotlin.math.roundToInt
 
-private const val RESULT_INDEX = 3
+private const val RESULT_INDEX = 4
 
 @Composable
 fun FridgeChefApp(viewModel: AppViewModel = viewModel()) {
@@ -201,6 +201,7 @@ private fun HomeTab(state: UiState, viewModel: AppViewModel, listState: LazyList
     ) {
         item(key = "header") { Header(catalogSize) }
         item(key = "hero") { Hero() }
+        item(key = "query") { QueryCard(state = state, viewModel = viewModel) }
         item(key = "form") {
             FormCard(
                 state = state,
@@ -298,10 +299,83 @@ private fun Hero() {
             style = MaterialTheme.typography.displaySmall,
         )
         Text(
-            "Отметьте продукты и условия — сервис выберет рецепт из открытого каталога или придумает новый. Один и тот же API работает в вебе и в Android-приложении.",
+            "Напишите одной фразой, что хотите приготовить и что есть дома, — или отметьте продукты вручную. Сервис выберет рецепт из открытого каталога или придумает новый.",
             style = MaterialTheme.typography.bodyMedium,
             color = FcColors.InkSoft,
         )
+    }
+}
+
+@Composable
+private fun QueryCard(state: UiState, viewModel: AppViewModel) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = FcColors.Card,
+        border = BorderStroke(1.dp, FcColors.Line),
+        shadowElevation = 3.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(FcColors.AccentSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = FcColors.AccentDeep,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Скажите словами, что хотите приготовить",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = FcColors.Ink,
+                    )
+                    Text(
+                        "Например: «Хочу суп без духовки, у меня есть курица, картофель и лук»",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FcColors.Muted,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = viewModel::onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Хочу…, у меня есть…") },
+                minLines = 2,
+                maxLines = 4,
+                shape = RoundedCornerShape(14.dp),
+                enabled = !state.loading && !state.variantLoading,
+                colors = fcTextFieldColors(),
+            )
+            state.queryError?.let { message ->
+                Surface(shape = RoundedCornerShape(12.dp), color = FcColors.DangerSoft) {
+                    Text(
+                        message,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                        color = FcColors.Danger,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            PrimaryButton(
+                text = if (state.queryLoading) "Разбираем запрос…" else "Найти рецепт по описанию",
+                loading = state.queryLoading,
+                enabled = !state.loading && !state.variantLoading && state.query.isNotBlank(),
+                onClick = viewModel::submitQuery,
+            )
+        }
     }
 }
 
@@ -487,8 +561,8 @@ private fun FormCard(
             }
 
             PrimaryButton(
-                text = if (state.loading) "Подбираем рецепт…" else "Подобрать рецепт",
-                loading = state.loading,
+                text = if (state.loading && !state.queryLoading) "Подбираем рецепт…" else "Подобрать рецепт",
+                loading = state.loading && !state.queryLoading,
                 enabled = !state.loading && !state.variantLoading,
                 onClick = viewModel::submit,
             )

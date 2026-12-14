@@ -94,6 +94,35 @@ export const RecipeListResponseSchema = z.object({
 });
 export type RecipeListResponse = z.infer<typeof RecipeListResponseSchema>;
 
+/* ------------------------------------------------------------------ */
+/* Запрос одной фразой: «хочу то-то, у меня есть то-то»                */
+/* ------------------------------------------------------------------ */
+
+export const GenerateRecipeByQueryRequestSchema = z.object({
+  query: z.string().trim().min(LIMITS.queryMinLength).max(LIMITS.queryMaxLength),
+  excludeCatalogIds: z.array(z.string().min(1)).max(LIMITS.excludeIdsMax).optional().default([]),
+});
+export type GenerateRecipeByQueryRequest = z.infer<typeof GenerateRecipeByQueryRequestSchema>;
+export type GenerateRecipeByQueryRequestInput = z.input<typeof GenerateRecipeByQueryRequestSchema>;
+
+/** Результат разбора фразы: что понял сервис. Совпадает по смыслу с обычным запросом. */
+export const ParsedQuerySchema = z.object({
+  ingredients: z
+    .array(z.string().min(1).max(LIMITS.ingredientMaxLength))
+    .min(LIMITS.ingredientsMin)
+    .max(LIMITS.ingredientsMax),
+  timeMinutes: z.number().int().min(LIMITS.timeMinMinutes).max(LIMITS.timeMaxMinutes),
+  servings: z.number().int().min(LIMITS.servingsMin).max(LIMITS.servingsMax),
+  note: z.string().max(LIMITS.noteMaxLength),
+});
+export type ParsedQuery = z.infer<typeof ParsedQuerySchema>;
+
+export const RecipeQueryResponseSchema = z.object({
+  recipe: RecipeSchema,
+  parsed: ParsedQuerySchema,
+});
+export type RecipeQueryResponse = z.infer<typeof RecipeQueryResponseSchema>;
+
 export const HealthResponseSchema = z.object({
   status: z.literal('ok'),
   version: z.string().min(1),
@@ -113,6 +142,8 @@ export const MetaResponseSchema = z.object({
     ingredientsMax: z.number().int().positive(),
     ingredientMaxLength: z.number().int().positive(),
     noteMaxLength: z.number().int().positive(),
+    queryMinLength: z.number().int().positive(),
+    queryMaxLength: z.number().int().positive(),
     servingsMin: z.number().int().positive(),
     servingsMax: z.number().int().positive(),
     timeMinMinutes: z.number().int().positive(),
@@ -208,6 +239,15 @@ export type IngredientDictionary = z.infer<typeof IngredientDictionarySchema>;
 /* ------------------------------------------------------------------ */
 /* Структурированные ответы LLM (валидируются на сервере)              */
 /* ------------------------------------------------------------------ */
+
+/** Сырой ответ LLM при разборе фразы (до нормализации сервером). */
+export const QueryParseDraftSchema = z.object({
+  ingredients: z.array(z.string().max(120)).max(40),
+  timeMinutes: z.number().finite().min(1).max(720).nullable().optional(),
+  servings: z.number().int().min(1).max(50).nullable().optional(),
+  note: z.string().max(500).nullable().optional(),
+});
+export type QueryParseDraft = z.infer<typeof QueryParseDraftSchema>;
 
 export const SelectionResultSchema = z.object({
   decision: z.enum(['catalog', 'generate']),

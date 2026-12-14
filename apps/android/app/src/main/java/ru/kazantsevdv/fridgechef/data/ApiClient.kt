@@ -51,6 +51,16 @@ class FridgeApi(
             readTimeoutMs = GENERATION_READ_TIMEOUT_MS,
         )
 
+    /** Фраза «хочу то-то, у меня есть то-то»: сервер сам разберёт её и подберёт рецепт. */
+    suspend fun generateRecipeByQuery(body: GenerateRecipeByQueryRequest): RecipeQueryResponse =
+        request(
+            method = "POST",
+            path = "/recipes/query",
+            body = json.encodeToString(GenerateRecipeByQueryRequest.serializer(), body),
+            serializer = RecipeQueryResponse.serializer(),
+            readTimeoutMs = GENERATION_READ_TIMEOUT_MS,
+        )
+
     private suspend fun <T> request(
         method: String,
         path: String,

@@ -5,6 +5,7 @@ import {
   APP_NAME,
   CLIENT_HEADER,
   ClientKindSchema,
+  GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
   LIMITS,
   PANTRY_ASSUMPTION_TEXT,
@@ -108,6 +109,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       ingredientsMax: LIMITS.ingredientsMax,
       ingredientMaxLength: LIMITS.ingredientMaxLength,
       noteMaxLength: LIMITS.noteMaxLength,
+      queryMinLength: LIMITS.queryMinLength,
+      queryMaxLength: LIMITS.queryMaxLength,
       servingsMin: LIMITS.servingsMin,
       servingsMax: LIMITS.servingsMax,
       timeMinMinutes: LIMITS.timeMinMinutes,
@@ -135,6 +138,50 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     }
     const items = store.list(limit);
     return { items, total: store.count(), catalogSize: catalog.size };
+  });
+
+  app.post(`${API_PREFIX}/recipes/query`, async (request, reply) => {
+    rateLimiter.check(request.ip);
+    const client = parseClientHeader(request.headers[CLIENT_HEADER]);
+    const parsed = GenerateRecipeByQueryRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      const path = parsed.error.issues[0]?.path.join('.') ?? '';
+      const message =
+        path === 'query'
+          ? `Поле query: опишите запрос текстом от ${LIMITS.queryMinLength} до ${LIMITS.queryMaxLength} символов`
+          : humanizeValidation(parsed.error);
+      throw new ApiError(400, 'VALIDATION_ERROR', message);
+    }
+
+    const response = await service.generateByQuery({
+      query: parsed.data.query,
+      excludeCatalogIds: parsed.data.excludeCatalogIds,
+      client,
+      requestId: request.id,
+    });
+
+    request.log.info(
+      {
+        event: 'recipe_ready',
+        mode: 'query',
+        requestId: request.id,
+        client,
+        source: response.recipe.source,
+        catalogId: response.recipe.catalog?.id ?? null,
+        aiUsed: response.recipe.meta.aiUsed,
+        model: response.recipe.meta.model,
+        promptVersion: response.recipe.meta.promptVersion,
+        inputHash: response.recipe.meta.inputHash,
+        latencyMs: response.recipe.meta.latencyMs,
+        parsedIngredients: response.parsed.ingredients.length,
+        parsedTimeMinutes: response.parsed.timeMinutes,
+        parsedServings: response.parsed.servings,
+        note: response.parsed.note,
+      },
+      'recipe ready by query',
+    );
+
+    return reply.code(201).send(response);
   });
 
   app.get(`${API_PREFIX}/recipes/:id`, async (request) => {

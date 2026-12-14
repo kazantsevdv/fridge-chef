@@ -4,13 +4,16 @@ import {
   HealthResponseSchema,
   MetaResponseSchema,
   RecipeListResponseSchema,
+  RecipeQueryResponseSchema,
   RecipeSchema,
   type ClientKind,
+  type GenerateRecipeByQueryRequestInput,
   type GenerateRecipeRequestInput,
   type HealthResponse,
   type MetaResponse,
   type Recipe,
   type RecipeListResponse,
+  type RecipeQueryResponse,
 } from '@fridge-chef/contracts';
 
 export class ApiError extends Error {
@@ -47,6 +50,11 @@ export interface ApiClient {
   health(options?: RequestOptions): Promise<HealthResponse>;
   meta(options?: RequestOptions): Promise<MetaResponse>;
   generateRecipe(input: GenerateRecipeRequestInput, options?: RequestOptions): Promise<Recipe>;
+  /** Фраза «хочу то-то, у меня есть то-то»: сервер сам разберёт её и подберёт рецепт. */
+  generateRecipeByQuery(
+    input: GenerateRecipeByQueryRequestInput,
+    options?: RequestOptions,
+  ): Promise<RecipeQueryResponse>;
   listRecipes(limit?: number, options?: RequestOptions): Promise<RecipeListResponse>;
   getRecipe(id: string, options?: RequestOptions): Promise<Recipe>;
 }
@@ -141,6 +149,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     meta: (opts) => request('GET', '/meta', MetaResponseSchema, { timeoutMs, signal: opts?.signal }),
     generateRecipe: (input, opts) =>
       request('POST', '/recipes', RecipeSchema, {
+        body: input,
+        timeoutMs: generationTimeoutMs,
+        signal: opts?.signal,
+      }),
+    generateRecipeByQuery: (input, opts) =>
+      request('POST', '/recipes/query', RecipeQueryResponseSchema, {
         body: input,
         timeoutMs: generationTimeoutMs,
         signal: opts?.signal,

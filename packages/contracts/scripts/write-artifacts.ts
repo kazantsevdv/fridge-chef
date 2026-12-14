@@ -6,12 +6,15 @@ import {
   APP_NAME,
   APP_TITLE,
   ErrorResponseSchema,
+  GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
   HealthResponseSchema,
   LIMITS,
   MetaResponseSchema,
   PANTRY_ASSUMPTION_TEXT,
+  ParsedQuerySchema,
   RecipeListResponseSchema,
+  RecipeQueryResponseSchema,
   RecipeSchema,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
@@ -20,6 +23,7 @@ import {
   type MetaResponse,
   type Recipe,
   type RecipeListResponse,
+  type RecipeQueryResponse,
 } from '../src/index.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -112,6 +116,52 @@ const recipeList: RecipeListResponse = {
   catalogSize: 1000,
 };
 
+const queryRecipe: RecipeQueryResponse = {
+  recipe: {
+    id: 'rcp_fixture_query',
+    source: 'catalog',
+    title: 'Картофельный суп с курицей',
+    description: 'Сытный домашний суп из курицы, картофеля и лука.',
+    timeMinutes: 30,
+    servings: 2,
+    ingredients: [
+      { name: 'Курица', amount: '200 г', have: true, pantry: false },
+      { name: 'Картофель', amount: '2 шт.', have: true, pantry: false },
+      { name: 'Лук', amount: '1 шт.', have: true, pantry: false },
+      { name: 'Вода', amount: '1,5 л', have: true, pantry: true },
+      { name: 'Соль', amount: 'по вкусу', have: true, pantry: true },
+    ],
+    steps: ['Сварите курицу.', 'Добавьте картофель и лук, варите 20 минут.'],
+    kbjuPerServing: { kcal: 240, protein: 22, fat: 10, carbs: 16 },
+    tip: 'Подавайте с зеленью.',
+    reason: 'В каталоге нашёлся суп под ваш запрос: курица, картофель и лук уже есть.',
+    catalog: {
+      id: 'wb-2001',
+      title: 'Картофельный суп с курицей',
+      sourceName: 'Викиучебник',
+      sourceUrl: 'https://ru.wikibooks.org/wiki/Рецепт:Картофельный_суп_с_курицей',
+      license: 'CC BY-SA 4.0',
+      revision: 270001,
+    },
+    meta: {
+      requestId: 'req_fixture_query',
+      client: 'web',
+      aiUsed: true,
+      model: 'deepseek-chat',
+      promptVersion: 'recipes.select.v1',
+      inputHash: INPUT_HASH,
+      createdAt: '2026-12-14T12:02:00.000Z',
+      latencyMs: 1540,
+    },
+  },
+  parsed: {
+    ingredients: ['курица', 'картофель', 'лук'],
+    timeMinutes: 30,
+    servings: 2,
+    note: 'суп, без духовки',
+  },
+};
+
 const errorResponse: ErrorResponse = {
   error: {
     code: 'VALIDATION_ERROR',
@@ -138,6 +188,8 @@ const metaResponse: MetaResponse = {
     ingredientsMax: LIMITS.ingredientsMax,
     ingredientMaxLength: LIMITS.ingredientMaxLength,
     noteMaxLength: LIMITS.noteMaxLength,
+    queryMinLength: LIMITS.queryMinLength,
+    queryMaxLength: LIMITS.queryMaxLength,
     servingsMin: LIMITS.servingsMin,
     servingsMax: LIMITS.servingsMax,
     timeMinMinutes: LIMITS.timeMinMinutes,
@@ -157,6 +209,7 @@ export function buildFixtures(): void {
   RecipeSchema.parse(catalogRecipe);
   RecipeSchema.parse(generatedRecipe);
   RecipeListResponseSchema.parse(recipeList);
+  RecipeQueryResponseSchema.parse(queryRecipe);
   ErrorResponseSchema.parse(errorResponse);
   HealthResponseSchema.parse(healthResponse);
   MetaResponseSchema.parse(metaResponse);
@@ -165,6 +218,7 @@ export function buildFixtures(): void {
   writeJson('recipe-catalog.json', catalogRecipe);
   writeJson('recipe-generated.json', generatedRecipe);
   writeJson('recipe-list.json', recipeList);
+  writeJson('recipe-query.json', queryRecipe);
   writeJson('error.json', errorResponse);
   writeJson('health.json', healthResponse);
   writeJson('meta.json', metaResponse);
@@ -261,6 +315,29 @@ export function buildOpenApi(): Record<string, unknown> {
           },
         },
       },
+      '/recipes/query': {
+        post: {
+          operationId: 'generateRecipeByQuery',
+          summary: 'Подобрать рецепт по фразе вида «хочу то-то, у меня есть то-то»',
+          description:
+            'Сервер разбирает фразу в продукты, время, порции и пожелание, затем запускает обычный гибридный подбор (каталог + AI).',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/GenerateRecipeByQueryRequest' } },
+            },
+          },
+          responses: {
+            '201': {
+              description: 'Рецепт и разобранные параметры запроса',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/RecipeQueryResponse' } } },
+            },
+            '400': { description: 'Ошибка валидации или в запросе не найдены продукты', content: errorContent },
+            '429': { description: 'Слишком много запросов', content: errorContent },
+            '502': { description: 'AI-провайдер недоступен или вернул некорректный ответ', content: errorContent },
+          },
+        },
+      },
       '/recipes/{id}': {
         get: {
           operationId: 'getRecipe',
@@ -281,7 +358,10 @@ export function buildOpenApi(): Record<string, unknown> {
     components: {
       schemas: {
         GenerateRecipeRequest: component(GenerateRecipeRequestSchema, 'input'),
+        GenerateRecipeByQueryRequest: component(GenerateRecipeByQueryRequestSchema, 'input'),
+        ParsedQuery: component(ParsedQuerySchema, 'output'),
         Recipe: component(RecipeSchema, 'output'),
+        RecipeQueryResponse: component(RecipeQueryResponseSchema, 'output'),
         RecipeListResponse: component(RecipeListResponseSchema, 'output'),
         HealthResponse: component(HealthResponseSchema, 'output'),
         MetaResponse: component(MetaResponseSchema, 'output'),

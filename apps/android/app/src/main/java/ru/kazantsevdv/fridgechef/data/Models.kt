@@ -84,6 +84,8 @@ data class Limits(
     val ingredientsMax: Int,
     val ingredientMaxLength: Int,
     val noteMaxLength: Int,
+    val queryMinLength: Int = 3,
+    val queryMaxLength: Int = 500,
     val servingsMin: Int,
     val servingsMax: Int,
     val timeMinMinutes: Int,
@@ -123,11 +125,33 @@ data class GenerateRecipeRequest(
     val excludeCatalogIds: List<String> = emptyList(),
 )
 
+@Serializable
+data class GenerateRecipeByQueryRequest(
+    val query: String,
+    val excludeCatalogIds: List<String> = emptyList(),
+)
+
+@Serializable
+data class ParsedQuery(
+    val ingredients: List<String>,
+    val timeMinutes: Int,
+    val servings: Int,
+    val note: String = "",
+)
+
+@Serializable
+data class RecipeQueryResponse(
+    val recipe: Recipe,
+    val parsed: ParsedQuery,
+)
+
 val DEFAULT_LIMITS = Limits(
     ingredientsMin = 1,
     ingredientsMax = 15,
     ingredientMaxLength = 40,
     noteMaxLength = 200,
+    queryMinLength = 3,
+    queryMaxLength = 500,
     servingsMin = 1,
     servingsMax = 8,
     timeMinMinutes = 10,

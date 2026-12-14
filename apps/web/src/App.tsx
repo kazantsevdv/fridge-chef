@@ -30,6 +30,8 @@ const FALLBACK_LIMITS = {
   ingredientsMax: LIMITS.ingredientsMax,
   ingredientMaxLength: LIMITS.ingredientMaxLength,
   noteMaxLength: LIMITS.noteMaxLength,
+  queryMinLength: LIMITS.queryMinLength,
+  queryMaxLength: LIMITS.queryMaxLength,
   servingsMin: LIMITS.servingsMin,
   servingsMax: LIMITS.servingsMax,
 };
@@ -62,9 +64,13 @@ export default function App() {
   const [note, setNote] = useState('');
   const [showAllSuggestions, setShowAllSuggestions] = useState(false);
 
+  const [query, setQuery] = useState('');
+  const [queryError, setQueryError] = useState<string | null>(null);
+  const [loadingMode, setLoadingMode] = useState<'manual' | 'query' | null>(null);
+  const loading = loadingMode !== null;
+
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [resultOrigin, setResultOrigin] = useState<'live' | 'history'>('live');
-  const [loading, setLoading] = useState(false);
   const [variantLoading, setVariantLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -164,7 +170,7 @@ export default function App() {
   const runGenerate = async (request: GenerateRecipeRequestInput, mode: 'new' | 'variant') => {
     setError(null);
     setFormError(null);
-    if (mode === 'new') setLoading(true);
+    if (mode === 'new') setLoadingMode('manual');
     else setVariantLoading(true);
     try {
       const generated = await api.generateRecipe(request);
@@ -189,9 +195,72 @@ export default function App() {
     } catch (generateError) {
       setError(describeError(generateError));
     } finally {
-      setLoading(false);
+      if (mode === 'new') setLoadingMode(null);
       setVariantLoading(false);
     }
+  };
+
+  const runQuery = async (rawQuery: string) => {
+    const text = rawQuery.trim();
+    if (text.length < limits.queryMinLength) {
+      setQueryError(
+        'Опишите запрос чуть подробнее — например: «Хочу суп без духовки, у меня есть курица, картофель и лук».',
+      );
+      return;
+    }
+    setQueryError(null);
+    setError(null);
+    setFormError(null);
+    setLoadingMode('query');
+    scrollToResultOnMobile();
+    try {
+      const response = await api.generateRecipeByQuery({ query: text });
+      const parsed = response.parsed;
+      const options = effectiveMeta.timeOptions;
+      const parsedTime = options.includes(parsed.timeMinutes)
+        ? parsed.timeMinutes
+        : options.reduce(
+            (best, option) =>
+              Math.abs(option - parsed.timeMinutes) < Math.abs(best - parsed.timeMinutes) ? option : best,
+            options[0] ?? 30,
+          );
+      const parsedServings = Math.min(limits.servingsMax, Math.max(limits.servingsMin, parsed.servings));
+
+      setRecipe(response.recipe);
+      setResultOrigin('live');
+      setActiveHistoryId(null);
+      setIngredients(parsed.ingredients);
+      setIngredientInput('');
+      setShowAllSuggestions(false);
+      setTimeMinutes(parsedTime);
+      setServings(parsedServings);
+      setNote(parsed.note);
+      setLastRequest({
+        ingredients: parsed.ingredients,
+        timeMinutes: parsedTime,
+        servings: parsedServings,
+        note: parsed.note,
+      });
+      setExcludeIds(response.recipe.catalog ? [response.recipe.catalog.id] : []);
+      scrollToResultOnMobile();
+      try {
+        const historyResponse = await api.listRecipes(LIMITS.historyLimitDefault);
+        setHistory(historyResponse.items);
+        setHistoryTotal(historyResponse.total);
+      } catch {
+        // История обновится при следующем действии — сам рецепт уже получен.
+      }
+    } catch (queryRunError) {
+      setQueryError(describeError(queryRunError));
+    } finally {
+      setLoadingMode(null);
+    }
+  };
+
+  const handleQuerySubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading || variantLoading) return;
+    void runQuery(query);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -243,6 +312,7 @@ export default function App() {
     setRecipe(item);
     setActiveHistoryId(item.id);
     setError(null);
+    setQueryError(null);
     scrollToResultOnMobile();
     try {
       const fresh = await api.getRecipe(item.id);
@@ -293,10 +363,59 @@ export default function App() {
             Что приготовить из того, <em>что есть?</em>
           </h1>
           <p className="hero__lead">
-            Отметьте продукты и условия — сервис выберет подходящий рецепт из открытого каталога или придумает
-            новый. Один и тот же API работает в вебе и в Android-приложении.
+            Напишите одной фразой, что хотите приготовить и что есть дома, — или отметьте продукты вручную.
+            Сервис выберет рецепт из открытого каталога или придумает новый. Один и тот же API работает в вебе
+            и в Android-приложении.
           </p>
         </section>
+
+        <form className="query-card" onSubmit={handleQuerySubmit} aria-label="Поиск рецепта по описанию">
+          <div className="query-card__head">
+            <span className="query-card__icon">
+              <SparklesIcon width={19} height={19} />
+            </span>
+            <div>
+              <label htmlFor="query-input">Скажите словами, что хотите приготовить</label>
+              <p>Например: «Хочу суп без духовки, у меня есть курица, картофель и лук»</p>
+            </div>
+          </div>
+          <div className="query-row">
+            <input
+              id="query-input"
+              type="text"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                if (queryError) setQueryError(null);
+              }}
+              maxLength={limits.queryMaxLength}
+              placeholder="Хочу…, у меня есть…"
+              autoComplete="off"
+              enterKeyHint="search"
+              disabled={loading || variantLoading}
+            />
+            <button
+              type="submit"
+              className="btn btn--primary btn--query"
+              disabled={loading || variantLoading || !query.trim()}
+            >
+              {loadingMode === 'query' ? (
+                <>
+                  <span className="spinner" aria-hidden="true" /> Разбираем запрос…
+                </>
+              ) : (
+                <>
+                  <SparklesIcon width={17} height={17} /> Найти рецепт
+                </>
+              )}
+            </button>
+          </div>
+          {queryError && (
+            <p className="form-error query-error" role="alert">
+              {queryError}
+            </p>
+          )}
+        </form>
 
         <div className="layout">
           <aside className="panel form-card" aria-label="Параметры подбора">
@@ -456,7 +575,7 @@ export default function App() {
                 className="btn btn--primary btn--submit"
                 disabled={loading || variantLoading}
               >
-                {loading ? (
+                {loadingMode === 'manual' ? (
                   <>
                     <span className="spinner" aria-hidden="true" /> Подбираем рецепт…
                   </>

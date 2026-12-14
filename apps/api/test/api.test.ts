@@ -10,6 +10,7 @@ import {
   IngredientDictionarySchema,
   MetaResponseSchema,
   RecipeListResponseSchema,
+  RecipeQueryResponseSchema,
   RecipeSchema,
   type CatalogFile,
   type IngredientDictionary,
@@ -430,6 +431,155 @@ test('AI недоступен и кандидатов нет → 502 AI_UNAVAILA
     assert.equal(body.error.code, 'AI_UNAVAILABLE');
     assert.equal(body.error.requestId, response.headers['x-request-id']);
     assert.equal(ctx.store.count(), 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /recipes/query: разбор фразы и выбор из каталога за один запрос', async () => {
+  const ctx = setup([
+    {
+      data: {
+        ingredients: ['картофель', 'курица', 'лук'],
+        timeMinutes: 45,
+        servings: 4,
+        note: 'суп, без духовки',
+      },
+    },
+    { data: { decision: 'catalog', catalogId: 'wb-soup', reason: 'Подходит под запрос: суп с курицей и картофелем.' } },
+  ]);
+  try {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      headers: { 'x-client': 'web' },
+      payload: { query: 'Хочу суп без духовки на 4 порции, у меня есть курица, картофель и лук' },
+    });
+    assert.equal(response.statusCode, 201);
+    const body = RecipeQueryResponseSchema.parse(response.json());
+    assert.deepEqual(body.parsed, {
+      ingredients: ['картофель', 'курица', 'лук'],
+      timeMinutes: 45,
+      servings: 4,
+      note: 'суп, без духовки',
+    });
+    assert.equal(body.recipe.source, 'catalog');
+    assert.equal(body.recipe.catalog?.id, 'wb-soup');
+    assert.equal(body.recipe.servings, 4);
+    assert.equal(body.recipe.meta.client, 'web');
+    assert.equal(body.recipe.meta.requestId, response.headers['x-request-id']);
+    assert.equal(ctx.provider.calls.length, 2);
+    assert.match(ctx.provider.calls[0]!.system, /ingredients/);
+    assert.match(ctx.provider.calls[0]!.user, /Хочу суп без духовки/);
+    assert.match(ctx.provider.calls[1]!.user, /суп, без духовки/);
+    assert.equal(ctx.store.count(), 1);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /recipes/query: нормализует ответ разбора (дубли, время, порции, пробелы)', async () => {
+  const ctx = setup([
+    {
+      data: {
+        ingredients: [' Картофель ', 'картофель', '', 'Курица'],
+        timeMinutes: 40,
+        servings: 12,
+        note: '  хочу   суп  ',
+      },
+    },
+    { data: { decision: 'catalog', catalogId: 'wb-soup', reason: 'Суп подходит.' } },
+  ]);
+  try {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'Хочу суп, есть картошка и курица' },
+    });
+    assert.equal(response.statusCode, 201);
+    const body = RecipeQueryResponseSchema.parse(response.json());
+    assert.deepEqual(body.parsed, {
+      ingredients: ['Картофель', 'Курица'],
+      timeMinutes: 45,
+      servings: 8,
+      note: 'хочу суп',
+    });
+    assert.equal(body.recipe.servings, 8);
+    const potato = body.recipe.ingredients.find((i) => i.name === 'Картофель');
+    assert.equal(potato?.amount, '8 шт.');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /recipes/query: нет продуктов во фразе → 400 QUERY_NOT_UNDERSTOOD без второго вызова', async () => {
+  const ctx = setup([
+    { data: { ingredients: ['', '   '], timeMinutes: 30, servings: 2, note: 'суп' } },
+  ]);
+  try {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'Хочу суп' },
+    });
+    assert.equal(response.statusCode, 400);
+    const body = ErrorResponseSchema.parse(response.json());
+    assert.equal(body.error.code, 'QUERY_NOT_UNDERSTOOD');
+    assert.match(body.error.message, /продукты/);
+    assert.equal(ctx.provider.calls.length, 1);
+    assert.equal(ctx.store.count(), 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /recipes/query: ремонтный ретрай разбора фразы, затем обычный подбор', async () => {
+  const ctx = setup([
+    { data: { ingredients: 'яйца, помидоры, сыр', timeMinutes: 30, servings: 2, note: '' } },
+    { data: { ingredients: ['яйца', 'помидоры', 'сыр'], timeMinutes: 30, servings: 2, note: '' } },
+    { data: { decision: 'catalog', catalogId: 'wb-omelet', reason: 'Все продукты есть.' } },
+  ]);
+  try {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'Есть яйца, помидоры и сыр — придумай завтрак' },
+    });
+    assert.equal(response.statusCode, 201);
+    const body = RecipeQueryResponseSchema.parse(response.json());
+    assert.equal(body.recipe.catalog?.id, 'wb-omelet');
+    assert.equal(ctx.provider.calls.length, 3);
+    assert.match(ctx.provider.calls[1]!.user, /не прошёл проверку/);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /recipes/query: AI недоступен на разборе → 502 AI_UNAVAILABLE', async () => {
+  const ctx = setup([{ error: new LlmUnavailableError('down') }]);
+  try {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'Хочу суп, есть курица и картофель' },
+    });
+    assert.equal(response.statusCode, 502);
+    assert.equal(ErrorResponseSchema.parse(response.json()).error.code, 'AI_UNAVAILABLE');
+    assert.equal(ctx.store.count(), 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /recipes/query: валидация длины фразы', async () => {
+  const ctx = setup();
+  try {
+    const short = await ctx.app.inject({ method: 'POST', url: '/api/v1/recipes/query', payload: { query: 'ок' } });
+    assert.equal(short.statusCode, 400);
+    const body = ErrorResponseSchema.parse(short.json());
+    assert.equal(body.error.code, 'VALIDATION_ERROR');
+    assert.match(body.error.message, /query/);
+    assert.equal(ctx.provider.calls.length, 0);
   } finally {
     await ctx.close();
   }

@@ -12,6 +12,7 @@ import ru.kazantsevdv.fridgechef.data.HealthResponse
 import ru.kazantsevdv.fridgechef.data.MetaResponse
 import ru.kazantsevdv.fridgechef.data.Recipe
 import ru.kazantsevdv.fridgechef.data.RecipeListResponse
+import ru.kazantsevdv.fridgechef.data.RecipeQueryResponse
 import java.io.File
 
 /**
@@ -62,11 +63,24 @@ class ContractFixturesTest {
     }
 
     @Test
+    fun queryResponseMatchesContract() {
+        val response = decode("recipe-query.json", RecipeQueryResponse.serializer())
+        assertEquals(listOf("курица", "картофель", "лук"), response.parsed.ingredients)
+        assertEquals(30, response.parsed.timeMinutes)
+        assertEquals(2, response.parsed.servings)
+        assertEquals("суп, без духовки", response.parsed.note)
+        assertEquals("wb-2001", response.recipe.catalog?.id)
+        assertEquals("catalog", response.recipe.source)
+    }
+
+    @Test
     fun metaHealthAndErrorMatchContract() {
         val meta = decode("meta.json", MetaResponse.serializer())
         assertEquals("fridge-chef", meta.appName)
         assertEquals(listOf(15, 30, 45, 60), meta.timeOptions)
         assertEquals(15, meta.limits.ingredientsMax)
+        assertEquals(500, meta.limits.queryMaxLength)
+        assertEquals(3, meta.limits.queryMinLength)
         assertTrue(meta.suggestedIngredients.contains("яйца"))
         assertTrue(meta.pantryAssumption.isNotBlank())
 

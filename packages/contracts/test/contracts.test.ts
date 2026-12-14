@@ -6,11 +6,14 @@ import { fileURLToPath } from 'node:url';
 import {
   CatalogFileSchema,
   ErrorResponseSchema,
+  GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
   HealthResponseSchema,
   IngredientDictionarySchema,
   MetaResponseSchema,
+  ParsedQuerySchema,
   RecipeListResponseSchema,
+  RecipeQueryResponseSchema,
   RecipeSchema,
 } from '../src/index.js';
 
@@ -22,6 +25,7 @@ test('fixtures соответствуют контрактам', () => {
   RecipeSchema.parse(fixture('recipe-catalog.json'));
   RecipeSchema.parse(fixture('recipe-generated.json'));
   RecipeListResponseSchema.parse(fixture('recipe-list.json'));
+  RecipeQueryResponseSchema.parse(fixture('recipe-query.json'));
   ErrorResponseSchema.parse(fixture('error.json'));
   HealthResponseSchema.parse(fixture('health.json'));
   MetaResponseSchema.parse(fixture('meta.json'));
@@ -60,6 +64,32 @@ test('запрос: нормализация note/exclude и ограничен�
   assert.equal(
     GenerateRecipeRequestSchema.safeParse({ ingredients: ['яйца'], timeMinutes: 30, servings: 9 })
       .success,
+    false,
+  );
+});
+
+test('запрос одной фразой: границы длины и разобранные параметры', () => {
+  const parsed = GenerateRecipeByQueryRequestSchema.parse({
+    query: '  Хочу суп, у меня есть курица, картофель и лук  ',
+  });
+  assert.equal(parsed.query, 'Хочу суп, у меня есть курица, картофель и лук');
+  assert.deepEqual(parsed.excludeCatalogIds, []);
+  assert.equal(GenerateRecipeByQueryRequestSchema.safeParse({ query: 'ок' }).success, false);
+  assert.equal(
+    GenerateRecipeByQueryRequestSchema.safeParse({ query: 'а'.repeat(501) }).success,
+    false,
+  );
+
+  const queryFixture = RecipeQueryResponseSchema.parse(fixture('recipe-query.json'));
+  assert.equal(queryFixture.parsed.timeMinutes, 30);
+  assert.ok(queryFixture.parsed.ingredients.includes('курица'));
+  assert.equal(
+    ParsedQuerySchema.safeParse({
+      ingredients: [],
+      timeMinutes: 30,
+      servings: 2,
+      note: '',
+    }).success,
     false,
   );
 });
