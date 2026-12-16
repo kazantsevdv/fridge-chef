@@ -73,6 +73,84 @@ export interface ConversationRecord {
   payloadJson: string;
 }
 
+export interface LlmRequestRecord {
+  createdAt: string;
+  requestId: string;
+  operation: string;
+  model: string | null;
+  promptTokens: number;
+  completionTokens: number;
+  costUsd: number;
+  durationMs: number;
+  status: 'success' | 'error';
+  errorType: string | null;
+  attempt: number;
+  client: string | null;
+}
+
+export interface LlmRequestRow extends LlmRequestRecord {
+  id: number;
+}
+
+interface LlmRequestDbRow {
+  id: number;
+  created_at: string;
+  request_id: string;
+  operation: string;
+  model: string | null;
+  prompt_tokens: number;
+  completion_tokens: number;
+  cost_usd: number;
+  duration_ms: number;
+  status: string;
+  error_type: string | null;
+  attempt: number;
+  client: string | null;
+}
+
+export interface ToolCallRecord {
+  createdAt: string;
+  requestId: string;
+  tool: string;
+  status: string;
+}
+
+interface ToolCallDbRow {
+  created_at: string;
+  request_id: string;
+  tool: string;
+  status: string;
+}
+
+export interface ApiErrorRecord {
+  createdAt: string;
+  requestId: string;
+  method: string;
+  route: string;
+  status: number;
+  code: string;
+  message: string;
+}
+
+interface ApiErrorDbRow {
+  created_at: string;
+  request_id: string;
+  method: string;
+  route: string;
+  status: number;
+  code: string;
+  message: string;
+}
+
+export interface ListLlmRequestsOptions {
+  fromIso?: string;
+  toIso?: string;
+  limit?: number;
+  sort?: 'recent' | 'cost' | 'duration';
+  status?: string;
+  operation?: string;
+}
+
 export interface NewShoppingItem {
   id: string;
   name: string;
@@ -150,6 +228,42 @@ export class RecipeStore {
         client TEXT NOT NULL,
         payload_json TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS llm_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        operation TEXT NOT NULL,
+        model TEXT,
+        prompt_tokens INTEGER NOT NULL DEFAULT 0,
+        completion_tokens INTEGER NOT NULL DEFAULT 0,
+        cost_usd REAL NOT NULL DEFAULT 0,
+        duration_ms INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        error_type TEXT,
+        attempt INTEGER NOT NULL DEFAULT 1,
+        client TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_llm_requests_created_at ON llm_requests (created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_llm_requests_request_id ON llm_requests (request_id);
+      CREATE TABLE IF NOT EXISTS assistant_tool_calls (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        status TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_assistant_tool_calls_created_at ON assistant_tool_calls (created_at DESC);
+      CREATE TABLE IF NOT EXISTS api_errors (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        method TEXT NOT NULL,
+        route TEXT NOT NULL,
+        status INTEGER NOT NULL,
+        code TEXT NOT NULL,
+        message TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_api_errors_created_at ON api_errors (created_at DESC);
     `);
   }
 
@@ -451,6 +565,161 @@ export class RecipeStore {
            payload_json = excluded.payload_json`,
       )
       .run(record.id, record.createdAt, record.updatedAt, record.client, record.payloadJson);
+  }
+
+  /* ------------------------ Мониторинг LLM/инструментов ------------------------ */
+
+  private static parseLlmRequest(row: LlmRequestDbRow): LlmRequestRow {
+    return {
+      id: row.id,
+      createdAt: row.created_at,
+      requestId: row.request_id,
+      operation: row.operation,
+      model: row.model,
+      promptTokens: row.prompt_tokens,
+      completionTokens: row.completion_tokens,
+      costUsd: row.cost_usd,
+      durationMs: row.duration_ms,
+      status: row.status === 'error' ? 'error' : 'success',
+      errorType: row.error_type,
+      attempt: row.attempt,
+      client: row.client,
+    };
+  }
+
+  saveLlmRequest(record: LlmRequestRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO llm_requests
+           (created_at, request_id, operation, model, prompt_tokens, completion_tokens, cost_usd, duration_ms, status, error_type, attempt, client)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        record.createdAt,
+        record.requestId,
+        record.operation,
+        record.model,
+        Math.round(record.promptTokens),
+        Math.round(record.completionTokens),
+        record.costUsd,
+        Math.round(record.durationMs),
+        record.status,
+        record.errorType,
+        record.attempt,
+        record.client,
+      );
+  }
+
+  listLlmRequests(options: ListLlmRequestsOptions = {}): LlmRequestRow[] {
+    const where: string[] = [];
+    const params: Array<string | number> = [];
+    if (options.fromIso) {
+      where.push('created_at >= ?');
+      params.push(options.fromIso);
+    }
+    if (options.toIso) {
+      where.push('created_at <= ?');
+      params.push(options.toIso);
+    }
+    if (options.status) {
+      where.push('status = ?');
+      params.push(options.status);
+    }
+    if (options.operation) {
+      where.push('operation = ?');
+      params.push(options.operation);
+    }
+    const orderBy =
+      options.sort === 'cost'
+        ? 'cost_usd DESC, duration_ms DESC, id DESC'
+        : options.sort === 'duration'
+          ? 'duration_ms DESC, cost_usd DESC, id DESC'
+          : 'created_at DESC, id DESC';
+    const rawLimit = options.limit ?? 20;
+    const limit = Math.min(500, Math.max(1, Number.isInteger(rawLimit) ? rawLimit : 20));
+    const sql = `SELECT id, created_at, request_id, operation, model, prompt_tokens, completion_tokens, cost_usd,
+                        duration_ms, status, error_type, attempt, client
+                 FROM llm_requests
+                 ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
+                 ORDER BY ${orderBy}
+                 LIMIT ?`;
+    const rows = this.db.prepare(sql).all(...params, limit) as unknown as LlmRequestDbRow[];
+    return rows.map((row) => RecipeStore.parseLlmRequest(row));
+  }
+
+  listLlmRequestsInRange(fromIso: string, toIso: string): LlmRequestRow[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, created_at, request_id, operation, model, prompt_tokens, completion_tokens, cost_usd,
+                duration_ms, status, error_type, attempt, client
+         FROM llm_requests
+         WHERE created_at >= ? AND created_at <= ?
+         ORDER BY created_at ASC, id ASC`,
+      )
+      .all(fromIso, toIso) as unknown as LlmRequestDbRow[];
+    return rows.map((row) => RecipeStore.parseLlmRequest(row));
+  }
+
+  saveToolCall(record: ToolCallRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO assistant_tool_calls (created_at, request_id, tool, status) VALUES (?, ?, ?, ?)`,
+      )
+      .run(record.createdAt, record.requestId, record.tool, record.status);
+  }
+
+  listToolCallsInRange(fromIso: string, toIso: string): ToolCallRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT created_at, request_id, tool, status
+         FROM assistant_tool_calls
+         WHERE created_at >= ? AND created_at <= ?
+         ORDER BY created_at ASC, id ASC`,
+      )
+      .all(fromIso, toIso) as unknown as ToolCallDbRow[];
+    return rows.map((row) => ({
+      createdAt: row.created_at,
+      requestId: row.request_id,
+      tool: row.tool,
+      status: row.status,
+    }));
+  }
+
+  saveApiError(record: ApiErrorRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO api_errors (created_at, request_id, method, route, status, code, message)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        record.createdAt,
+        record.requestId,
+        record.method,
+        record.route,
+        record.status,
+        record.code,
+        record.message.slice(0, 500),
+      );
+  }
+
+  listApiErrorsInRange(fromIso: string, toIso: string): ApiErrorRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT created_at, request_id, method, route, status, code, message
+         FROM api_errors
+         WHERE created_at >= ? AND created_at <= ?
+         ORDER BY created_at ASC, id ASC`,
+      )
+      .all(fromIso, toIso) as unknown as ApiErrorDbRow[];
+    return rows.map((row) => ({
+      createdAt: row.created_at,
+      requestId: row.request_id,
+      method: row.method,
+      route: row.route,
+      status: row.status,
+      code: row.code,
+      message: row.message,
+    }));
   }
 
   close(): void {

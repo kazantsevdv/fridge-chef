@@ -27,7 +27,7 @@ COPY --from=build --chown=node:node /app/packages/contracts/dist ./packages/cont
 COPY --from=build --chown=node:node /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build --chown=node:node /app/apps/api/dist ./apps/api/dist
 COPY --chown=node:node catalog ./catalog
-RUN mkdir -p /app/data && chown -R node:node /app
+RUN mkdir -p /app/data /app/monitor-reports && chown -R node:node /app
 
 USER node
 EXPOSE 8080

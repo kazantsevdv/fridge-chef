@@ -27,9 +27,13 @@ import { RecipeService } from './ai/recipe-service.js';
 import type { LlmProvider } from './ai/provider.js';
 import { AssistantService } from './assistant/service.js';
 import type { Catalog } from './catalog.js';
-import type { AppConfig } from './config.js';
+import { resolveMonitoringConfig, type AppConfig } from './config.js';
 import type { RecipeStore } from './db.js';
 import { ApiError, humanizeValidation } from './errors.js';
+import { FaultController, FaultInjectingProvider } from './monitoring/fault.js';
+import { MetricsRegistry } from './monitoring/metrics.js';
+import { InstrumentedProvider } from './monitoring/provider.js';
+import { MonitoringService } from './monitoring/service.js';
 import { KnowledgeBase } from './rag.js';
 import { RateLimiter } from './rate-limit.js';
 
@@ -54,6 +58,24 @@ function errorBody(code: string, message: string, requestId: string): ErrorRespo
   return { error: { code, message, requestId } };
 }
 
+function parseMinutes(raw: unknown, fallback: number): number {
+  if (raw === undefined || raw === '') return fallback;
+  const value = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(value) || value < 1 || value > 10_080) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'minutes должен быть целым числом от 1 до 10080');
+  }
+  return value;
+}
+
+function parsePositiveLimit(raw: unknown, fallback: number, max: number): number {
+  if (raw === undefined || raw === '') return fallback;
+  const value = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(value) || value < 1 || value > max) {
+    throw new ApiError(400, 'VALIDATION_ERROR', `limit должен быть целым числом от 1 до ${max}`);
+  }
+  return value;
+}
+
 export function buildApp(deps: AppDeps): FastifyInstance {
   const { config, catalog, store, provider } = deps;
   const app = Fastify({
@@ -63,20 +85,54 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     trustProxy: true,
   });
 
+  const monitoringConfig = resolveMonitoringConfig(config);
+  const metrics = new MetricsRegistry();
+  const faults = new FaultController(monitoringConfig.faultInjectionToken);
+  const monitoring = new MonitoringService({
+    config: monitoringConfig,
+    store,
+    metrics,
+    appVersion: config.appVersion,
+    aiDailyLimit: config.aiDailyLimit,
+  });
+  const observedProvider = new InstrumentedProvider(
+    new FaultInjectingProvider(provider, faults),
+    metrics,
+    store,
+    monitoringConfig,
+  );
+
   const rateLimiter = deps.rateLimiter ?? new RateLimiter(config.aiRateLimit.max, config.aiRateLimit.windowMs);
   const apiRateLimiter =
     deps.apiRateLimiter ?? new RateLimiter(config.apiRateLimit.max, config.apiRateLimit.windowMs);
-  const service = new RecipeService({ catalog, store, provider });
+  const service = new RecipeService({ catalog, store, provider: observedProvider });
   const rag = new KnowledgeBase(catalog);
-  const assistant = new AssistantService({ catalog, store, rag, provider });
+  const assistant = new AssistantService({ catalog, store, rag, provider: observedProvider });
   const startedAt = new Date().toISOString();
+  const requestStart = new WeakMap<object, bigint>();
 
   app.addHook('onRequest', async (request, reply) => {
     reply.header(REQUEST_ID_HEADER, request.id);
+    requestStart.set(request, process.hrtime.bigint());
     const path = request.url.split('?')[0];
     if (path?.startsWith('/api/') && path !== `${API_PREFIX}/health`) {
       apiRateLimiter.check(request.ip);
     }
+  });
+
+  app.addHook('onResponse', async (request, reply) => {
+    const path = request.url.split('?')[0] ?? request.url;
+    if (!path.startsWith('/api/')) return;
+    const startNs = requestStart.get(request);
+    const durationSeconds =
+      startNs === undefined ? 0 : Number(process.hrtime.bigint() - startNs) / 1_000_000_000;
+    const route = request.routeOptions?.url || path;
+    metrics.observeApiRequest({
+      method: request.method,
+      route,
+      status: String(reply.statusCode),
+      durationSeconds,
+    });
   });
 
   app.addHook('onClose', async () => {
@@ -85,7 +141,16 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   app.setErrorHandler((error, request, reply) => {
     const requestId = request.id;
+    const route = request.routeOptions?.url || request.url.split('?')[0] || request.url;
     if (error instanceof ApiError) {
+      monitoring.recordApiError({
+        requestId,
+        method: request.method,
+        route,
+        status: error.status,
+        code: error.code,
+        message: error.message,
+      });
       if (error.headers) reply.headers(error.headers);
       reply.code(error.status).send(errorBody(error.code, error.message, requestId));
       return;
@@ -94,20 +159,138 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const fastifyError = error as { statusCode?: unknown };
     const statusCode = typeof fastifyError.statusCode === 'number' ? fastifyError.statusCode : 500;
     if (statusCode === 400 || statusCode === 415) {
+      monitoring.recordApiError({
+        requestId,
+        method: request.method,
+        route,
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Некорректный запрос: проверьте JSON и заголовок Content-Type.',
+      });
       reply.code(400).send(errorBody('VALIDATION_ERROR', 'Некорректный запрос: проверьте JSON и заголовок Content-Type.', requestId));
       return;
     }
     if (statusCode === 413) {
+      monitoring.recordApiError({
+        requestId,
+        method: request.method,
+        route,
+        status: 413,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Слишком большой запрос.',
+      });
       reply.code(413).send(errorBody('PAYLOAD_TOO_LARGE', 'Слишком большой запрос.', requestId));
       return;
     }
 
     request.log.error({ err: error, requestId }, 'unhandled error');
+    monitoring.recordApiError({
+      requestId,
+      method: request.method,
+      route,
+      status: 500,
+      code: 'INTERNAL_ERROR',
+      message: error instanceof Error ? error.message : 'Внутренняя ошибка сервера.',
+    });
     reply.code(500).send(errorBody('INTERNAL_ERROR', 'Внутренняя ошибка сервера.', requestId));
   });
 
   app.setNotFoundHandler((request, reply) => {
+    monitoring.recordApiError({
+      requestId: request.id,
+      method: request.method,
+      route: request.url.split('?')[0] ?? request.url,
+      status: 404,
+      code: 'NOT_FOUND',
+      message: 'Метод или путь не найдены.',
+    });
     reply.code(404).send(errorBody('NOT_FOUND', 'Метод или путь не найдены.', request.id));
+  });
+
+  app.get('/metrics', async (_request, reply) => {
+    monitoring.syncGauges();
+    reply.header('content-type', metrics.contentType);
+    return reply.send(await metrics.render());
+  });
+
+  app.get(`${API_PREFIX}/monitoring/summary`, async (request) => {
+    const query = request.query as Record<string, unknown> | undefined;
+    return monitoring.summary(parseMinutes(query?.minutes, 60));
+  });
+
+  app.get(`${API_PREFIX}/monitoring/alerts`, async (request) => {
+    const query = request.query as Record<string, unknown> | undefined;
+    const minutes = query?.minutes === undefined ? undefined : parseMinutes(query.minutes, 5);
+    return monitoring.alerts({ minutes });
+  });
+
+  app.get(`${API_PREFIX}/monitoring/requests`, async (request) => {
+    const query = request.query as Record<string, unknown> | undefined;
+    const rawSort = typeof query?.sort === 'string' ? query.sort : 'recent';
+    if (!['recent', 'cost', 'duration'].includes(rawSort)) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'sort должен быть recent, cost или duration');
+    }
+    const status = typeof query?.status === 'string' && query.status ? query.status : undefined;
+    if (status && !['success', 'error'].includes(status)) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'status должен быть success или error');
+    }
+    const operation = typeof query?.operation === 'string' && query.operation ? query.operation : undefined;
+    return monitoring.requests({
+      minutes: parseMinutes(query?.minutes, 60),
+      limit: parsePositiveLimit(query?.limit, 20, 100),
+      sort: rawSort as 'recent' | 'cost' | 'duration',
+      status,
+      operation,
+    });
+  });
+
+  app.get(`${API_PREFIX}/monitoring/tools`, async (request) => {
+    const query = request.query as Record<string, unknown> | undefined;
+    return monitoring.tools(parseMinutes(query?.minutes, 60));
+  });
+
+  app.get(`${API_PREFIX}/monitoring/reports/latest`, async () => monitoring.latestReport());
+
+  app.post(`${API_PREFIX}/monitoring/fault`, async (request, reply) => {
+    if (!faults.enabled) {
+      throw new ApiError(404, 'NOT_FOUND', 'Инъекция сбоя выключена (не задан FAULT_INJECTION_TOKEN).');
+    }
+    const rawToken = request.headers['x-fault-token'];
+    const token = Array.isArray(rawToken) ? rawToken[0] : rawToken;
+    if (!faults.checkToken(token)) {
+      throw new ApiError(403, 'FORBIDDEN', 'Неверный токен управления сбоем.');
+    }
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const mode = body.mode;
+    if (mode !== 'off' && mode !== 'fail_llm' && mode !== 'slow_llm') {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'mode должен быть off, fail_llm или slow_llm');
+    }
+    const delayRaw = body.delayMs;
+    if (delayRaw !== undefined && (typeof delayRaw !== 'number' || !Number.isFinite(delayRaw) || delayRaw < 1 || delayRaw > 30_000)) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'delayMs должен быть числом от 1 до 30000');
+    }
+    const durationRaw = body.durationSeconds;
+    if (
+      durationRaw !== undefined &&
+      (typeof durationRaw !== 'number' || !Number.isFinite(durationRaw) || durationRaw < 1 || durationRaw > 3600)
+    ) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'durationSeconds должен быть числом от 1 до 3600');
+    }
+    const state = faults.set({
+      mode,
+      delayMs: delayRaw as number | undefined,
+      durationSeconds: durationRaw as number | undefined,
+    });
+    request.log.warn({ mode: state.mode, delayMs: state.delayMs }, 'fault injection changed');
+    return reply.code(200).send({
+      ok: true,
+      fault: {
+        mode: state.mode,
+        delayMs: state.delayMs,
+        appliedAt: state.appliedAt,
+        expiresAt: state.mode === 'off' ? null : new Date(state.expiresAt).toISOString(),
+      },
+    });
   });
 
   app.get(`${API_PREFIX}/health`, async (): Promise<HealthResponse> => ({
@@ -266,6 +449,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       client,
       requestId: request.id,
     });
+    monitoring.recordToolCalls(
+      request.id,
+      response.toolCalls.map((call) => ({ name: call.name, status: call.status })),
+    );
 
     request.log.info(
       {
@@ -299,6 +486,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       client,
       requestId: request.id,
     });
+    monitoring.recordToolCalls(
+      request.id,
+      response.toolCalls.map((call) => ({ name: call.name, status: call.status })),
+    );
 
     request.log.info(
       {

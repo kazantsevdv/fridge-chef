@@ -24,8 +24,19 @@ services:
       API_RATE_LIMIT_MAX: ${API_RATE_LIMIT_MAX:-300}
       API_RATE_LIMIT_WINDOW_MS: ${API_RATE_LIMIT_WINDOW_MS:-60000}
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://prometheus:9090}
+      MONITORING_REPORTS_DIR: /app/monitor-reports
+      LLM_PRICE_INPUT_PER_1M_USD: ${LLM_PRICE_INPUT_PER_1M_USD:-0.27}
+      LLM_PRICE_OUTPUT_PER_1M_USD: ${LLM_PRICE_OUTPUT_PER_1M_USD:-1.10}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-5}
+      ALERT_ERROR_RATE_THRESHOLD: ${ALERT_ERROR_RATE_THRESHOLD:-0.2}
+      ALERT_MIN_REQUESTS: ${ALERT_MIN_REQUESTS:-3}
+      ALERT_P95_LATENCY_MS: ${ALERT_P95_LATENCY_MS:-10000}
+      ALERT_WINDOW_MINUTES: ${ALERT_WINDOW_MINUTES:-5}
+      FAULT_INJECTION_TOKEN: ${FAULT_INJECTION_TOKEN:-}
     volumes:
       - fridge_data:/app/data
+      - monitor_reports:/app/monitor-reports:ro
     expose:
       - "8080"
     healthcheck:
@@ -41,6 +52,70 @@ services:
       retries: 6
       start_period: 8s
 
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    expose:
+      - "9090"
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost/grafana/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-unused-admin-password}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/fridge-chef.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    expose:
+      - "3000"
+
+  monitor-agent:
+    image: fridge-chef-monitor:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.monitor
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      MONITORING_API_URL: http://api:8080
+      MONITORING_REPORTS_DIR: /app/reports
+      REPORT_INTERVAL_MINUTES: ${REPORT_INTERVAL_MINUTES:-0}
+      REPORT_AT_UTC: ${REPORT_AT_UTC:-09:00}
+      REPORT_ON_START: ${REPORT_ON_START:-true}
+      ALERT_CHECK_INTERVAL_SECONDS: ${ALERT_CHECK_INTERVAL_SECONDS:-30}
+      ALERT_COOLDOWN_MINUTES: ${ALERT_COOLDOWN_MINUTES:-15}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      REPORT_WEBHOOK_URL: ${REPORT_WEBHOOK_URL:-}
+    volumes:
+      - monitor_reports:/app/reports
+
   web:
     image: fridge-chef-web:${IMAGE_TAG:-dev}
     build:
@@ -50,6 +125,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      grafana:
+        condition: service_started
     environment:
       # Домен для автоматического HTTPS (Let's Encrypt). Для локального теста без TLS: ":80".
       APP_DOMAIN: ${APP_DOMAIN:-:80}
@@ -63,5 +140,8 @@ services:
 
 volumes:
   fridge_data:
+  prometheus_data:
+  grafana_data:
+  monitor_reports:
   caddy_data:
   caddy_config:

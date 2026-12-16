@@ -2,7 +2,7 @@ name: CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: [main, day33-monitoring]
   pull_request:
   workflow_dispatch:
 
@@ -63,9 +63,9 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || { [ "${GITHUB_REF}" != "refs/heads/main" ] && [ "${GITHUB_REF}" != "refs/heads/day33-monitoring" ]; }; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Не main — деплой пропущен"
+            echo "Не main и не day33-monitoring — деплой пропущен"
             exit 0
           fi
           missing=""
@@ -92,6 +92,7 @@ jobs:
         run: |
           docker build -f deploy/Dockerfile.api -t "fridge-chef-api:${GITHUB_SHA}" .
           docker build -f deploy/Dockerfile.web -t "fridge-chef-web:${GITHUB_SHA}" .
+          docker build -f deploy/Dockerfile.monitor -t "fridge-chef-monitor:${GITHUB_SHA}" .
 
       - name: Настройка SSH
         env:
@@ -119,19 +120,37 @@ jobs:
 
       - name: Доставка образов на VPS
         run: |
-          docker save "fridge-chef-api:${GITHUB_SHA}" "fridge-chef-web:${GITHUB_SHA}" \
+          docker save "fridge-chef-api:${GITHUB_SHA}" "fridge-chef-web:${GITHUB_SHA}" "fridge-chef-monitor:${GITHUB_SHA}" \
             | gzip -1 \
             | ssh vps 'if docker info >/dev/null 2>&1; then DOCKER=docker; else DOCKER="sudo docker"; fi; gunzip | $DOCKER load'
 
-      - name: Синхронизация compose и .env
+      - name: Синхронизация compose, мониторинга и .env
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
           DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
           DEEPSEEK_BASE_URL: ${{ vars.DEEPSEEK_BASE_URL }}
+          LLM_PRICE_INPUT_PER_1M_USD: ${{ vars.LLM_PRICE_INPUT_PER_1M_USD }}
+          LLM_PRICE_OUTPUT_PER_1M_USD: ${{ vars.LLM_PRICE_OUTPUT_PER_1M_USD }}
+          DAILY_BUDGET_USD: ${{ vars.DAILY_BUDGET_USD }}
+          ALERT_ERROR_RATE_THRESHOLD: ${{ vars.ALERT_ERROR_RATE_THRESHOLD }}
+          ALERT_MIN_REQUESTS: ${{ vars.ALERT_MIN_REQUESTS }}
+          ALERT_P95_LATENCY_MS: ${{ vars.ALERT_P95_LATENCY_MS }}
+          ALERT_WINDOW_MINUTES: ${{ vars.ALERT_WINDOW_MINUTES }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          REPORT_WEBHOOK_URL: ${{ secrets.REPORT_WEBHOOK_URL }}
+          REPORT_AT_UTC: ${{ vars.REPORT_AT_UTC }}
+          REPORT_INTERVAL_MINUTES: ${{ vars.REPORT_INTERVAL_MINUTES }}
+          REPORT_ON_START: ${{ vars.REPORT_ON_START }}
+          ALERT_CHECK_INTERVAL_SECONDS: ${{ vars.ALERT_CHECK_INTERVAL_SECONDS }}
+          ALERT_COOLDOWN_MINUTES: ${{ vars.ALERT_COOLDOWN_MINUTES }}
+          FAULT_INJECTION_TOKEN: ${{ secrets.FAULT_INJECTION_TOKEN }}
         run: |
-          ssh vps 'mkdir -p /opt/fridge-chef/deploy'
+          ssh vps 'mkdir -p /opt/fridge-chef/deploy/prometheus /opt/fridge-chef/deploy/grafana'
           scp -q deploy/docker-compose.yml vps:/opt/fridge-chef/deploy/docker-compose.yml
+          tar -C deploy -czf - prometheus grafana | ssh vps 'tar -xzf - -C /opt/fridge-chef/deploy'
           {
             printf 'DEEPSEEK_API_KEY=%s\n' "$DEEPSEEK_API_KEY"
             printf 'APP_DOMAIN=%s\n' "$APP_DOMAIN"
@@ -140,6 +159,25 @@ jobs:
             printf 'IMAGE_TAG=%s\n' "$GITHUB_SHA"
             printf 'HTTP_PORT=80\n'
             printf 'HTTPS_PORT=443\n'
+            printf 'PROMETHEUS_URL=http://prometheus:9090\n'
+            printf 'LLM_PRICE_INPUT_PER_1M_USD=%s\n' "${LLM_PRICE_INPUT_PER_1M_USD:-0.27}"
+            printf 'LLM_PRICE_OUTPUT_PER_1M_USD=%s\n' "${LLM_PRICE_OUTPUT_PER_1M_USD:-1.10}"
+            printf 'DAILY_BUDGET_USD=%s\n' "${DAILY_BUDGET_USD:-5}"
+            printf 'ALERT_ERROR_RATE_THRESHOLD=%s\n' "${ALERT_ERROR_RATE_THRESHOLD:-0.2}"
+            printf 'ALERT_MIN_REQUESTS=%s\n' "${ALERT_MIN_REQUESTS:-3}"
+            printf 'ALERT_P95_LATENCY_MS=%s\n' "${ALERT_P95_LATENCY_MS:-10000}"
+            printf 'ALERT_WINDOW_MINUTES=%s\n' "${ALERT_WINDOW_MINUTES:-5}"
+            printf 'GRAFANA_ROOT_URL=https://%s/grafana/\n' "$APP_DOMAIN"
+            printf 'TELEGRAM_BOT_TOKEN=%s\n' "${TELEGRAM_BOT_TOKEN:-}"
+            printf 'TELEGRAM_CHAT_ID=%s\n' "${TELEGRAM_CHAT_ID:-}"
+            printf 'ALERT_WEBHOOK_URL=%s\n' "${ALERT_WEBHOOK_URL:-}"
+            printf 'REPORT_WEBHOOK_URL=%s\n' "${REPORT_WEBHOOK_URL:-}"
+            printf 'REPORT_AT_UTC=%s\n' "${REPORT_AT_UTC:-09:00}"
+            printf 'REPORT_INTERVAL_MINUTES=%s\n' "${REPORT_INTERVAL_MINUTES:-0}"
+            printf 'REPORT_ON_START=%s\n' "${REPORT_ON_START:-true}"
+            printf 'ALERT_CHECK_INTERVAL_SECONDS=%s\n' "${ALERT_CHECK_INTERVAL_SECONDS:-30}"
+            printf 'ALERT_COOLDOWN_MINUTES=%s\n' "${ALERT_COOLDOWN_MINUTES:-15}"
+            printf 'FAULT_INJECTION_TOKEN=%s\n' "${FAULT_INJECTION_TOKEN:-}"
           } | ssh vps 'umask 077 && cat > /opt/fridge-chef/.env'
 
       - name: Запуск на VPS, smoke-тест и откат при ошибке
@@ -184,6 +222,36 @@ jobs:
 
           curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/v1/meta" >/dev/null
           curl -fsS --max-time 10 "https://${APP_DOMAIN}/" | grep -q "Из холодильника"
+
+          # Проверяем, что мониторинг поднялся вместе с сервисом.
+          curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/v1/monitoring/summary?minutes=5" | grep -q '"requests"'
+          curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/v1/monitoring/alerts" | grep -q '"firing"'
+          grafana_ok=0
+          for _ in $(seq 1 20); do
+            if curl -fsS --max-time 5 "https://${APP_DOMAIN}/grafana/api/health" 2>/dev/null | grep -q '"database":"ok"'; then
+              grafana_ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$grafana_ok" = "1" ]; then
+            echo "Grafana health OK: https://${APP_DOMAIN}/grafana/"
+          else
+            echo "::warning::Grafana ещё не ответила health — проверьте контейнер grafana"
+          fi
+          report_ok=0
+          for _ in $(seq 1 10); do
+            if curl -fsS --max-time 5 "https://${APP_DOMAIN}/api/v1/monitoring/reports/latest" 2>/dev/null | grep -q '"available":true'; then
+              report_ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$report_ok" = "1" ]; then
+            echo "Monitor-agent report OK"
+          else
+            echo "::warning::Агент-наблюдатель ещё не отправил стартовую сводку"
+          fi
 
           # Сквозной AI-smoke: один фиксированный запрос через боевой API.
           ai_resp="$(curl -fsS --max-time 90 -X POST "https://${APP_DOMAIN}/api/v1/recipes" \

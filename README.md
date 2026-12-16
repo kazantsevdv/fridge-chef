@@ -13,6 +13,7 @@ AI-сервис, который подбирает рецепт из откры�
 
 - **Поиск одной фразой.** В вебе и Android есть строка «Скажите словами, что хотите приготовить»: пишете, например, «Хочу суп без духовки, у меня есть курица, картофель и лук» — сервер сам разбирает фразу на продукты, время, порции и пожелание, подбирает рецепт и заполняет форму, чтобы результат можно было поправить вручную.
 - **AI-помощник внутри продукта (агент с инструментами).** В вебе и Android есть вкладка «AI-помощник»: модель сама выбирает операции сервиса (найти, отфильтровать, посчитать, открыть рецепт, добавить в избранное, добавить в список покупок, изменить пункт списка), получает результат вызова и продолжает рассуждение. Помощник опирается на **RAG** по каталогу и словарю, уточняет недостающие данные, а любые изменения выполняет **только после подтверждения пользователя** кнопкой в карточке. Отказ инструмента честно сообщается, без выдуманных результатов. Подробно — [docs/ASSISTANT.md](docs/ASSISTANT.md).
+- **Мониторинг и агент-наблюдатель.** Вместе с сервисом на VPS через Docker Compose поднимаются Prometheus, Grafana и контейнер `monitor-agent` (конфиги и дашборд в репозитории, ничего не настраивается руками). По каждому обращению к модели пишутся токены, расчётная стоимость, время ответа, ошибки, повторные запросы и вызовы инструментов помощника — в метрики Prometheus и в SQLite. API мониторинга (`/api/v1/monitoring/summary|alerts|requests|tools|reports/latest`) отдаёт сводку за период: расход, топ дорогих и медленных запросов, долю ошибок, инструменты, бюджет. Агент сам забирает метрики, отвечает на вопросы по состоянию сервиса (`ask "что происходит за час?"`), присылает сводку по расписанию в Telegram/webhook/файл и сразу сообщает о всплеске ошибок или превышении бюджета. Подробно — [docs/MONITORING.md](docs/MONITORING.md).
 - **Гибридный AI-подбор.** Пользователь отмечает продукты, время и порции (опционально — пожелание). Сервер нормализует ингредиенты, детерминированно ищет кандидатов в каталоге из **1301 рецепта**, затем DeepSeek выбирает лучший из топ-8 и объясняет выбор — или решает, что подходящего нет, и **придумывает рецепт с нуля** по той же строгой схеме.
 - **Один API — два клиента.** Веб (React + Vite) и Android (Kotlin + Jetpack Compose) работают с `/api/v1`, видят общую историю подборов и передают `X-Client: web|android`; `requestId`, `inputHash`, модель и версия промпта сохраняются в метаданных каждого рецепта.
 - **Общий контракт.** Zod-схемы в `packages/contracts` — единственный источник правды: из них собираются TypeScript-типы, OpenAPI, JSON-фикстуры для Android-тестов; бэкенд валидирует ими и вход, и JSON от модели.
@@ -43,8 +44,9 @@ AI-сервис, который подбирает рецепт из откры�
 
 ```
 apps/
-  api/        Fastify + TypeScript: REST API, retrieval, AI-оркестрация, агент-помощник, RAG, SQLite (node:sqlite)
+  api/        Fastify + TypeScript: REST API, retrieval, AI-оркестрация, агент-помощник, RAG, мониторинг, SQLite (node:sqlite)
     src/assistant/  инструменты (JSON Schema + Zod), промпт, агентный цикл и подтверждения
+    src/monitoring/ метрики Prometheus, журнал LLM/инструментов/ошибок, сводка и алерты, инъекция сбоя
     src/rag.ts      BM25-индекс по каталогу и словарю для RAG
   web/        React 19 + Vite + TypeScript (вкладка «AI-помощник»: чат, трасса, подтверждения)
   android/    Kotlin + Jetpack Compose + Material 3, kotlinx.serialization, HttpURLConnection
@@ -60,10 +62,13 @@ catalog/
 tools/
   catalog/    fetch-pages → extract → build-dictionary → build-catalog → validate
   bench/      замер на 20 запросах (docs/BENCH.md)
+  monitoring/ агент-наблюдатель (CLI + демон): сводки по расписанию, алерты, вопросы по метрикам
 deploy/
-  Dockerfile.api, Dockerfile.web, Caddyfile, docker-compose.yml, bootstrap.sh
+  Dockerfile.api, Dockerfile.web, Dockerfile.monitor, Caddyfile, docker-compose.yml, bootstrap.sh
+  prometheus/ конфиг скрапинга API и Prometheus
+  grafana/    provisioning datasource/дашборда и дашборд «Fridge Chef — AI и мониторинг»
 .github/workflows/pipeline.yml   CI/CD: проверки, деплой (Android-APK в CI отключён)
-docs/         BENCH.md, ASSISTANT.md, bench.json, скриншоты (включая веб и Android с помощником)
+docs/         BENCH.md, ASSISTANT.md, MONITORING.md, bench.json, скриншоты (включая веб и Android с помощником)
 ```
 
 ### Общий код между слоями
@@ -305,7 +310,7 @@ curl http://127.0.0.1:8080/api/v1/health
 | `DEEPSEEK_API_KEY` | ключ DeepSeek; в репозиторий не попадает |
 | `APP_DOMAIN` | домен без схемы, например `fridge.example.com` |
 
-Необязательные **Variables**: `DEEPSEEK_MODEL` (по умолчанию `deepseek-chat`), `DEEPSEEK_BASE_URL`. Пока секреты не заданы, job `prepare` выставляет `deploy_ready=false`, и деплой пропускается с уведомлением — остальные проверки зелёные.
+Необязательные **Variables**: `DEEPSEEK_MODEL` (по умолчанию `deepseek-chat`), `DEEPSEEK_BASE_URL`, `DAILY_BUDGET_USD`, `LLM_PRICE_INPUT_PER_1M_USD`, `LLM_PRICE_OUTPUT_PER_1M_USD`, `ALERT_*`, `REPORT_*`. Необязательные **Secrets** для каналов агента-наблюдателя: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ALERT_WEBHOOK_URL`, `REPORT_WEBHOOK_URL`, `FAULT_INJECTION_TOKEN`. Пока основные секреты не заданы, job `prepare` выставляет `deploy_ready=false`, и деплой пропускается с уведомлением — остальные проверки зелёные.
 
 ### Первый запуск на чистом VPS — одной командой
 
@@ -324,12 +329,12 @@ DEEPSEEK_API_KEY=sk-... APP_DOMAIN=fridge.example.com \
 
 1. **`node-checks`** — `npm ci`, сборка общих пакетов, проверка актуальности OpenAPI/фикстур, typecheck, тесты, `catalog:validate`, сборка веба, скан секретов gitleaks.
 2. **`prepare`** — проверяет, что ветка `main` и все секреты деплоя заданы.
-3. **`deploy`** (только `main` и при наличии секретов, после успеха `node-checks` и `prepare`):
-   - собирает Docker-образы `fridge-chef-api:<sha>` и `fridge-chef-web:<sha>`;
+3. **`deploy`** (ветка `main` или `day33-monitoring` и при наличии секретов, после успеха `node-checks` и `prepare`):
+   - собирает Docker-образы `fridge-chef-api:<sha>`, `fridge-chef-web:<sha>` и `fridge-chef-monitor:<sha>`;
    - доставляет их на VPS через `docker save | gzip | ssh … docker load` — без registry и лишних токенов;
-   - обновляет `/opt/fridge-chef/deploy/docker-compose.yml` и `.env` (chmod 600, `IMAGE_TAG=<sha>`);
-   - `docker compose up -d --no-build --remove-orphans`;
-   - ждёт, пока `https://<APP_DOMAIN>/api/v1/health` вернёт `version == <sha>` (до 2 минут), проверяет `/meta`, главную страницу и делает один AI-smoke-запрос;
+   - синхронизирует `deploy/docker-compose.yml`, `deploy/prometheus/` и `deploy/grafana/` в `/opt/fridge-chef/deploy` и обновляет `.env` (chmod 600, `IMAGE_TAG=<sha>`, переменные мониторинга и каналов);
+   - `docker compose up -d --no-build --remove-orphans` — поднимает API, Caddy, Prometheus, Grafana и monitor-agent (образы Prometheus/Grafana подтягиваются один раз);
+   - ждёт, пока `https://<APP_DOMAIN>/api/v1/health` вернёт `version == <sha>` (до 2 минут), проверяет `/meta`, главную страницу, `/api/v1/monitoring/summary`, `/api/v1/monitoring/alerts`, health Grafana `/grafana/api/health` и что агент записал стартовую сводку, затем делает один AI-smoke-запрос;
    - при провале health-теста автоматически возвращает предыдущий `IMAGE_TAG` из `.env` и поднимает его (`up -d --no-build`), job падает.
 
 Секреты не хранятся в репозитории: в нём только `.env.example`, `.env*` и keystore-файлы в `.gitignore`, а CI дополнительно прогоняет gitleaks. Ключ DeepSeek есть только в GitHub Secrets и `/opt/fridge-chef/.env` на VPS; в Docker-образы, веб-бандл, APK и логи он не попадает (в логах — только факт `deepseekConfigured`).
@@ -370,6 +375,7 @@ docker compose -f deploy/docker-compose.yml --env-file .env up -d --no-build --r
 - Поиск одной фразой проверен на реальном DeepSeek из веба («Хочу суп без духовки, у меня есть курица, картофель и лук» → `parsed` с продуктами, временем 30, 2 порциями и пожеланием «суп, без духовки», рецепт «Куриный суп с картофелем и луком») и из Android-эмулятора (английская фраза про быстрый суп с курицей, картофелем и луком → 15 минут, 2 порции, рецепт «Быстрый куриный суп с картофелем и луком»); форма в обоих клиентах заполнилась разобранными параметрами.
 - Docker Compose-стек (api + web/Caddy) поднят локально: `GET /` отдаёт SPA, `POST /api/v1/recipes` через Caddy возвращает рецепт и сохраняет его в volume; после `docker restart` контейнеров health и история на месте.
 - `tools/bench/bench.ts`: 20/20 успешных ответов, 10 из каталога, 10 сгенерировано — см. [docs/BENCH.md](docs/BENCH.md).
+- Мониторинг проверен локальным Docker Compose: Prometheus скрапит `/metrics`, Grafana отдаёт провижиненный дашборд (`/grafana/api/health` → `database: ok`), реальные запросы к DeepSeek дали 6 обращений к модели, 12 233 токена, $0.00396774, p95 2.15 с и `search_recipes — 1` в сводке. Инъекция `fail_llm` сломала модель: два запроса вернули `502 AI_UNAVAILABLE`, агент-наблюдатель сам отправил алерт `llm_error_rate` (25% = 2/8) и `api_5xx_errors`, а `agent.mjs ask "Что происходит?"` нашёл причину по метрикам (тип `unavailable`, операции `parse_query`, 5xx `AI_UNAVAILABLE`). Подробности и результаты — [docs/MONITORING.md](docs/MONITORING.md).
 
 Проверено на живом VPS (`/opt/fridge-chef`, первичный деплой через `deploy/bootstrap.sh`):
 

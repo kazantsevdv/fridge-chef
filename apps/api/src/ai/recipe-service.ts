@@ -136,6 +136,9 @@ async function callWithRepair<T>(options: {
   temperature: number;
   maxTokens: number;
   signal?: AbortSignal;
+  operation: string;
+  requestId: string;
+  client: ClientKind;
 }): Promise<{ data: T; model: string }> {
   let lastError = '';
   for (let attempt = 1; attempt <= 2; attempt += 1) {
@@ -143,15 +146,37 @@ async function callWithRepair<T>(options: {
       attempt === 1
         ? options.user
         : `${options.user}\n\nПредыдущий ответ не прошёл проверку: ${lastError}. Верни заново ТОЛЬКО корректный JSON по схеме, без пояснений.`;
-    const response = await options.provider.completeJson(
-      {
-        system: options.system,
-        user,
-        temperature: options.temperature,
-        maxTokens: options.maxTokens,
-      },
-      { signal: options.signal },
-    );
+    let response;
+    try {
+      response = await options.provider.completeJson(
+        {
+          system: options.system,
+          user,
+          temperature: options.temperature,
+          maxTokens: options.maxTokens,
+        },
+        {
+          signal: options.signal,
+          meta: {
+            operation: options.operation,
+            requestId: options.requestId,
+            client: options.client,
+            attempt,
+          },
+          validate: (data) => {
+            const parsed = options.schema.safeParse(data);
+            if (!parsed.success) return summarizeZodError(parsed.error);
+            return options.validate?.(parsed.data) ?? null;
+          },
+        },
+      );
+    } catch (error) {
+      if (error instanceof LlmInvalidOutputError) {
+        lastError = error.message;
+        continue;
+      }
+      throw error;
+    }
     const parsed = options.schema.safeParse(response.data);
     if (!parsed.success) {
       lastError = summarizeZodError(parsed.error);
@@ -303,6 +328,9 @@ export class RecipeService {
         temperature: 0.1,
         maxTokens: 500,
         signal: args.signal,
+        operation: 'parse_query',
+        requestId: args.requestId,
+        client: args.client,
       });
       draft = result.data;
     } catch (error) {
@@ -352,7 +380,7 @@ export class RecipeService {
     let built: BuiltRecipe | null = null;
 
     if (candidates.length > 0) {
-      const outcome = await this.select(candidates, request, signal);
+      const outcome = await this.select(candidates, request, requestId, client, signal);
       if (outcome.kind === 'catalog') {
         built = buildCatalogRecipe(
           request,
@@ -388,6 +416,9 @@ export class RecipeService {
           temperature: 0.6,
           maxTokens: 1800,
           signal,
+          operation: 'generate',
+          requestId,
+          client,
         });
         built = buildGeneratedRecipe(result.data, canonical, catalog, result.model);
       } catch (error) {
@@ -444,6 +475,8 @@ export class RecipeService {
   private async select(
     candidates: RetrievalCandidate[],
     request: GenerateRecipeRequest,
+    requestId: string,
+    client: ClientKind,
     signal?: AbortSignal,
   ): Promise<SelectionOutcome> {
     const prompt = buildSelectionPrompt(request, candidates);
@@ -456,6 +489,9 @@ export class RecipeService {
         temperature: 0.1,
         maxTokens: 400,
         signal,
+        operation: 'select',
+        requestId,
+        client,
         validate: (selection) => {
           if (selection.decision !== 'catalog') return null;
           if (!selection.catalogId) {

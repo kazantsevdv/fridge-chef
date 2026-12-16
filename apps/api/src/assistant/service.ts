@@ -201,7 +201,15 @@ export class AssistantService {
             temperature: 0.2,
             maxTokens: 800,
           },
-          { signal: args.signal },
+          {
+            signal: args.signal,
+            meta: {
+              operation: 'assistant_step',
+              requestId: args.requestId,
+              client: args.client,
+              attempt: 1,
+            },
+          },
         );
       } catch (error) {
         if (pendingAction) {

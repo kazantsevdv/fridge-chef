@@ -1,5 +1,6 @@
 import {
   LlmUnavailableError,
+  type LlmCallOptions,
   type LlmChatRequest,
   type LlmChatResponse,
   type LlmJsonRequest,
@@ -48,7 +49,7 @@ export class BudgetedProvider implements LlmProvider {
 
   async completeJson(
     request: LlmJsonRequest,
-    options?: { signal?: AbortSignal },
+    options?: LlmCallOptions,
   ): Promise<LlmJsonResponse> {
     this.consumeBudget();
     return this.inner.completeJson(request, options);
@@ -57,7 +58,7 @@ export class BudgetedProvider implements LlmProvider {
   /** Каждый шаг агента (вызов LLM с инструментами) учитывается в дневном бюджете. */
   async completeChat(
     request: LlmChatRequest,
-    options?: { signal?: AbortSignal },
+    options?: LlmCallOptions,
   ): Promise<LlmChatResponse> {
     this.consumeBudget();
     return this.inner.completeChat(request, options);

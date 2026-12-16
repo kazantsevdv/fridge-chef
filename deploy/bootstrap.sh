@@ -141,6 +141,28 @@ echo "[4/5] Записываю .env и собираю контейнеры (эт
   printf 'AI_DAILY_LIMIT=%s\n' "${AI_DAILY_LIMIT:-300}"
   printf 'API_RATE_LIMIT_MAX=%s\n' "${API_RATE_LIMIT_MAX:-300}"
   printf 'API_RATE_LIMIT_WINDOW_MS=%s\n' "${API_RATE_LIMIT_WINDOW_MS:-60000}"
+  printf 'PROMETHEUS_URL=http://prometheus:9090\n'
+  printf 'LLM_PRICE_INPUT_PER_1M_USD=%s\n' "${LLM_PRICE_INPUT_PER_1M_USD:-0.27}"
+  printf 'LLM_PRICE_OUTPUT_PER_1M_USD=%s\n' "${LLM_PRICE_OUTPUT_PER_1M_USD:-1.10}"
+  printf 'DAILY_BUDGET_USD=%s\n' "${DAILY_BUDGET_USD:-5}"
+  printf 'ALERT_ERROR_RATE_THRESHOLD=%s\n' "${ALERT_ERROR_RATE_THRESHOLD:-0.2}"
+  printf 'ALERT_MIN_REQUESTS=%s\n' "${ALERT_MIN_REQUESTS:-3}"
+  printf 'ALERT_P95_LATENCY_MS=%s\n' "${ALERT_P95_LATENCY_MS:-10000}"
+  printf 'ALERT_WINDOW_MINUTES=%s\n' "${ALERT_WINDOW_MINUTES:-5}"
+  if [[ "$APP_DOMAIN" == :* ]]; then
+    printf 'GRAFANA_ROOT_URL=http://localhost:%s/grafana/\n' "$HTTP_PORT"
+  else
+    printf 'GRAFANA_ROOT_URL=https://%s/grafana/\n' "$APP_DOMAIN"
+  fi
+  printf 'TELEGRAM_BOT_TOKEN=%s\n' "${TELEGRAM_BOT_TOKEN:-}"
+  printf 'TELEGRAM_CHAT_ID=%s\n' "${TELEGRAM_CHAT_ID:-}"
+  printf 'ALERT_WEBHOOK_URL=%s\n' "${ALERT_WEBHOOK_URL:-}"
+  printf 'REPORT_WEBHOOK_URL=%s\n' "${REPORT_WEBHOOK_URL:-}"
+  printf 'REPORT_AT_UTC=%s\n' "${REPORT_AT_UTC:-09:00}"
+  printf 'REPORT_INTERVAL_MINUTES=%s\n' "${REPORT_INTERVAL_MINUTES:-0}"
+  printf 'REPORT_ON_START=%s\n' "${REPORT_ON_START:-true}"
+  printf 'ALERT_CHECK_INTERVAL_SECONDS=%s\n' "${ALERT_CHECK_INTERVAL_SECONDS:-30}"
+  printf 'ALERT_COOLDOWN_MINUTES=%s\n' "${ALERT_COOLDOWN_MINUTES:-15}"
 } | "${SSH_CMD[@]}" "umask 077 && cat > '$REMOTE_DIR/.env'"
 
 "${SSH_CMD[@]}" "REMOTE_DIR='$REMOTE_DIR' bash -s" <<'REMOTE'

@@ -46,11 +46,28 @@ export interface LlmChatResponse {
   usage: { promptTokens: number; completionTokens: number } | null;
 }
 
+/** Контекст вызова LLM для метрик мониторинга (не уходит в API модели). */
+export interface LlmCallMeta {
+  /** select | generate | parse_query | assistant_step */
+  operation?: string;
+  requestId?: string;
+  client?: string;
+  /** Номер попытки: > 1 означает ремонтный повтор запроса. */
+  attempt?: number;
+}
+
+export interface LlmCallOptions {
+  signal?: AbortSignal;
+  meta?: LlmCallMeta;
+  /** Проверка структурированного ответа модели (выполняется до учёта успеха в метриках). */
+  validate?: (data: unknown) => string | null;
+}
+
 export interface LlmProvider {
   readonly name: string;
-  completeJson(request: LlmJsonRequest, options?: { signal?: AbortSignal }): Promise<LlmJsonResponse>;
+  completeJson(request: LlmJsonRequest, options?: LlmCallOptions): Promise<LlmJsonResponse>;
   /** Диалог с поддержкой function calling: модель сама выбирает инструменты и аргументы. */
-  completeChat(request: LlmChatRequest, options?: { signal?: AbortSignal }): Promise<LlmChatResponse>;
+  completeChat(request: LlmChatRequest, options?: LlmCallOptions): Promise<LlmChatResponse>;
 }
 
 export class LlmUnavailableError extends Error {
@@ -133,7 +150,7 @@ export class DeepSeekProvider implements LlmProvider {
 
   async completeJson(
     request: LlmJsonRequest,
-    options?: { signal?: AbortSignal },
+    options?: LlmCallOptions,
   ): Promise<LlmJsonResponse> {
     if (!this.options.apiKey) {
       throw new LlmUnavailableError('DEEPSEEK_API_KEY не задан');
@@ -207,7 +224,7 @@ export class DeepSeekProvider implements LlmProvider {
 
   async completeChat(
     request: LlmChatRequest,
-    options?: { signal?: AbortSignal },
+    options?: LlmCallOptions,
   ): Promise<LlmChatResponse> {
     if (!this.options.apiKey) {
       throw new LlmUnavailableError('DEEPSEEK_API_KEY не задан');

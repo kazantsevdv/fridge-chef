@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: fridge-chef-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['api:8080']
+        labels:
+          service: fridge-chef
+          component: api
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

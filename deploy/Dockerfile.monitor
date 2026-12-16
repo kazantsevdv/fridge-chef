@@ -1,0 +1,9 @@
+# syntax=docker/dockerfile:1
+FROM node:24-alpine
+
+WORKDIR /app
+COPY --chown=node:node tools/monitoring/agent.mjs tools/monitoring/lib.mjs ./
+RUN mkdir -p /app/reports && chown -R node:node /app
+
+USER node
+CMD ["node", "agent.mjs", "daemon"]
