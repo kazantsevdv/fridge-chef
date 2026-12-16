@@ -1,5 +1,6 @@
 package ru.kazantsevdv.fridgechef.data
 
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -12,6 +13,7 @@ import java.net.URL
 val ApiJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
+    explicitNulls = false
     coerceInputValues = true
 }
 
@@ -61,6 +63,41 @@ class FridgeApi(
             readTimeoutMs = GENERATION_READ_TIMEOUT_MS,
         )
 
+    /** Сообщение встроенному AI-помощнику (агент с инструментами и RAG). */
+    suspend fun chatWithAssistant(body: AssistantChatRequest): AssistantChatResponse =
+        request(
+            method = "POST",
+            path = "/assistant/chat",
+            body = json.encodeToString(AssistantChatRequest.serializer(), body),
+            serializer = AssistantChatResponse.serializer(),
+            readTimeoutMs = GENERATION_READ_TIMEOUT_MS,
+        )
+
+    /** Подтвердить или отменить действие помощника, меняющее данные. */
+    suspend fun confirmAssistantAction(body: AssistantConfirmRequest): AssistantChatResponse =
+        request(
+            method = "POST",
+            path = "/assistant/confirm",
+            body = json.encodeToString(AssistantConfirmRequest.serializer(), body),
+            serializer = AssistantChatResponse.serializer(),
+            readTimeoutMs = GENERATION_READ_TIMEOUT_MS,
+        )
+
+    suspend fun getAssistantConversation(id: String): AssistantConversationResponse =
+        request(
+            method = "GET",
+            path = "/assistant/conversations/${java.net.URLEncoder.encode(id, "UTF-8")}",
+            body = null,
+            serializer = AssistantConversationResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
+    suspend fun listFavorites(): FavoritesResponse =
+        request("GET", "/favorites", null, FavoritesResponse.serializer(), READ_TIMEOUT_MS)
+
+    suspend fun getShoppingList(): ShoppingListResponse =
+        request("GET", "/shopping-list", null, ShoppingListResponse.serializer(), READ_TIMEOUT_MS)
+
     private suspend fun <T> request(
         method: String,
         path: String,
@@ -105,8 +142,10 @@ class FridgeApi(
         } catch (error: ApiException) {
             throw error
         } catch (error: SocketTimeoutException) {
+            Log.w(TAG, "timeout: $method $path", error)
             throw ApiException(0, "TIMEOUT", null, "Сервер не ответил вовремя. Попробуйте ещё раз.")
         } catch (error: IOException) {
+            Log.w(TAG, "network error: $method $path", error)
             throw ApiException(0, "NETWORK_ERROR", null, "Нет связи с сервером. Проверьте подключение к интернету.")
         } finally {
             connection?.disconnect()
@@ -114,6 +153,7 @@ class FridgeApi(
     }
 
     companion object {
+        private const val TAG = "FridgeApi"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 15_000
         private const val GENERATION_READ_TIMEOUT_MS = 120_000

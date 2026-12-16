@@ -1,6 +1,7 @@
 package ru.kazantsevdv.fridgechef.data
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Модели повторяют контракт из packages/contracts (Zod-схемы / OpenAPI).
@@ -144,6 +145,115 @@ data class RecipeQueryResponse(
     val recipe: Recipe,
     val parsed: ParsedQuery,
 )
+
+/* ------------------------------------------------------------------ */
+/* AI-помощник: сообщения, трасса инструментов, подтверждения         */
+/* ------------------------------------------------------------------ */
+
+@Serializable
+data class AssistantToolTrace(
+    val id: String,
+    val name: String,
+    val args: JsonObject = JsonObject(emptyMap()),
+    val status: String,
+    val summary: String = "",
+)
+
+@Serializable
+data class PendingAction(
+    val id: String,
+    val conversationId: String,
+    val tool: String,
+    val args: JsonObject = JsonObject(emptyMap()),
+    val title: String,
+    val summary: String,
+    val details: List<String> = emptyList(),
+    val status: String,
+    val createdAt: String,
+    val resolvedAt: String? = null,
+)
+
+@Serializable
+data class AssistantMessage(
+    val id: String,
+    val role: String,
+    val content: String,
+    val createdAt: String,
+    val client: String? = null,
+    val toolCalls: List<AssistantToolTrace> = emptyList(),
+    val confirmation: PendingAction? = null,
+)
+
+@Serializable
+data class AssistantChatRequest(
+    val message: String,
+    val conversationId: String? = null,
+)
+
+@Serializable
+data class AssistantConfirmRequest(
+    val confirmationId: String,
+    val approve: Boolean,
+)
+
+@Serializable
+data class AssistantChatResponse(
+    val conversationId: String,
+    val reply: String,
+    val status: String,
+    val toolCalls: List<AssistantToolTrace> = emptyList(),
+    val pendingConfirmation: PendingAction? = null,
+    val model: String? = null,
+    val promptVersion: String,
+    val requestId: String,
+    val client: String,
+    val latencyMs: Int,
+)
+
+@Serializable
+data class AssistantConversationResponse(
+    val conversationId: String,
+    val messages: List<AssistantMessage> = emptyList(),
+    val pendingConfirmation: PendingAction? = null,
+)
+
+@Serializable
+data class Favorite(
+    val recipeId: String,
+    val kind: String,
+    val title: String,
+    val timeMinutes: Int,
+    val category: String? = null,
+    val savedAt: String,
+)
+
+@Serializable
+data class FavoritesResponse(
+    val items: List<Favorite> = emptyList(),
+    val total: Int = 0,
+)
+
+@Serializable
+data class ShoppingItem(
+    val id: String,
+    val name: String,
+    val amount: String = "",
+    val done: Boolean = false,
+    val sourceRecipeId: String? = null,
+    val sourceTitle: String? = null,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+data class ShoppingListResponse(
+    val items: List<ShoppingItem> = emptyList(),
+    val total: Int = 0,
+    val openCount: Int = 0,
+)
+
+const val ASSISTANT_MESSAGE_MAX_LENGTH = 1000
+const val ASSISTANT_MESSAGE_MIN_LENGTH = 2
 
 val DEFAULT_LIMITS = Limits(
     ingredientsMin = 1,

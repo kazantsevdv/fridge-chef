@@ -3,6 +3,9 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import {
   API_PREFIX,
   APP_NAME,
+  ASSISTANT_LIMITS,
+  AssistantChatRequestSchema,
+  AssistantConfirmRequestSchema,
   CLIENT_HEADER,
   ClientKindSchema,
   GenerateRecipeByQueryRequestSchema,
@@ -12,17 +15,22 @@ import {
   REQUEST_ID_HEADER,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
+  type AssistantConversationResponse,
   type ClientKind,
   type ErrorResponse,
+  type FavoritesResponse,
   type HealthResponse,
   type MetaResponse,
+  type ShoppingListResponse,
 } from '@fridge-chef/contracts';
 import { RecipeService } from './ai/recipe-service.js';
 import type { LlmProvider } from './ai/provider.js';
+import { AssistantService } from './assistant/service.js';
 import type { Catalog } from './catalog.js';
 import type { AppConfig } from './config.js';
 import type { RecipeStore } from './db.js';
 import { ApiError, humanizeValidation } from './errors.js';
+import { KnowledgeBase } from './rag.js';
 import { RateLimiter } from './rate-limit.js';
 
 export interface AppDeps {
@@ -59,6 +67,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const apiRateLimiter =
     deps.apiRateLimiter ?? new RateLimiter(config.apiRateLimit.max, config.apiRateLimit.windowMs);
   const service = new RecipeService({ catalog, store, provider });
+  const rag = new KnowledgeBase(catalog);
+  const assistant = new AssistantService({ catalog, store, rag, provider });
   const startedAt = new Date().toISOString();
 
   app.addHook('onRequest', async (request, reply) => {
@@ -234,6 +244,98 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     );
 
     return reply.code(201).send(recipe);
+  });
+
+  app.post(`${API_PREFIX}/assistant/chat`, async (request, reply) => {
+    // Агентный ответ — до 6 обращений к LLM; списываем фиксированные 3 единицы AI-лимита.
+    rateLimiter.check(request.ip, ASSISTANT_LIMITS.rateWeight);
+    const client = parseClientHeader(request.headers[CLIENT_HEADER]);
+    const parsed = AssistantChatRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      const path = parsed.error.issues[0]?.path.join('.') ?? '';
+      const message =
+        path === 'message'
+          ? `Поле message: напишите сообщение от ${ASSISTANT_LIMITS.messageMinLength} до ${ASSISTANT_LIMITS.messageMaxLength} символов`
+          : humanizeValidation(parsed.error);
+      throw new ApiError(400, 'VALIDATION_ERROR', message);
+    }
+
+    const response = await assistant.chat({
+      message: parsed.data.message,
+      conversationId: parsed.data.conversationId,
+      client,
+      requestId: request.id,
+    });
+
+    request.log.info(
+      {
+        event: 'assistant_reply',
+        requestId: request.id,
+        client,
+        conversationId: response.conversationId,
+        status: response.status,
+        tools: response.toolCalls.map((call) => `${call.name}:${call.status}`),
+        pendingConfirmationId: response.pendingConfirmation?.id ?? null,
+        model: response.model,
+        promptVersion: response.promptVersion,
+        latencyMs: response.latencyMs,
+      },
+      'assistant reply',
+    );
+
+    return reply.code(200).send(response);
+  });
+
+  app.post(`${API_PREFIX}/assistant/confirm`, async (request, reply) => {
+    const client = parseClientHeader(request.headers[CLIENT_HEADER]);
+    const parsed = AssistantConfirmRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      throw new ApiError(400, 'VALIDATION_ERROR', humanizeValidation(parsed.error));
+    }
+
+    const response = await assistant.confirm({
+      confirmationId: parsed.data.confirmationId,
+      approve: parsed.data.approve,
+      client,
+      requestId: request.id,
+    });
+
+    request.log.info(
+      {
+        event: 'assistant_confirmation',
+        requestId: request.id,
+        client,
+        conversationId: response.conversationId,
+        approve: parsed.data.approve,
+        tool: response.toolCalls[0]?.name ?? null,
+        toolStatus: response.toolCalls[0]?.status ?? null,
+        latencyMs: response.latencyMs,
+      },
+      'assistant confirmation resolved',
+    );
+
+    return reply.code(200).send(response);
+  });
+
+  app.get(`${API_PREFIX}/assistant/conversations/:id`, async (request): Promise<AssistantConversationResponse> => {
+    const params = request.params as { id?: string };
+    const id = typeof params.id === 'string' ? params.id : '';
+    if (!id) throw new ApiError(404, 'CONVERSATION_NOT_FOUND', 'Диалог не найден.');
+    return assistant.getConversation(id);
+  });
+
+  app.get(`${API_PREFIX}/favorites`, async (): Promise<FavoritesResponse> => ({
+    items: store.listFavorites(LIMITS.historyLimitMax),
+    total: store.countFavorites(),
+  }));
+
+  app.get(`${API_PREFIX}/shopping-list`, async (): Promise<ShoppingListResponse> => {
+    const items = store.listShoppingItems(true);
+    return {
+      items,
+      total: items.length,
+      openCount: items.filter((item) => !item.done).length,
+    };
   });
 
   // Не используется, но полезно для health-проверок в тестах.

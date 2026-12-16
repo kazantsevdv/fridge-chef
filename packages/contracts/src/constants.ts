@@ -59,3 +59,17 @@ export const SUGGESTED_INGREDIENTS = [
 
 export const CLIENT_HEADER = 'x-client';
 export const REQUEST_ID_HEADER = 'x-request-id';
+
+/** Параметры встроенного AI-помощника (агент с инструментами). */
+export const ASSISTANT_LIMITS = {
+  messageMinLength: 2,
+  messageMaxLength: 1000,
+  /** Максимум обращений к LLM на один запрос пользователя (защита от зацикливания). */
+  maxSteps: 6,
+  /** Сколько живёт запрос на подтверждение изменения данных, мс. */
+  confirmationTtlMs: 15 * 60_000,
+  /** Сколько единиц AI-лимита списывает одно сообщение помощнику. */
+  rateWeight: 3,
+  /** Сколько последних сообщений диалога отправляем модели. */
+  historyMessagesMax: 40,
+} as const;

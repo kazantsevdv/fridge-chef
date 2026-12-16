@@ -1,0 +1,53 @@
+{
+  "conversationId": "conv_fixture_agent",
+  "reply": "Нашёл подходящий рецепт — «Омлет с помидорами и сыром». Подтвердите добавление в избранное: без вашего согласия я ничего не сохраняю.",
+  "status": "awaiting_confirmation",
+  "toolCalls": [
+    {
+      "id": "call_search_1",
+      "name": "search_recipes",
+      "args": {
+        "ingredients": [
+          "яйца",
+          "помидоры",
+          "сыр"
+        ],
+        "maxTimeMinutes": 30
+      },
+      "status": "ok",
+      "summary": "Найдено 3 рецепта, лучший — wb-omelet «Омлет с помидорами и сыром»"
+    },
+    {
+      "id": "call_save_1",
+      "name": "save_favorite",
+      "args": {
+        "recipeId": "wb-omelet"
+      },
+      "status": "awaiting_confirmation",
+      "summary": "Добавить в избранное «Омлет с помидорами и сыром»"
+    }
+  ],
+  "pendingConfirmation": {
+    "id": "conf_fixture_1",
+    "conversationId": "conv_fixture_agent",
+    "tool": "save_favorite",
+    "args": {
+      "recipeId": "wb-omelet"
+    },
+    "title": "Добавить в избранное",
+    "summary": "Сохранить рецепт «Омлет с помидорами и сыром» в избранное",
+    "details": [
+      "Рецепт: Омлет с помидорами и сыром (wb-omelet)",
+      "Время: 15 мин",
+      "Категория: Завтраки"
+    ],
+    "status": "pending",
+    "createdAt": "2026-12-16T12:00:00.000Z",
+    "resolvedAt": null
+  },
+  "model": "deepseek-chat",
+  "promptVersion": "assistant.tools.v1",
+  "requestId": "req_fixture_assistant",
+  "client": "web",
+  "latencyMs": 2140
+}

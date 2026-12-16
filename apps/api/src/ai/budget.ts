@@ -1,5 +1,7 @@
 import {
   LlmUnavailableError,
+  type LlmChatRequest,
+  type LlmChatResponse,
   type LlmJsonRequest,
   type LlmJsonResponse,
   type LlmProvider,
@@ -33,10 +35,7 @@ export class BudgetedProvider implements LlmProvider {
     this.name = inner.name;
   }
 
-  async completeJson(
-    request: LlmJsonRequest,
-    options?: { signal?: AbortSignal },
-  ): Promise<LlmJsonResponse> {
+  private consumeBudget(): void {
     if (this.dailyLimit > 0) {
       const current = this.now();
       const day = current.toISOString().slice(0, 10);
@@ -45,6 +44,22 @@ export class BudgetedProvider implements LlmProvider {
       }
       this.store.incrementDailyAiCalls(day, current.toISOString());
     }
+  }
+
+  async completeJson(
+    request: LlmJsonRequest,
+    options?: { signal?: AbortSignal },
+  ): Promise<LlmJsonResponse> {
+    this.consumeBudget();
     return this.inner.completeJson(request, options);
+  }
+
+  /** Каждый шаг агента (вызов LLM с инструментами) учитывается в дневном бюджете. */
+  async completeChat(
+    request: LlmChatRequest,
+    options?: { signal?: AbortSignal },
+  ): Promise<LlmChatResponse> {
+    this.consumeBudget();
+    return this.inner.completeChat(request, options);
   }
 }

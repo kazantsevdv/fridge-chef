@@ -1,12 +1,21 @@
 import {
+  AssistantChatResponseSchema,
+  AssistantConversationResponseSchema,
   CLIENT_HEADER,
   ErrorResponseSchema,
+  FavoritesResponseSchema,
   HealthResponseSchema,
   MetaResponseSchema,
   RecipeListResponseSchema,
   RecipeQueryResponseSchema,
   RecipeSchema,
+  ShoppingListResponseSchema,
+  type AssistantChatRequestInput,
+  type AssistantChatResponse,
+  type AssistantConfirmRequest,
+  type AssistantConversationResponse,
   type ClientKind,
+  type FavoritesResponse,
   type GenerateRecipeByQueryRequestInput,
   type GenerateRecipeRequestInput,
   type HealthResponse,
@@ -14,6 +23,7 @@ import {
   type Recipe,
   type RecipeListResponse,
   type RecipeQueryResponse,
+  type ShoppingListResponse,
 } from '@fridge-chef/contracts';
 
 export class ApiError extends Error {
@@ -57,6 +67,13 @@ export interface ApiClient {
   ): Promise<RecipeQueryResponse>;
   listRecipes(limit?: number, options?: RequestOptions): Promise<RecipeListResponse>;
   getRecipe(id: string, options?: RequestOptions): Promise<Recipe>;
+  /** Сообщение встроенному AI-помощнику (агент с инструментами и RAG). */
+  chatWithAssistant(input: AssistantChatRequestInput, options?: RequestOptions): Promise<AssistantChatResponse>;
+  /** Подтвердить или отменить действие помощника, меняющее данные (избранное, список покупок). */
+  confirmAssistantAction(input: AssistantConfirmRequest, options?: RequestOptions): Promise<AssistantChatResponse>;
+  getAssistantConversation(id: string, options?: RequestOptions): Promise<AssistantConversationResponse>;
+  listFavorites(options?: RequestOptions): Promise<FavoritesResponse>;
+  getShoppingList(options?: RequestOptions): Promise<ShoppingListResponse>;
 }
 
 function normalizeBaseUrl(baseUrl: string): string {
@@ -171,5 +188,26 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         timeoutMs,
         signal: opts?.signal,
       }),
+    chatWithAssistant: (input, opts) =>
+      request('POST', '/assistant/chat', AssistantChatResponseSchema, {
+        body: input,
+        timeoutMs: generationTimeoutMs,
+        signal: opts?.signal,
+      }),
+    confirmAssistantAction: (input, opts) =>
+      request('POST', '/assistant/confirm', AssistantChatResponseSchema, {
+        body: input,
+        timeoutMs: generationTimeoutMs,
+        signal: opts?.signal,
+      }),
+    getAssistantConversation: (id, opts) =>
+      request('GET', `/assistant/conversations/${encodeURIComponent(id)}`, AssistantConversationResponseSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    listFavorites: (opts) =>
+      request('GET', '/favorites', FavoritesResponseSchema, { timeoutMs, signal: opts?.signal }),
+    getShoppingList: (opts) =>
+      request('GET', '/shopping-list', ShoppingListResponseSchema, { timeoutMs, signal: opts?.signal }),
   };
 }

@@ -5,7 +5,12 @@ import { z } from 'zod';
 import {
   APP_NAME,
   APP_TITLE,
+  AssistantChatRequestSchema,
+  AssistantChatResponseSchema,
+  AssistantConfirmRequestSchema,
+  AssistantConversationResponseSchema,
   ErrorResponseSchema,
+  FavoritesResponseSchema,
   GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
   HealthResponseSchema,
@@ -13,11 +18,14 @@ import {
   MetaResponseSchema,
   PANTRY_ASSUMPTION_TEXT,
   ParsedQuerySchema,
+  PendingActionSchema,
   RecipeListResponseSchema,
   RecipeQueryResponseSchema,
   RecipeSchema,
+  ShoppingListResponseSchema,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
+  type AssistantChatResponse,
   type ErrorResponse,
   type HealthResponse,
   type MetaResponse,
@@ -200,6 +208,46 @@ const metaResponse: MetaResponse = {
   pantryAssumption: PANTRY_ASSUMPTION_TEXT,
 };
 
+const assistantChat: AssistantChatResponse = {
+  conversationId: 'conv_fixture_agent',
+  reply:
+    'Нашёл подходящий рецепт — «Омлет с помидорами и сыром». Подтвердите добавление в избранное: без вашего согласия я ничего не сохраняю.',
+  status: 'awaiting_confirmation',
+  toolCalls: [
+    {
+      id: 'call_search_1',
+      name: 'search_recipes',
+      args: { ingredients: ['яйца', 'помидоры', 'сыр'], maxTimeMinutes: 30 },
+      status: 'ok',
+      summary: 'Найдено 3 рецепта, лучший — wb-omelet «Омлет с помидорами и сыром»',
+    },
+    {
+      id: 'call_save_1',
+      name: 'save_favorite',
+      args: { recipeId: 'wb-omelet' },
+      status: 'awaiting_confirmation',
+      summary: 'Добавить в избранное «Омлет с помидорами и сыром»',
+    },
+  ],
+  pendingConfirmation: {
+    id: 'conf_fixture_1',
+    conversationId: 'conv_fixture_agent',
+    tool: 'save_favorite',
+    args: { recipeId: 'wb-omelet' },
+    title: 'Добавить в избранное',
+    summary: 'Сохранить рецепт «Омлет с помидорами и сыром» в избранное',
+    details: ['Рецепт: Омлет с помидорами и сыром (wb-omelet)', 'Время: 15 мин', 'Категория: Завтраки'],
+    status: 'pending',
+    createdAt: '2026-12-16T12:00:00.000Z',
+    resolvedAt: null,
+  },
+  model: 'deepseek-chat',
+  promptVersion: 'assistant.tools.v1',
+  requestId: 'req_fixture_assistant',
+  client: 'web',
+  latencyMs: 2140,
+};
+
 function writeJson(name: string, value: unknown): void {
   writeFileSync(resolve(FIXTURES_DIR, name), `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
@@ -213,6 +261,7 @@ export function buildFixtures(): void {
   ErrorResponseSchema.parse(errorResponse);
   HealthResponseSchema.parse(healthResponse);
   MetaResponseSchema.parse(metaResponse);
+  AssistantChatResponseSchema.parse(assistantChat);
 
   mkdirSync(FIXTURES_DIR, { recursive: true });
   writeJson('recipe-catalog.json', catalogRecipe);
@@ -222,6 +271,7 @@ export function buildFixtures(): void {
   writeJson('error.json', errorResponse);
   writeJson('health.json', healthResponse);
   writeJson('meta.json', metaResponse);
+  writeJson('assistant-chat.json', assistantChat);
 }
 
 type JsonSchema = Record<string, unknown>;
@@ -354,6 +404,93 @@ export function buildOpenApi(): Record<string, unknown> {
           },
         },
       },
+      '/assistant/chat': {
+        post: {
+          operationId: 'chatWithAssistant',
+          summary: 'Сообщение AI-помощнику: модель сама выбирает инструменты сервиса и аргументы',
+          description:
+            'Агентный цикл: RAG по каталогу → вызов инструментов (поиск, фильтр, подсчёт, чтение, изменение) → ответ. Изменяющие инструменты не выполняются сразу: сервер возвращает карточку подтверждения.',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AssistantChatRequest' } },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'Ответ помощника, трасса вызовов инструментов и (если нужно) подтверждение',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/AssistantChatResponse' } } },
+            },
+            '400': { description: 'Ошибка валидации', content: errorContent },
+            '404': { description: 'Диалог не найден', content: errorContent },
+            '429': { description: 'Слишком много запросов или исчерпан дневной бюджет AI', content: errorContent },
+            '502': { description: 'AI-провайдер недоступен или вернул некорректный ответ', content: errorContent },
+          },
+        },
+      },
+      '/assistant/confirm': {
+        post: {
+          operationId: 'confirmAssistantAction',
+          summary: 'Подтвердить или отменить действие помощника, меняющее данные',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AssistantConfirmRequest' } },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'Действие выполнено или отменено, помощник сообщает результат',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/AssistantChatResponse' } } },
+            },
+            '400': { description: 'Ошибка валидации', content: errorContent },
+            '404': { description: 'Подтверждение не найдено', content: errorContent },
+            '409': { description: 'Подтверждение уже обработано или истекло', content: errorContent },
+          },
+        },
+      },
+      '/assistant/conversations/{id}': {
+        get: {
+          operationId: 'getAssistantConversation',
+          summary: 'История сообщений диалога с помощником',
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          ],
+          responses: {
+            '200': {
+              description: 'Диалог',
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/AssistantConversationResponse' } },
+              },
+            },
+            '404': { description: 'Диалог не найден', content: errorContent },
+          },
+        },
+      },
+      '/favorites': {
+        get: {
+          operationId: 'listFavorites',
+          summary: 'Избранные рецепты (общие для веба и Android)',
+          responses: {
+            '200': {
+              description: 'Избранное',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/FavoritesResponse' } } },
+            },
+          },
+        },
+      },
+      '/shopping-list': {
+        get: {
+          operationId: 'getShoppingList',
+          summary: 'Список покупок (общий для веба и Android)',
+          responses: {
+            '200': {
+              description: 'Список покупок',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ShoppingListResponse' } } },
+            },
+          },
+        },
+      },
     },
     components: {
       schemas: {
@@ -366,6 +503,13 @@ export function buildOpenApi(): Record<string, unknown> {
         HealthResponse: component(HealthResponseSchema, 'output'),
         MetaResponse: component(MetaResponseSchema, 'output'),
         ErrorResponse: component(ErrorResponseSchema, 'output'),
+        AssistantChatRequest: component(AssistantChatRequestSchema, 'input'),
+        AssistantConfirmRequest: component(AssistantConfirmRequestSchema, 'input'),
+        AssistantChatResponse: component(AssistantChatResponseSchema, 'output'),
+        AssistantConversationResponse: component(AssistantConversationResponseSchema, 'output'),
+        PendingAction: component(PendingActionSchema, 'output'),
+        FavoritesResponse: component(FavoritesResponseSchema, 'output'),
+        ShoppingListResponse: component(ShoppingListResponseSchema, 'output'),
       },
     },
   };

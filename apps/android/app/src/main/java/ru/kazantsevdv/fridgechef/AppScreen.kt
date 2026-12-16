@@ -149,6 +149,13 @@ fun FridgeChefApp(viewModel: AppViewModel = viewModel()) {
                         },
                         colors = itemColors,
                     )
+                    NavigationBarItem(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
+                        label = { Text("Помощник") },
+                        colors = itemColors,
+                    )
                 }
             },
         ) { padding ->
@@ -164,13 +171,15 @@ fun FridgeChefApp(viewModel: AppViewModel = viewModel()) {
             ) {
                 if (tab == 0) {
                     HomeTab(state = state, viewModel = viewModel, listState = homeListState)
-                } else {
+                } else if (tab == 1) {
                     HistoryTab(
                         state = state,
                         onRefresh = viewModel::refreshHistory,
                         onDismissError = viewModel::dismissError,
                         onOpen = openFromHistory,
                     )
+                } else {
+                    AssistantTab(state = state, viewModel = viewModel)
                 }
             }
         }

@@ -8,16 +8,25 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.kazantsevdv.fridgechef.data.ASSISTANT_MESSAGE_MAX_LENGTH
+import ru.kazantsevdv.fridgechef.data.ASSISTANT_MESSAGE_MIN_LENGTH
 import ru.kazantsevdv.fridgechef.data.ApiException
+import ru.kazantsevdv.fridgechef.data.AssistantChatRequest
+import ru.kazantsevdv.fridgechef.data.AssistantConfirmRequest
+import ru.kazantsevdv.fridgechef.data.AssistantMessage
 import ru.kazantsevdv.fridgechef.data.DEFAULT_LIMITS
 import ru.kazantsevdv.fridgechef.data.DEFAULT_TIME_OPTIONS
+import ru.kazantsevdv.fridgechef.data.Favorite
 import ru.kazantsevdv.fridgechef.data.FridgeApi
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeByQueryRequest
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeRequest
 import ru.kazantsevdv.fridgechef.data.HealthResponse
 import ru.kazantsevdv.fridgechef.data.Limits
 import ru.kazantsevdv.fridgechef.data.MetaResponse
+import ru.kazantsevdv.fridgechef.data.PendingAction
 import ru.kazantsevdv.fridgechef.data.Recipe
+import ru.kazantsevdv.fridgechef.data.ShoppingItem
+import java.time.Instant
 import kotlin.math.abs
 
 data class UiState(
@@ -45,6 +54,17 @@ data class UiState(
     val showAllSuggestions: Boolean = false,
     val lastRequest: GenerateRecipeRequest? = null,
     val excludeIds: List<String> = emptyList(),
+    val assistantMessages: List<AssistantMessage> = emptyList(),
+    val assistantInput: String = "",
+    val assistantSending: Boolean = false,
+    val assistantConfirmingId: String? = null,
+    val assistantError: String? = null,
+    val assistantConversationId: String? = null,
+    val assistantFavorites: List<Favorite> = emptyList(),
+    val assistantFavoritesTotal: Int = 0,
+    val assistantShoppingItems: List<ShoppingItem> = emptyList(),
+    val assistantShoppingOpenCount: Int = 0,
+    val assistantSideLoading: Boolean = false,
 ) {
     val limits: Limits get() = meta?.limits ?: DEFAULT_LIMITS
 }
@@ -60,6 +80,7 @@ class AppViewModel(
 
     init {
         loadInitial()
+        refreshAssistantSidebarSilently()
     }
 
     fun loadInitial() {
@@ -301,6 +322,171 @@ class AppViewModel(
                 activeHistoryId = item.id,
                 error = null,
             )
+        }
+    }
+
+    fun onAssistantInputChange(value: String) {
+        _state.update {
+            it.copy(
+                assistantInput = value.take(ASSISTANT_MESSAGE_MAX_LENGTH),
+                assistantError = null,
+            )
+        }
+    }
+
+    fun dismissAssistantError() {
+        _state.update { it.copy(assistantError = null) }
+    }
+
+    fun startNewAssistantConversation() {
+        val current = _state.value
+        if (current.assistantSending || current.assistantConfirmingId != null) return
+        _state.update {
+            it.copy(
+                assistantMessages = emptyList(),
+                assistantConversationId = null,
+                assistantError = null,
+            )
+        }
+    }
+
+    fun sendAssistantMessage(raw: String? = null) {
+        val current = _state.value
+        if (current.assistantSending || current.assistantConfirmingId != null) return
+        val text = (raw ?: current.assistantInput).trim()
+        if (text.length < ASSISTANT_MESSAGE_MIN_LENGTH) {
+            _state.update { it.copy(assistantError = "Напишите сообщение чуть подробнее.") }
+            return
+        }
+        val userMessage = AssistantMessage(
+            id = "local_user_${System.currentTimeMillis()}",
+            role = "user",
+            content = text,
+            createdAt = Instant.now().toString(),
+            client = "android",
+            toolCalls = emptyList(),
+            confirmation = null,
+        )
+        val conversationId = current.assistantConversationId
+        _state.update {
+            it.copy(
+                assistantMessages = it.assistantMessages + userMessage,
+                assistantInput = "",
+                assistantSending = true,
+                assistantError = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val response = api.chatWithAssistant(
+                    AssistantChatRequest(message = text, conversationId = conversationId),
+                )
+                val assistantMessage = AssistantMessage(
+                    id = "local_assistant_${System.currentTimeMillis()}",
+                    role = "assistant",
+                    content = response.reply,
+                    createdAt = Instant.now().toString(),
+                    client = response.client,
+                    toolCalls = response.toolCalls,
+                    confirmation = response.pendingConfirmation,
+                )
+                _state.update {
+                    it.copy(
+                        assistantSending = false,
+                        assistantConversationId = response.conversationId,
+                        assistantMessages = it.assistantMessages + assistantMessage,
+                    )
+                }
+                refreshAssistantSidebarSilently()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(assistantSending = false, assistantError = error.userMessage())
+                }
+            }
+        }
+    }
+
+    fun confirmAssistantAction(action: PendingAction, approve: Boolean) {
+        if (_state.value.assistantConfirmingId != null) return
+        _state.update { it.copy(assistantConfirmingId = action.id, assistantError = null) }
+        viewModelScope.launch {
+            try {
+                val response = api.confirmAssistantAction(
+                    AssistantConfirmRequest(confirmationId = action.id, approve = approve),
+                )
+                val resultStatus = response.toolCalls.firstOrNull()?.status
+                val nextStatus = when {
+                    !approve -> "cancelled"
+                    resultStatus == "ok" -> "confirmed"
+                    else -> "failed"
+                }
+                val resolvedAt = Instant.now().toString()
+                val updatedMessages = _state.value.assistantMessages.map { message ->
+                    val confirmation = message.confirmation
+                    if (confirmation?.id == action.id) {
+                        message.copy(confirmation = confirmation.copy(status = nextStatus, resolvedAt = resolvedAt))
+                    } else {
+                        message
+                    }
+                } + AssistantMessage(
+                    id = "local_confirm_${System.currentTimeMillis()}",
+                    role = "assistant",
+                    content = response.reply,
+                    createdAt = resolvedAt,
+                    client = response.client,
+                    toolCalls = response.toolCalls,
+                    confirmation = null,
+                )
+                _state.update {
+                    it.copy(
+                        assistantConfirmingId = null,
+                        assistantMessages = updatedMessages,
+                    )
+                }
+                refreshAssistantSidebarSilently()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(assistantConfirmingId = null, assistantError = error.userMessage())
+                }
+            }
+        }
+    }
+
+    fun refreshAssistantSidebar() {
+        viewModelScope.launch {
+            _state.update { it.copy(assistantSideLoading = true) }
+            val favorites = attempt { api.listFavorites() }.getOrNull()
+            val shopping = attempt { api.getShoppingList() }.getOrNull()
+            _state.update {
+                it.copy(
+                    assistantSideLoading = false,
+                    assistantFavorites = favorites?.items ?: it.assistantFavorites,
+                    assistantFavoritesTotal = favorites?.total ?: it.assistantFavoritesTotal,
+                    assistantShoppingItems = shopping?.items ?: it.assistantShoppingItems,
+                    assistantShoppingOpenCount = shopping?.openCount ?: it.assistantShoppingOpenCount,
+                )
+            }
+        }
+    }
+
+    private fun refreshAssistantSidebarSilently() {
+        viewModelScope.launch {
+            val favorites = attempt { api.listFavorites() }.getOrNull()
+            val shopping = attempt { api.getShoppingList() }.getOrNull()
+            if (favorites != null || shopping != null) {
+                _state.update {
+                    it.copy(
+                        assistantFavorites = favorites?.items ?: it.assistantFavorites,
+                        assistantFavoritesTotal = favorites?.total ?: it.assistantFavoritesTotal,
+                        assistantShoppingItems = shopping?.items ?: it.assistantShoppingItems,
+                        assistantShoppingOpenCount = shopping?.openCount ?: it.assistantShoppingOpenCount,
+                    )
+                }
+            }
         }
     }
 

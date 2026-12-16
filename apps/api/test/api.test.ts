@@ -24,6 +24,8 @@ import { RateLimiter } from '../src/rate-limit.js';
 import { BudgetedProvider, LlmBudgetExceededError } from '../src/ai/budget.js';
 import {
   LlmUnavailableError,
+  type LlmChatRequest,
+  type LlmChatResponse,
   type LlmJsonRequest,
   type LlmJsonResponse,
   type LlmProvider,
@@ -156,6 +158,10 @@ class ScriptedProvider implements LlmProvider {
     const result = typeof step === 'function' ? step(request) : step;
     if (result.error) throw result.error;
     return { data: result.data, model: 'fake-model', usage: null };
+  }
+
+  async completeChat(_request: LlmChatRequest): Promise<LlmChatResponse> {
+    throw new Error('completeChat не ожидается в тестах рецептов');
   }
 }
 

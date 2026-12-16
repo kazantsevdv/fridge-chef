@@ -20,6 +20,7 @@ import {
   RefreshIcon,
   SparklesIcon,
 } from './components/Icons';
+import { AssistantPanel } from './components/AssistantPanel';
 import { RecipeEmpty, RecipeLoading, RecipeView, SourceBadgeMini } from './components/RecipeCard';
 import { clientLabel, formatDateTime, plural } from './lib/format';
 
@@ -54,6 +55,7 @@ function fallbackMeta(): MetaResponse {
 }
 
 export default function App() {
+  const [mode, setMode] = useState<'chef' | 'assistant'>('chef');
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
@@ -369,6 +371,32 @@ export default function App() {
           </p>
         </section>
 
+        <div className="mode-tabs" role="tablist" aria-label="Режим работы">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'chef'}
+            className={`mode-tab${mode === 'chef' ? ' is-active' : ''}`}
+            onClick={() => setMode('chef')}
+          >
+            <ChefHatIcon width={18} height={18} /> Подобрать рецепт
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'assistant'}
+            className={`mode-tab${mode === 'assistant' ? ' is-active' : ''}`}
+            onClick={() => setMode('assistant')}
+          >
+            <SparklesIcon width={18} height={18} /> AI-помощник
+            <span className="mode-tab__badge">инструменты · RAG · подтверждения</span>
+          </button>
+        </div>
+
+        {mode === 'assistant' ? (
+          <AssistantPanel />
+        ) : (
+          <>
         <form className="query-card" onSubmit={handleQuerySubmit} aria-label="Поиск рецепта по описанию">
           <div className="query-card__head">
             <span className="query-card__icon">
@@ -684,6 +712,8 @@ export default function App() {
             </footer>
           </section>
         </div>
+          </>
+        )}
       </main>
     </div>
   );

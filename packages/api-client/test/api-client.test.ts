@@ -103,3 +103,37 @@ test('битый ответ даёт INVALID_RESPONSE', async () => {
     (error: unknown) => error instanceof ApiError && error.code === 'INVALID_RESPONSE',
   );
 });
+
+test('chatWithAssistant и confirmAssistantAction: шлют X-Client и разбирают ответ помощника', async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(fixture('assistant-chat.json')), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  const client = createApiClient({
+    baseUrl: 'https://fridge.example.com/api/v1',
+    client: 'android',
+    fetch: fakeFetch,
+  });
+
+  const chat = await client.chatWithAssistant({ message: 'Найди сырники и сохрани в избранное' });
+  assert.equal(chat.status, 'awaiting_confirmation');
+  assert.equal(chat.pendingConfirmation?.tool, 'save_favorite');
+  assert.equal(chat.toolCalls.length, 2);
+  assert.equal(calls[0]!.url, 'https://fridge.example.com/api/v1/assistant/chat');
+  assert.equal((calls[0]!.init.headers as Record<string, string>)['x-client'], 'android');
+  assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), {
+    message: 'Найди сырники и сохрани в избранное',
+  });
+
+  const confirmed = await client.confirmAssistantAction({ confirmationId: 'conf_fixture_1', approve: true });
+  assert.equal(confirmed.conversationId, 'conv_fixture_agent');
+  assert.equal(calls[1]!.url, 'https://fridge.example.com/api/v1/assistant/confirm');
+  assert.deepEqual(JSON.parse(String(calls[1]!.init.body)), {
+    confirmationId: 'conf_fixture_1',
+    approve: true,
+  });
+});

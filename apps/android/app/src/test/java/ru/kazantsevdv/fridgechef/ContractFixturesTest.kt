@@ -6,6 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.kazantsevdv.fridgechef.data.ApiJson
+import ru.kazantsevdv.fridgechef.data.AssistantChatRequest
+import ru.kazantsevdv.fridgechef.data.AssistantChatResponse
 import ru.kazantsevdv.fridgechef.data.ErrorResponse
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeRequest
 import ru.kazantsevdv.fridgechef.data.HealthResponse
@@ -106,6 +108,36 @@ class ContractFixturesTest {
         assertTrue(text.contains("\"servings\":2"))
         assertTrue(text.contains("\"note\":\"без духовки\""))
         assertTrue(text.contains("\"excludeCatalogIds\":[]"))
+    }
+
+    @Test
+    fun assistantChatMatchesContract() {
+        val response = decode("assistant-chat.json", AssistantChatResponse.serializer())
+        assertEquals("awaiting_confirmation", response.status)
+        assertEquals("web", response.client)
+        assertEquals("assistant.tools.v1", response.promptVersion)
+        assertEquals(2, response.toolCalls.size)
+        assertEquals("search_recipes", response.toolCalls[0].name)
+        assertEquals("ok", response.toolCalls[0].status)
+        assertEquals("save_favorite", response.toolCalls[1].name)
+        assertEquals("awaiting_confirmation", response.toolCalls[1].status)
+        val pending = response.pendingConfirmation
+        assertNotNull(pending)
+        assertEquals("save_favorite", pending?.tool)
+        assertEquals("pending", pending?.status)
+        assertNull(pending?.resolvedAt)
+        assertEquals(3, pending?.details?.size)
+        assertEquals("wb-omelet", pending?.args?.get("recipeId")?.toString()?.trim('"'))
+    }
+
+    @Test
+    fun assistantChatRequestOmitsNullConversationId() {
+        val text = ApiJson.encodeToString(AssistantChatRequest.serializer(), AssistantChatRequest(message = "Привет"))
+        assertTrue(text.contains("\"message\":\"Привет\""))
+        assertTrue(!text.contains("conversationId"))
+        val withConversation =
+            ApiJson.encodeToString(AssistantChatRequest.serializer(), AssistantChatRequest("Привет", "conv_abc123"))
+        assertTrue(withConversation.contains("\"conversationId\":\"conv_abc123\""))
     }
 
     @Test

@@ -1,7 +1,16 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { RecipeSchema, type Recipe } from '@fridge-chef/contracts';
+import {
+  FavoriteSchema,
+  PendingActionSchema,
+  RecipeSchema,
+  ShoppingItemSchema,
+  type Favorite,
+  type PendingAction,
+  type Recipe,
+  type ShoppingItem,
+} from '@fridge-chef/contracts';
 
 interface RecipeRow {
   payload_json: string;
@@ -13,6 +22,65 @@ interface CountRow {
 
 interface CallsRow {
   calls: number;
+}
+
+interface FavoriteRow {
+  recipe_id: string;
+  kind: string;
+  title: string;
+  time_minutes: number;
+  category: string | null;
+  saved_at: string;
+}
+
+interface ShoppingRow {
+  id: string;
+  name: string;
+  amount: string;
+  done: number;
+  source_recipe_id: string | null;
+  source_title: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface PendingRow {
+  id: string;
+  conversation_id: string;
+  tool: string;
+  args_json: string;
+  title: string;
+  summary: string;
+  details_json: string;
+  status: string;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+interface ConversationRow {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  client: string;
+  payload_json: string;
+}
+
+export interface ConversationRecord {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  client: string;
+  payloadJson: string;
+}
+
+export interface NewShoppingItem {
+  id: string;
+  name: string;
+  amount: string;
+  sourceRecipeId: string | null;
+  sourceTitle: string | null;
+  client: string;
+  createdAt: string;
 }
 
 export class RecipeStore {
@@ -40,6 +108,47 @@ export class RecipeStore {
         day TEXT PRIMARY KEY,
         calls INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS favorites (
+        recipe_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        time_minutes INTEGER NOT NULL,
+        category TEXT,
+        saved_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS shopping_items (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        amount TEXT NOT NULL DEFAULT '',
+        done INTEGER NOT NULL DEFAULT 0,
+        source_recipe_id TEXT,
+        source_title TEXT,
+        client TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS pending_actions (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        args_json TEXT NOT NULL,
+        title TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        details_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        result_json TEXT,
+        client TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        resolved_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_pending_actions_conversation ON pending_actions (conversation_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS assistant_conversations (
+        id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        client TEXT NOT NULL,
+        payload_json TEXT NOT NULL
       );
     `);
   }
@@ -97,6 +206,251 @@ export class RecipeStore {
   count(): number {
     const row = this.db.prepare(`SELECT COUNT(*) AS total FROM recipes`).get() as unknown as CountRow;
     return row.total;
+  }
+
+  /* ---------------------------- Избранное ---------------------------- */
+
+  private static parseFavorite(row: FavoriteRow): Favorite {
+    return FavoriteSchema.parse({
+      recipeId: row.recipe_id,
+      kind: row.kind,
+      title: row.title,
+      timeMinutes: row.time_minutes,
+      category: row.category,
+      savedAt: row.saved_at,
+    });
+  }
+
+  listFavorites(limit = 50): Favorite[] {
+    const rows = this.db
+      .prepare(
+        `SELECT recipe_id, kind, title, time_minutes, category, saved_at
+         FROM favorites ORDER BY saved_at DESC, rowid DESC LIMIT ?`,
+      )
+      .all(limit) as unknown as FavoriteRow[];
+    return rows.map((row) => RecipeStore.parseFavorite(row));
+  }
+
+  countFavorites(): number {
+    const row = this.db.prepare(`SELECT COUNT(*) AS total FROM favorites`).get() as unknown as CountRow;
+    return row.total;
+  }
+
+  getFavorite(recipeId: string): Favorite | null {
+    const row = this.db
+      .prepare(
+        `SELECT recipe_id, kind, title, time_minutes, category, saved_at FROM favorites WHERE recipe_id = ?`,
+      )
+      .get(recipeId) as unknown as FavoriteRow | undefined;
+    return row ? RecipeStore.parseFavorite(row) : null;
+  }
+
+  /** Возвращает created=false, если рецепт уже был в избранном (идемпотентно). */
+  addFavorite(favorite: Favorite): { favorite: Favorite; created: boolean } {
+    const parsed = FavoriteSchema.parse(favorite);
+    const result = this.db
+      .prepare(
+        `INSERT OR IGNORE INTO favorites (recipe_id, kind, title, time_minutes, category, saved_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        parsed.recipeId,
+        parsed.kind,
+        parsed.title,
+        parsed.timeMinutes,
+        parsed.category,
+        parsed.savedAt,
+      );
+    return {
+      favorite: this.getFavorite(parsed.recipeId) ?? parsed,
+      created: Number(result.changes) > 0,
+    };
+  }
+
+  /* --------------------------- Список покупок ------------------------- */
+
+  private static parseShoppingItem(row: ShoppingRow): ShoppingItem {
+    return ShoppingItemSchema.parse({
+      id: row.id,
+      name: row.name,
+      amount: row.amount,
+      done: row.done === 1,
+      sourceRecipeId: row.source_recipe_id,
+      sourceTitle: row.source_title,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    });
+  }
+
+  listShoppingItems(includeDone = true): ShoppingItem[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, name, amount, done, source_recipe_id, source_title, created_at, updated_at
+         FROM shopping_items
+         ${includeDone ? '' : 'WHERE done = 0'}
+         ORDER BY done ASC, created_at ASC, rowid ASC`,
+      )
+      .all() as unknown as ShoppingRow[];
+    return rows.map((row) => RecipeStore.parseShoppingItem(row));
+  }
+
+  getShoppingItem(id: string): ShoppingItem | null {
+    const row = this.db
+      .prepare(
+        `SELECT id, name, amount, done, source_recipe_id, source_title, created_at, updated_at
+         FROM shopping_items WHERE id = ?`,
+      )
+      .get(id) as unknown as ShoppingRow | undefined;
+    return row ? RecipeStore.parseShoppingItem(row) : null;
+  }
+
+  addShoppingItem(item: NewShoppingItem): ShoppingItem {
+    this.db
+      .prepare(
+        `INSERT INTO shopping_items
+           (id, name, amount, done, source_recipe_id, source_title, client, created_at, updated_at)
+         VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        item.id,
+        item.name,
+        item.amount,
+        item.sourceRecipeId,
+        item.sourceTitle,
+        item.client,
+        item.createdAt,
+        item.createdAt,
+      );
+    const saved = this.getShoppingItem(item.id);
+    if (!saved) throw new Error('Не удалось сохранить пункт списка покупок');
+    return saved;
+  }
+
+  updateShoppingItem(
+    id: string,
+    patch: { name?: string; amount?: string; done?: boolean },
+    updatedAt: string,
+  ): ShoppingItem | null {
+    const current = this.getShoppingItem(id);
+    if (!current) return null;
+    const next = {
+      name: patch.name ?? current.name,
+      amount: patch.amount ?? current.amount,
+      done: patch.done ?? current.done,
+    };
+    this.db
+      .prepare(
+        `UPDATE shopping_items SET name = ?, amount = ?, done = ?, updated_at = ? WHERE id = ?`,
+      )
+      .run(next.name, next.amount, next.done ? 1 : 0, updatedAt, id);
+    return this.getShoppingItem(id);
+  }
+
+  /* ---------------------- Подтверждения действий ---------------------- */
+
+  private static parsePending(row: PendingRow): PendingAction {
+    return PendingActionSchema.parse({
+      id: row.id,
+      conversationId: row.conversation_id,
+      tool: row.tool,
+      args: JSON.parse(row.args_json),
+      title: row.title,
+      summary: row.summary,
+      details: JSON.parse(row.details_json),
+      status: row.status,
+      createdAt: row.created_at,
+      resolvedAt: row.resolved_at,
+    });
+  }
+
+  createPendingAction(action: PendingAction, client: string): void {
+    const parsed = PendingActionSchema.parse(action);
+    this.db
+      .prepare(
+        `INSERT INTO pending_actions
+           (id, conversation_id, tool, args_json, title, summary, details_json, status, client, created_at, resolved_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        parsed.id,
+        parsed.conversationId,
+        parsed.tool,
+        JSON.stringify(parsed.args),
+        parsed.title,
+        parsed.summary,
+        JSON.stringify(parsed.details),
+        parsed.status,
+        client,
+        parsed.createdAt,
+        parsed.resolvedAt,
+      );
+  }
+
+  getPendingAction(id: string): PendingAction | null {
+    const row = this.db
+      .prepare(
+        `SELECT id, conversation_id, tool, args_json, title, summary, details_json, status, created_at, resolved_at
+         FROM pending_actions WHERE id = ?`,
+      )
+      .get(id) as unknown as PendingRow | undefined;
+    return row ? RecipeStore.parsePending(row) : null;
+  }
+
+  getLatestPendingAction(conversationId: string): PendingAction | null {
+    const row = this.db
+      .prepare(
+        `SELECT id, conversation_id, tool, args_json, title, summary, details_json, status, created_at, resolved_at
+         FROM pending_actions WHERE conversation_id = ? AND status = 'pending'
+         ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      )
+      .get(conversationId) as unknown as PendingRow | undefined;
+    return row ? RecipeStore.parsePending(row) : null;
+  }
+
+  resolvePendingAction(
+    id: string,
+    status: 'confirmed' | 'cancelled' | 'failed',
+    result: unknown,
+    resolvedAt: string,
+  ): boolean {
+    const outcome = this.db
+      .prepare(
+        `UPDATE pending_actions SET status = ?, result_json = ?, resolved_at = ?
+         WHERE id = ? AND status = 'pending'`,
+      )
+      .run(status, result === undefined ? null : JSON.stringify(result), resolvedAt, id);
+    return Number(outcome.changes) > 0;
+  }
+
+  /* --------------------------- Диалоги агента ------------------------- */
+
+  getConversation(id: string): ConversationRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT id, created_at, updated_at, client, payload_json FROM assistant_conversations WHERE id = ?`,
+      )
+      .get(id) as unknown as ConversationRow | undefined;
+    if (!row) return null;
+    return {
+      id: row.id,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      client: row.client,
+      payloadJson: row.payload_json,
+    };
+  }
+
+  saveConversation(record: ConversationRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO assistant_conversations (id, created_at, updated_at, client, payload_json)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           updated_at = excluded.updated_at,
+           client = excluded.client,
+           payload_json = excluded.payload_json`,
+      )
+      .run(record.id, record.createdAt, record.updatedAt, record.client, record.payloadJson);
   }
 
   close(): void {

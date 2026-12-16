@@ -4,8 +4,13 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  AssistantChatRequestSchema,
+  AssistantChatResponseSchema,
+  AssistantConfirmRequestSchema,
+  AssistantConversationResponseSchema,
   CatalogFileSchema,
   ErrorResponseSchema,
+  FavoritesResponseSchema,
   GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
   HealthResponseSchema,
@@ -15,6 +20,7 @@ import {
   RecipeListResponseSchema,
   RecipeQueryResponseSchema,
   RecipeSchema,
+  ShoppingListResponseSchema,
 } from '../src/index.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,6 +35,71 @@ test('fixtures соответствуют контрактам', () => {
   ErrorResponseSchema.parse(fixture('error.json'));
   HealthResponseSchema.parse(fixture('health.json'));
   MetaResponseSchema.parse(fixture('meta.json'));
+  AssistantChatResponseSchema.parse(fixture('assistant-chat.json'));
+});
+
+test('помощник: запросы, подтверждения и общие списки соответствуют контрактам', () => {
+  const chat = AssistantChatResponseSchema.parse(fixture('assistant-chat.json'));
+  assert.equal(chat.status, 'awaiting_confirmation');
+  assert.equal(chat.toolCalls.length, 2);
+  assert.equal(chat.toolCalls[1]?.status, 'awaiting_confirmation');
+  assert.equal(chat.pendingConfirmation?.tool, 'save_favorite');
+  assert.equal(chat.pendingConfirmation?.status, 'pending');
+
+  assert.equal(AssistantChatRequestSchema.safeParse({ message: 'x' }).success, false);
+  const request = AssistantChatRequestSchema.parse({ message: '  Найди суп  ', conversationId: 'conv_abc123' });
+  assert.equal(request.message, 'Найди суп');
+  assert.equal(request.conversationId, 'conv_abc123');
+  assert.equal(AssistantChatRequestSchema.safeParse({ message: 'Найди суп', conversationId: 'bad id' }).success, false);
+
+  const confirm = AssistantConfirmRequestSchema.parse({ confirmationId: 'conf_1', approve: true });
+  assert.equal(confirm.approve, true);
+  assert.equal(AssistantConfirmRequestSchema.safeParse({ confirmationId: 'conf_1', approve: 'yes' }).success, false);
+
+  FavoritesResponseSchema.parse({
+    items: [
+      {
+        recipeId: 'wb-omelet',
+        kind: 'catalog',
+        title: 'Омлет',
+        timeMinutes: 15,
+        category: 'Завтраки',
+        savedAt: '2026-12-16T12:00:00.000Z',
+      },
+    ],
+    total: 1,
+  });
+  ShoppingListResponseSchema.parse({
+    items: [
+      {
+        id: 'shop_1',
+        name: 'Молоко',
+        amount: '1 л',
+        done: false,
+        sourceRecipeId: null,
+        sourceTitle: null,
+        createdAt: '2026-12-16T12:00:00.000Z',
+        updatedAt: '2026-12-16T12:00:00.000Z',
+      },
+    ],
+    total: 1,
+    openCount: 1,
+  });
+  AssistantConversationResponseSchema.parse({
+    conversationId: 'conv_abc123',
+    messages: [
+      {
+        id: 'msg_1',
+        role: 'assistant',
+        content: chat.reply,
+        createdAt: '2026-12-16T12:00:00.000Z',
+        client: 'web',
+        toolCalls: chat.toolCalls,
+        confirmation: chat.pendingConfirmation,
+      },
+    ],
+    pendingConfirmation: chat.pendingConfirmation,
+  });
 });
 
 test('запрос: нормализация note/exclude и ограничения', () => {

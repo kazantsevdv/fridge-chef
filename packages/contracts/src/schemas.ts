@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LIMITS } from './constants.js';
+import { ASSISTANT_LIMITS, LIMITS } from './constants.js';
 
 /* ------------------------------------------------------------------ */
 /* Общие типы                                                          */
@@ -163,6 +163,122 @@ export const ErrorResponseSchema = z.object({
   }),
 });
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
+
+/* ------------------------------------------------------------------ */
+/* AI-помощник внутри продукта: сообщения, инструменты, подтверждения  */
+/* ------------------------------------------------------------------ */
+
+export const AssistantChatRequestSchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .min(ASSISTANT_LIMITS.messageMinLength)
+    .max(ASSISTANT_LIMITS.messageMaxLength),
+  conversationId: z.string().regex(/^conv_[a-z0-9]{6,32}$/).optional(),
+});
+export type AssistantChatRequest = z.infer<typeof AssistantChatRequestSchema>;
+export type AssistantChatRequestInput = z.input<typeof AssistantChatRequestSchema>;
+
+export const AssistantConfirmRequestSchema = z.object({
+  confirmationId: z.string().min(1).max(80),
+  approve: z.boolean(),
+});
+export type AssistantConfirmRequest = z.infer<typeof AssistantConfirmRequestSchema>;
+
+/** Статус шага агента: чтение выполнено, ошибка инструмента или ожидание подтверждения. */
+export const AssistantToolTraceSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  args: z.record(z.string(), z.unknown()),
+  status: z.enum(['ok', 'error', 'awaiting_confirmation', 'cancelled']),
+  summary: z.string(),
+});
+export type AssistantToolTrace = z.infer<typeof AssistantToolTraceSchema>;
+
+/** Действие, меняющее данные: создаётся при вызове инструмента и ждёт решения пользователя. */
+export const PendingActionSchema = z.object({
+  id: z.string().min(1),
+  conversationId: z.string().min(1),
+  tool: z.string().min(1),
+  args: z.record(z.string(), z.unknown()),
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  details: z.array(z.string()),
+  status: z.enum(['pending', 'confirmed', 'cancelled', 'failed']),
+  createdAt: z.iso.datetime(),
+  resolvedAt: z.iso.datetime().nullable(),
+});
+export type PendingAction = z.infer<typeof PendingActionSchema>;
+
+export const AssistantMessageSchema = z.object({
+  id: z.string().min(1),
+  role: z.enum(['user', 'assistant']),
+  content: z.string(),
+  createdAt: z.iso.datetime(),
+  client: ClientKindSchema.nullable(),
+  toolCalls: z.array(AssistantToolTraceSchema),
+  confirmation: PendingActionSchema.nullable(),
+});
+export type AssistantMessage = z.infer<typeof AssistantMessageSchema>;
+
+export const AssistantChatResponseSchema = z.object({
+  conversationId: z.string().min(1),
+  reply: z.string().min(1),
+  status: z.enum(['completed', 'needs_clarification', 'awaiting_confirmation']),
+  toolCalls: z.array(AssistantToolTraceSchema),
+  pendingConfirmation: PendingActionSchema.nullable(),
+  model: z.string().nullable(),
+  promptVersion: z.string().min(1),
+  requestId: z.string().min(1),
+  client: ClientKindSchema,
+  latencyMs: z.number().int().nonnegative(),
+});
+export type AssistantChatResponse = z.infer<typeof AssistantChatResponseSchema>;
+export type AssistantConfirmResponse = AssistantChatResponse;
+
+export const AssistantConversationResponseSchema = z.object({
+  conversationId: z.string().min(1),
+  messages: z.array(AssistantMessageSchema),
+  pendingConfirmation: PendingActionSchema.nullable(),
+});
+export type AssistantConversationResponse = z.infer<typeof AssistantConversationResponseSchema>;
+
+/** Избранные рецепты (общие для веба и Android, меняются только через подтверждение). */
+export const FavoriteSchema = z.object({
+  recipeId: z.string().min(1),
+  kind: z.enum(['catalog', 'history']),
+  title: z.string().min(1),
+  timeMinutes: z.number().int().positive(),
+  category: z.string().nullable(),
+  savedAt: z.iso.datetime(),
+});
+export type Favorite = z.infer<typeof FavoriteSchema>;
+
+export const FavoritesResponseSchema = z.object({
+  items: z.array(FavoriteSchema),
+  total: z.number().int().nonnegative(),
+});
+export type FavoritesResponse = z.infer<typeof FavoritesResponseSchema>;
+
+/** Список покупок: общий для устройств, меняется только через подтверждение помощника. */
+export const ShoppingItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  amount: z.string(),
+  done: z.boolean(),
+  sourceRecipeId: z.string().nullable(),
+  sourceTitle: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type ShoppingItem = z.infer<typeof ShoppingItemSchema>;
+
+export const ShoppingListResponseSchema = z.object({
+  items: z.array(ShoppingItemSchema),
+  total: z.number().int().nonnegative(),
+  openCount: z.number().int().nonnegative(),
+});
+export type ShoppingListResponse = z.infer<typeof ShoppingListResponseSchema>;
 
 /* ------------------------------------------------------------------ */
 /* Каталог рецептов (общий контракт для сборщика каталога и API)       */
