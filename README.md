@@ -17,14 +17,14 @@ AI-сервис, который подбирает рецепт из откры�
 - **Общий контракт.** Zod-схемы в `packages/contracts` — единственный источник правды: из них собираются TypeScript-типы, OpenAPI, JSON-фикстуры для Android-тестов; бэкенд валидирует ими и вход, и JSON от модели.
 - **Каталог из открытого источника.** 1301 рецепт из русского Викиучебника (CC BY-SA 4.0) с атрибуцией, словарь из 973 канонических ингредиентов, отчёт сборки и воспроизводимый пайплайн.
 - **Защита от ботов и расхода лимита модели.** Жёсткий лимит AI-запросов на IP (фраза «хочу…, есть…» стоит 2 единицы, обычный подбор — 1), общий лимит API на IP, глобальный дневной бюджет обращений к LLM в SQLite (переживает перезапуск) и перезапись `X-Forwarded-For` в Caddy, чтобы нельзя было подделать IP. При исчерпании бюджета сервер по возможности отдаёт рецепт из каталога без вызова AI.
-- **Автодеплой.** Push в `main` → проверки → сборка APK → Docker-образы → доставка на VPS по SSH → `docker compose up` → health/smoke с проверкой версии = SHA коммита → автоматический откат при провале. Секреты — только в GitHub Secrets и `/opt/fridge-chef/.env` (chmod 600).
+- **Автодеплой.** Push в `main` → проверки → Docker-образы → доставка на VPS по SSH → `docker compose up` → health/smoke с проверкой версии = SHA коммита → автоматический откат при провале. Секреты — только в GitHub Secrets и `/opt/fridge-chef/.env` (chmod 600). Android-APK в GitHub Actions автоматически не собирается — только локально/вручную (см. раздел Android).
 - **Поднимается с нуля одной командой.** `deploy/bootstrap.sh` на чистом VPS ставит Docker, копирует проект, собирает образы, запускает контейнеры и ждёт health. После перезагрузки VPS всё поднимается само (`restart: unless-stopped` + `systemctl enable docker`).
 
 ## Архитектура
 
 ```
         Веб (React + Vite)                 Android (Kotlin + Compose, APK)
-        приложение в браузере               устанавливается артефактом из CI
+        приложение в браузере               собирается локально/вручную
                  │                                       │
                  └────────── HTTPS /api/v1/* ────────────┘
                                     │
@@ -59,7 +59,7 @@ tools/
   bench/      замер на 20 запросах (docs/BENCH.md)
 deploy/
   Dockerfile.api, Dockerfile.web, Caddyfile, docker-compose.yml, bootstrap.sh
-.github/workflows/pipeline.yml   CI/CD: проверки, APK, деплой
+.github/workflows/pipeline.yml   CI/CD: проверки, деплой (Android-APK в CI отключён)
 docs/         BENCH.md, bench.json, скриншоты
 ```
 
@@ -73,7 +73,7 @@ docs/         BENCH.md, bench.json, скриншоты
 | Фикстуры ответов | `packages/contracts/fixtures/*.json` | тесты контрактов (TS) и `ContractFixturesTest` (Android) |
 | Параметры UI | `GET /api/v1/meta` (лимиты, `timeOptions`, `suggestedIngredients`, `pantryAssumption`) | веб и Android получают одни и те же значения с сервера |
 
-Android-модели повторяют контракт и проверяются теми же фикстурами, что и TypeScript: если контракт изменился, а Android — нет, CI упадёт на `ContractFixturesTest`.
+Android-модели повторяют контракт и проверяются теми же фикстурами, что и TypeScript: если контракт изменился, а Android — нет, `ContractFixturesTest` упадёт при локальном запуске `./gradlew :app:testDebugUnitTest`.
 
 ## AI-пайплайн
 
@@ -228,7 +228,16 @@ ANDROID_HOME=$HOME/Android/Sdk ./gradlew :app:testDebugUnitTest :app:assembleDeb
 # APK: app/build/outputs/apk/debug/app-debug.apk (applicationId ...fridgechef.debug)
 ```
 
-`10.0.2.2` — это localhost компьютера из эмулятора Android. Для release-сборки адрес API задаётся через `-Pfridge.apiBaseUrl=https://ваш-домен/api/v1` или переменную `FRIDGE_API_BASE_URL`; в CI он собирается из секрета `APP_DOMAIN`. Release-APK для демо подписывается debug-ключом (для магазина добавьте собственный keystore в секреты). Ключ DeepSeek в APK не попадает — приложение ходит только в наш API.
+`10.0.2.2` — это localhost компьютера из эмулятора Android. Для release-сборки адрес API задаётся через `-Pfridge.apiBaseUrl=https://84-243-180-54.sslip.io/api/v1` или переменную `FRIDGE_API_BASE_URL`. **В GitHub Actions APK больше не собирается автоматически** — собирайте локально или вручную:
+
+```bash
+cd apps/android
+ANDROID_HOME=$HOME/Android/Sdk ./gradlew :app:testDebugUnitTest :app:assembleRelease \
+  -Pfridge.apiBaseUrl=https://84-243-180-54.sslip.io/api/v1 --no-daemon
+# APK: app/build/outputs/apk/release/app-release.apk
+```
+
+Release-APK подписывается debug-ключом (для магазина добавьте собственный keystore). Ключ DeepSeek в APK не попадает — приложение ходит только в наш API.
 
 Docker Compose локально (без TLS):
 
@@ -260,7 +269,7 @@ curl http://127.0.0.1:8080/api/v1/health
 | `DEEPSEEK_API_KEY` | ключ DeepSeek; в репозиторий не попадает |
 | `APP_DOMAIN` | домен без схемы, например `fridge.example.com` |
 
-Необязательные **Variables**: `DEEPSEEK_MODEL` (по умолчанию `deepseek-chat`), `DEEPSEEK_BASE_URL`. Пока секреты не заданы, job `prepare` выставляет `deploy_ready=false`, и деплой пропускается с уведомлением — остальные проверки и сборка APK зелёные.
+Необязательные **Variables**: `DEEPSEEK_MODEL` (по умолчанию `deepseek-chat`), `DEEPSEEK_BASE_URL`. Пока секреты не заданы, job `prepare` выставляет `deploy_ready=false`, и деплой пропускается с уведомлением — остальные проверки зелёные.
 
 ### Первый запуск на чистом VPS — одной командой
 
@@ -278,9 +287,8 @@ DEEPSEEK_API_KEY=sk-... APP_DOMAIN=fridge.example.com \
 `.github/workflows/pipeline.yml`:
 
 1. **`node-checks`** — `npm ci`, сборка общих пакетов, проверка актуальности OpenAPI/фикстур, typecheck, тесты, `catalog:validate`, сборка веба, скан секретов gitleaks.
-2. **`android`** — юнит-тесты (включая `ContractFixturesTest`), release-APK с адресом API из `APP_DOMAIN`, загрузка артефакта **`fridge-chef-android-apk`** (`fridge-chef-android-<sha>.apk`, 30 дней).
-3. **`prepare`** — проверяет, что ветка `main` и все секреты деплоя заданы.
-4. **`deploy`** (только `main` и при наличии секретов, после успеха первых трёх job'ов):
+2. **`prepare`** — проверяет, что ветка `main` и все секреты деплоя заданы.
+3. **`deploy`** (только `main` и при наличии секретов, после успеха `node-checks` и `prepare`):
    - собирает Docker-образы `fridge-chef-api:<sha>` и `fridge-chef-web:<sha>`;
    - доставляет их на VPS через `docker save | gzip | ssh … docker load` — без registry и лишних токенов;
    - обновляет `/opt/fridge-chef/deploy/docker-compose.yml` и `.env` (chmod 600, `IMAGE_TAG=<sha>`);
@@ -356,7 +364,7 @@ curl -fsS 'https://84-243-180-54.sslip.io/api/v1/recipes?limit=3'
 - Нет аккаунтов и приватности: история и каталог общие для всех, кто знает URL. AI-эндпоинты прикрыты лимитом на IP и общим дневным бюджетом LLM, но это не замена WAF/DDoS-защите и авторизации для публичного продакшена.
 - SQLite (история и счётчик дневного бюджета AI) и in-memory лимитеры рассчитаны на один инстанс API; при масштабировании — Postgres/Redis и общий лимитер.
 - 1301 рецепт из Викиучебника неоднородны по качеству: время приготовления часто оценено моделью, КБЖУ почти нигде нет, встречаются неудачные формулировки в шагах. Гейт качества и отчёт сборки лежат в `tools/catalog` и `catalog/REPORT.md`.
-- Android release-APK в CI подписан debug-ключом (это артефакт для проверки, не для публикации в магазине); стриминга ответа нет; «Ещё вариант» исключает уже показанные каталожные рецепты и переспрашивает модель.
+- Android-APK в GitHub Actions не собирается (отключено, чтобы не тратить минуты CI): тесты и release-сборка запускаются локально командами из раздела Android; APK подписывается debug-ключом (для магазина нужен собственный keystore). Стриминга ответа нет; «Ещё вариант» исключает уже показанные каталожные рецепты и переспрашивает модель.
 - Кэш извлечения каталога (`.cache/catalog`) намеренно не коммитится; для пересборки каталога нужен сетевой доступ к Викиучебнику и ключ DeepSeek.
 
 ## Лицензии
