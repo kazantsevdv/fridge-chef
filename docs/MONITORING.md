@@ -159,6 +159,16 @@ curl -sS -X POST "$BASE/api/v1/monitoring/fault" \
 3. Периодическая сводка проверена запуском агента с `REPORT_INTERVAL_MINUTES=0.05` (каждые 3 с): две доставки подряд с обновлёнными цифрами (`summary delivered [{"channel":"file","ok":true,...}]`).
 4. Автотесты: `apps/api/test/monitoring.test.ts` (7 тестов: метрики/стоимость/токены/`/metrics`, ремонтный ретрай и `error_type=invalid_output`, ошибка LLM и HTTP 502, бюджетный алерт, инструменты помощника, инъекция сбоя, чтение отчёта) и `tools/monitoring/lib.test.mjs` (10 тестов: периоды, отчёт, диагностика ошибок/здорового состояния, расход/медленные/инструменты, алерты, доставка в Telegram/webhook/файл, расписание, реальный HTTP-запрос к API).
 
+## Проверено на живом VPS
+
+Ветка `day33-monitoring` задеплоена на VPS (`/opt/fridge-chef`) автоматически через GitHub Actions без слияния в `main`: CI собрал образы `api`, `web`, `monitor`, доставил их и конфиги Prometheus/Grafana, поднял весь compose и прошёл smoke-проверки.
+
+- `GET https://84-243-180-54.sslip.io/api/v1/health` → `version = 98d2138…` (SHA ветки).
+- `GET /api/v1/monitoring/summary?minutes=60` → `source: "sqlite+prometheus"`, `prometheus: {configured: true, reachable: true, apiTargetUp: true}`; после боевого запроса `POST /api/v1/recipes` (каталог, 201) в сводке 2 обращения к модели (включая smoke деплоя), 3 733 токена, $0.00108593, p95 990 мс, `byOperation: select — 2`, `topSlowest` с requestId; дневной бюджет 21/300 вызовов.
+- `GET /api/v1/monitoring/alerts` → 5 правил, `firing: []`; `GET /api/v1/monitoring/reports/latest` → `available: true`, стартовая сводка агента записана в volume и доступна через API.
+- Grafana: `GET https://84-243-180-54.sslip.io/grafana/api/health` → `{"database":"ok","version":"11.6.0"}`, `/grafana/` → 200, дашборд `fridge-chef-monitoring` в списке.
+- `MONITORING_API_URL=https://84-243-180-54.sslip.io node tools/monitoring/agent.mjs ask "Что происходит с сервисом за последний час? Какой расход и самые медленные запросы?"` → агент сходил в боевой API и ответил по метрикам: 2 запроса, 0 ошибок, p95 990 мс, расход $0.0011, токены 3 733, топ медленных `select/deepseek-flash [req_…] 1.00 с`, «аномалий не обнаружено».
+
 ## Развёртывание
 
 - `deploy/docker-compose.yml` поднимает `api`, `prometheus`, `grafana`, `monitor-agent`, `web` (Caddy). Все сервисы с `restart: unless-stopped` — после перезагрузки VPS мониторинг поднимается сам.
