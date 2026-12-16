@@ -11,6 +11,7 @@ apps/android/build/
 apps/android/app/build/
 apps/android/local.properties
 apps/android/**/local.properties
+apps/android/gradle/gradle-daemon-jvm.properties
 
 # environment & secrets — NEVER commit keys
 .env
