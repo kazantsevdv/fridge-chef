@@ -2,6 +2,8 @@
 
 AI-сервис, который подбирает рецепт из открытого каталога или придумывает новый из того, что есть дома. Один и тот же API используют веб-интерфейс, Android-приложение и smoke-тесты деплоя. Монорепа: бэкенд, фронтенд, мобильное приложение, общие контракты, каталог рецептов и автоматический деплой на VPS.
 
+**Живой стенд:** https://84-243-180-54.sslip.io — VPS Ubuntu 26.04 (2 vCPU / 4 ГБ / 40 ГБ), домен `sslip.io`, TLS-сертификат Let's Encrypt выпускается Caddy автоматически.
+
 <p align="center">
   <img src="docs/screenshots/web.png" width="62%" alt="Веб-интерфейс: рецепт из каталога" />
   <img src="docs/screenshots/android.png" width="30%" alt="Android-приложение: тот же рецепт из каталога" />
@@ -305,22 +307,28 @@ docker compose -f deploy/docker-compose.yml --env-file .env up -d --no-build --r
 - Docker Compose-стек (api + web/Caddy) поднят локально: `GET /` отдаёт SPA, `POST /api/v1/recipes` через Caddy возвращает рецепт и сохраняет его в volume; после `docker restart` контейнеров health и история на месте.
 - `tools/bench/bench.ts`: 20/20 успешных ответов, 10 из каталога, 10 сгенерировано — см. [docs/BENCH.md](docs/BENCH.md).
 
-Чек-лист после настройки VPS (заполняется после первого деплоя):
+Проверено на живом VPS (`/opt/fridge-chef`, первичный деплой через `deploy/bootstrap.sh`):
+
+- `https://84-243-180-54.sslip.io/api/v1/health` → `200`, каталог 1301; сертификат Let's Encrypt на `84-243-180-54.sslip.io` (Caddy, автообновление); HTTP → HTTPS редирект 308.
+- Один и тот же запрос `["яйца","помидоры","сыр"], 30 мин, 2 порции` с `X-Client: web` и `X-Client: android` на боевом API → обе карточки «Сыр в тесте» (каталог `wb-11492`), `inputHash` совпал (`b3f4d232afa46157…`), `requestId` разные.
+- `POST /api/v1/recipes/query` на боевом API: «Хочу суп без духовки, у меня есть курица, картофель и лук» → `parsed` (курица, картофель, лук; 30 мин; 2 порции; «суп, без духовки») → рецепт «Куриный суп с картофелем и луком».
+- Снаружи открыты только 22, 80 и 443 (`8080`, `3000`, `9090`, `9100`, `5432`, `6379`, `2019` фильтруются UFW); на хосте слушают только sshd и docker-proxy на 80/443.
+- SSH: вход только по ключу (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`), проверено — попытка только по паролю получает `Permission denied (publickey)`.
+- Перезагрузка VPS (`reboot`): health вернулся через ~12 секунд, контейнеры `api` (healthy) и `web` поднялись сами, история из SQLite (3 записи) сохранилась.
+- Создан swap 2 ГБ; `deploy/bootstrap.sh` на чистом VPS отработал целиком (Docker установлен, образы собраны, контейнеры запущены, health дождались).
+
+Чек-лист для проверки после push (когда добавлены секреты GitHub Actions):
 
 ```bash
-# 1. Health и версия = текущий SHA
-curl -fsS https://<APP_DOMAIN>/api/v1/health
+# 1. Health и версия = SHA последнего коммита в main
+curl -fsS https://84-243-180-54.sslip.io/api/v1/health
 # 2. Один и тот же запрос с разных клиентов; сверить inputHash/requestId в ответах
-curl -fsS -X POST https://<APP_DOMAIN>/api/v1/recipes -H 'content-type: application/json' -H 'x-client: web' \
+curl -fsS -X POST https://84-243-180-54.sslip.io/api/v1/recipes -H 'content-type: application/json' -H 'x-client: web' \
   -d '{"ingredients":["яйца","помидоры","сыр"],"timeMinutes":30,"servings":2}'
-curl -fsS -X POST https://<APP_DOMAIN>/api/v1/recipes -H 'content-type: application/json' -H 'x-client: android' \
+curl -fsS -X POST https://84-243-180-54.sslip.io/api/v1/recipes -H 'content-type: application/json' -H 'x-client: android' \
   -d '{"ingredients":["яйца","помидоры","сыр"],"timeMinutes":30,"servings":2}'
-# 2б. И одной фразой
-curl -fsS -X POST https://<APP_DOMAIN>/api/v1/recipes/query -H 'content-type: application/json' -H 'x-client: web' \
-  -d '{"query":"Хочу суп без духовки, у меня есть курица, картофель и лук"}'
 # 3. История общая
-curl -fsS 'https://<APP_DOMAIN>/api/v1/recipes?limit=3'
-# 4. Перезагрузка VPS и повторный health
+curl -fsS 'https://84-243-180-54.sslip.io/api/v1/recipes?limit=3'
 ```
 
 ## Ограничения и что можно улучшить
