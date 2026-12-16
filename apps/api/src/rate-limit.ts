@@ -5,7 +5,10 @@ interface Bucket {
   resetAt: number;
 }
 
-/** Простой fixed-window лимитер в памяти процесса. Для одного инстанса API этого достаточно. */
+/**
+ * Простой fixed-window лимитер в памяти процесса.
+ * Поддерживает «вес» запроса: например, поиск одной фразой делает два обращения к LLM и стоит 2 единицы.
+ */
 export class RateLimiter {
   private readonly buckets = new Map<string, Bucket>();
 
@@ -14,14 +17,16 @@ export class RateLimiter {
     private readonly windowMs: number,
   ) {}
 
-  check(key: string, now: number = Date.now()): void {
+  check(key: string, cost = 1, now: number = Date.now()): void {
+    if (cost <= 0) return;
     if (this.buckets.size > 5000) this.cleanup(now);
-    const bucket = this.buckets.get(key);
+
+    let bucket = this.buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
-      this.buckets.set(key, { count: 1, resetAt: now + this.windowMs });
-      return;
+      bucket = { count: 0, resetAt: now + this.windowMs };
+      this.buckets.set(key, bucket);
     }
-    if (bucket.count >= this.max) {
+    if (bucket.count + cost > this.max) {
       const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
       throw new ApiError(
         429,
@@ -30,7 +35,7 @@ export class RateLimiter {
         { 'retry-after': String(retryAfterSeconds) },
       );
     }
-    bucket.count += 1;
+    bucket.count += cost;
   }
 
   private cleanup(now: number): void {

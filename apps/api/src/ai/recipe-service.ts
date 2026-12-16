@@ -23,6 +23,7 @@ import type { ZodError, ZodType } from 'zod';
 import type { Catalog, CanonicalizedIngredients, RetrievalCandidate } from '../catalog.js';
 import type { RecipeStore } from '../db.js';
 import { ApiError } from '../errors.js';
+import { LlmBudgetExceededError } from './budget.js';
 import {
   GENERATE_PROMPT_VERSION,
   SELECT_PROMPT_VERSION,
@@ -305,6 +306,13 @@ export class RecipeService {
       });
       draft = result.data;
     } catch (error) {
+      if (error instanceof LlmBudgetExceededError) {
+        throw new ApiError(
+          429,
+          'AI_BUDGET_EXCEEDED',
+          'Дневной лимит обращений к AI исчерпан. Попробуйте завтра — каталог и история остаются доступны.',
+        );
+      }
       if (error instanceof LlmUnavailableError) {
         throw new ApiError(502, 'AI_UNAVAILABLE', 'AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.');
       }
@@ -394,6 +402,12 @@ export class RecipeService {
               false,
               null,
               null,
+            );
+          } else if (error instanceof LlmBudgetExceededError) {
+            throw new ApiError(
+              429,
+              'AI_BUDGET_EXCEEDED',
+              'Дневной лимит обращений к AI исчерпан. Попробуйте завтра — каталог и история остаются доступны.',
             );
           } else if (error instanceof LlmUnavailableError) {
             throw new ApiError(502, 'AI_UNAVAILABLE', 'AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.');

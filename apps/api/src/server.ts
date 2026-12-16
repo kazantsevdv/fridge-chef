@@ -4,6 +4,7 @@ import { loadCatalog } from './catalog.js';
 import { loadConfig, loadDotEnv } from './config.js';
 import { RecipeStore } from './db.js';
 import { buildApp } from './app.js';
+import { BudgetedProvider } from './ai/budget.js';
 import { DeepSeekProvider } from './ai/provider.js';
 
 function loadEnvironment(): void {
@@ -24,7 +25,11 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const catalog = loadCatalog(config.catalogDir);
   const store = new RecipeStore(config.dataDir);
-  const provider = new DeepSeekProvider(config.deepseek);
+  const provider = new BudgetedProvider(
+    new DeepSeekProvider(config.deepseek),
+    store,
+    config.aiDailyLimit,
+  );
   const app = buildApp({ config, catalog, store, provider });
 
   const shutdown = async (signal: string): Promise<void> => {
@@ -46,6 +51,8 @@ async function main(): Promise<void> {
       catalogSize: catalog.size,
       catalogVersion: catalog.version,
       deepseekConfigured: Boolean(config.deepseek.apiKey),
+      aiRateLimit: config.aiRateLimit,
+      aiDailyLimit: config.aiDailyLimit,
       catalogDir: config.catalogDir,
       dataDir: config.dataDir,
     },

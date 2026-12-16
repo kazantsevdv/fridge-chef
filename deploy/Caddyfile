@@ -2,7 +2,12 @@
 	encode zstd gzip
 
 	handle /api/* {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			# Перезаписываем X-Forwarded-For реальным IP клиента, чтобы нельзя было
+			# подделать заголовок и обойти лимиты по IP.
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Real-IP {remote_host}
+		}
 	}
 
 	handle {

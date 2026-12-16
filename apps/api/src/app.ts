@@ -30,7 +30,10 @@ export interface AppDeps {
   catalog: Catalog;
   store: RecipeStore;
   provider: LlmProvider;
+  /** Лимитер AI-эндпоинтов (по умолчанию из config.aiRateLimit). */
   rateLimiter?: RateLimiter;
+  /** Общий лимитер API-запросов на IP (по умолчанию из config.apiRateLimit). */
+  apiRateLimiter?: RateLimiter;
 }
 
 function parseClientHeader(value: string | string[] | undefined): ClientKind {
@@ -52,12 +55,18 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     trustProxy: true,
   });
 
-  const rateLimiter = deps.rateLimiter ?? new RateLimiter(config.rateLimit.max, config.rateLimit.windowMs);
+  const rateLimiter = deps.rateLimiter ?? new RateLimiter(config.aiRateLimit.max, config.aiRateLimit.windowMs);
+  const apiRateLimiter =
+    deps.apiRateLimiter ?? new RateLimiter(config.apiRateLimit.max, config.apiRateLimit.windowMs);
   const service = new RecipeService({ catalog, store, provider });
   const startedAt = new Date().toISOString();
 
   app.addHook('onRequest', async (request, reply) => {
     reply.header(REQUEST_ID_HEADER, request.id);
+    const path = request.url.split('?')[0];
+    if (path?.startsWith('/api/') && path !== `${API_PREFIX}/health`) {
+      apiRateLimiter.check(request.ip);
+    }
   });
 
   app.addHook('onClose', async () => {
@@ -141,7 +150,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
 
   app.post(`${API_PREFIX}/recipes/query`, async (request, reply) => {
-    rateLimiter.check(request.ip);
+    // Разбор фразы + выбор/генерация — два обращения к LLM, поэтому списываем 2 единицы лимита.
+    rateLimiter.check(request.ip, 2);
     const client = parseClientHeader(request.headers[CLIENT_HEADER]);
     const parsed = GenerateRecipeByQueryRequestSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -193,7 +203,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
 
   app.post(`${API_PREFIX}/recipes`, async (request, reply) => {
-    rateLimiter.check(request.ip);
+    rateLimiter.check(request.ip, 1);
     const client = parseClientHeader(request.headers[CLIENT_HEADER]);
     const parsed = GenerateRecipeRequestSchema.safeParse(request.body);
     if (!parsed.success) {

@@ -14,10 +14,18 @@ export interface AppConfig {
     model: string;
     timeoutMs: number;
   };
-  rateLimit: {
+  /** Лимит AI-эндпоинтов на IP (POST /recipes = 1, POST /recipes/query = 2 единицы). */
+  aiRateLimit: {
     max: number;
     windowMs: number;
   };
+  /** Общий лимит запросов к API на IP (кроме /health) — защита от простого перебора. */
+  apiRateLimit: {
+    max: number;
+    windowMs: number;
+  };
+  /** Глобальный дневной лимит обращений к LLM (0 — без лимита). */
+  aiDailyLimit: number;
 }
 
 /** Простой загрузчик .env: существующие переменные окружения не перетирает. */
@@ -45,6 +53,11 @@ export function loadDotEnv(path: string): void {
 function parsePositiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function parseNonNegativeInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
 function pickExistingDir(explicit: string | undefined, candidates: string[], fallback: string): string {
@@ -81,9 +94,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
       model: env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat',
       timeoutMs: parsePositiveInt(env.AI_TIMEOUT_MS, 60_000),
     },
-    rateLimit: {
-      max: parsePositiveInt(env.RATE_LIMIT_MAX, 120),
-      windowMs: parsePositiveInt(env.RATE_LIMIT_WINDOW_MS, 10 * 60_000),
+    aiRateLimit: {
+      max: parsePositiveInt(env.AI_RATE_LIMIT_MAX ?? env.RATE_LIMIT_MAX, 12),
+      windowMs: parsePositiveInt(env.AI_RATE_LIMIT_WINDOW_MS ?? env.RATE_LIMIT_WINDOW_MS, 10 * 60_000),
     },
+    apiRateLimit: {
+      max: parsePositiveInt(env.API_RATE_LIMIT_MAX, 300),
+      windowMs: parsePositiveInt(env.API_RATE_LIMIT_WINDOW_MS, 60_000),
+    },
+    aiDailyLimit: parseNonNegativeInt(env.AI_DAILY_LIMIT, 300),
   };
 }

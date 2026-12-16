@@ -136,8 +136,11 @@ echo "[4/5] Записываю .env и собираю контейнеры (эт
   printf 'IMAGE_TAG=bootstrap-%s\n' "$(date -u +%Y%m%d%H%M%S)"
   printf 'HTTP_PORT=%s\n' "$HTTP_PORT"
   printf 'HTTPS_PORT=%s\n' "$HTTPS_PORT"
-  printf 'RATE_LIMIT_MAX=%s\n' "${RATE_LIMIT_MAX:-120}"
-  printf 'RATE_LIMIT_WINDOW_MS=%s\n' "${RATE_LIMIT_WINDOW_MS:-600000}"
+  printf 'AI_RATE_LIMIT_MAX=%s\n' "${AI_RATE_LIMIT_MAX:-12}"
+  printf 'AI_RATE_LIMIT_WINDOW_MS=%s\n' "${AI_RATE_LIMIT_WINDOW_MS:-600000}"
+  printf 'AI_DAILY_LIMIT=%s\n' "${AI_DAILY_LIMIT:-300}"
+  printf 'API_RATE_LIMIT_MAX=%s\n' "${API_RATE_LIMIT_MAX:-300}"
+  printf 'API_RATE_LIMIT_WINDOW_MS=%s\n' "${API_RATE_LIMIT_WINDOW_MS:-60000}"
 } | "${SSH_CMD[@]}" "umask 077 && cat > '$REMOTE_DIR/.env'"
 
 "${SSH_CMD[@]}" "REMOTE_DIR='$REMOTE_DIR' bash -s" <<'REMOTE'

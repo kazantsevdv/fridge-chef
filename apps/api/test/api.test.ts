@@ -19,7 +19,9 @@ import { buildApp } from '../src/app.js';
 import { Catalog } from '../src/catalog.js';
 import type { AppConfig } from '../src/config.js';
 import { RecipeStore } from '../src/db.js';
+import { ApiError } from '../src/errors.js';
 import { RateLimiter } from '../src/rate-limit.js';
+import { BudgetedProvider, LlmBudgetExceededError } from '../src/ai/budget.js';
 import {
   LlmUnavailableError,
   type LlmJsonRequest,
@@ -186,11 +188,19 @@ interface TestContext {
   close(): Promise<void>;
 }
 
-function setup(script: ScriptStep[] = [], options: { rateLimiter?: RateLimiter } = {}): TestContext {
+function setup(
+  script: ScriptStep[] = [],
+  options: {
+    rateLimiter?: RateLimiter;
+    apiRateLimiter?: RateLimiter;
+    providerFactory?: (provider: ScriptedProvider, store: RecipeStore) => LlmProvider;
+  } = {},
+): TestContext {
   const dir = mkdtempSync(join(tmpdir(), 'fridge-chef-test-'));
   const catalog = makeCatalog();
   const store = new RecipeStore(dir);
   const provider = new ScriptedProvider(script);
+  const effectiveProvider = options.providerFactory ? options.providerFactory(provider, store) : provider;
   const config: AppConfig = {
     host: '127.0.0.1',
     port: 0,
@@ -199,9 +209,18 @@ function setup(script: ScriptStep[] = [], options: { rateLimiter?: RateLimiter }
     appVersion: 'test-sha',
     logLevel: 'silent',
     deepseek: { apiKey: '', baseUrl: 'https://api.deepseek.com', model: 'deepseek-chat', timeoutMs: 1000 },
-    rateLimit: { max: 1000, windowMs: 60_000 },
+    aiRateLimit: { max: 1000, windowMs: 60_000 },
+    apiRateLimit: { max: 1000, windowMs: 60_000 },
+    aiDailyLimit: 300,
   };
-  const app = buildApp({ config, catalog, store, provider, rateLimiter: options.rateLimiter });
+  const app = buildApp({
+    config,
+    catalog,
+    store,
+    provider: effectiveProvider,
+    rateLimiter: options.rateLimiter,
+    apiRateLimiter: options.apiRateLimiter,
+  });
   return {
     app,
     store,
@@ -676,4 +695,154 @@ test('excludeCatalogIds исключает рецепт из кандидато�
     excludeCatalogIds: ['wb-omelet'],
   });
   assert.equal(excluded.some((c) => c.recipe.id === 'wb-omelet'), false);
+});
+
+test('RateLimiter: взвешенный лимит (фраза = 2 единицы)', () => {
+  const limiter = new RateLimiter(3, 60_000);
+  limiter.check('1.2.3.4', 2, 1_000);
+  assert.throws(
+    () => limiter.check('1.2.3.4', 2, 1_001),
+    (error: unknown) => error instanceof ApiError && error.code === 'RATE_LIMITED',
+  );
+  limiter.check('1.2.3.4', 1, 1_002);
+  assert.throws(
+    () => limiter.check('1.2.3.4', 1, 1_003),
+    (error: unknown) => error instanceof ApiError && error.code === 'RATE_LIMITED',
+  );
+  // Через окно лимит сбрасывается
+  limiter.check('1.2.3.4', 3, 62_000);
+});
+
+test('POST /recipes/query списывает 2 единицы AI-лимита', async () => {
+  const ctx = setup([], { rateLimiter: new RateLimiter(3, 60_000) });
+  try {
+    const first = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'ок' },
+    });
+    assert.equal(first.statusCode, 400);
+    const second = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'ок' },
+    });
+    assert.equal(second.statusCode, 429);
+    assert.equal(ErrorResponseSchema.parse(second.json()).error.code, 'RATE_LIMITED');
+    assert.ok(Number(second.headers['retry-after']) >= 1);
+    assert.equal(ctx.provider.calls.length, 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('общий лимит API на IP: /health не считается, остальные запросы ограничены', async () => {
+  const ctx = setup([], { apiRateLimiter: new RateLimiter(2, 60_000) });
+  try {
+    for (let i = 0; i < 3; i += 1) {
+      const health = await ctx.app.inject({ method: 'GET', url: '/api/v1/health' });
+      assert.equal(health.statusCode, 200);
+    }
+    const first = await ctx.app.inject({ method: 'GET', url: '/api/v1/meta' });
+    assert.equal(first.statusCode, 200);
+    const second = await ctx.app.inject({ method: 'GET', url: '/api/v1/meta' });
+    assert.equal(second.statusCode, 200);
+    const third = await ctx.app.inject({ method: 'GET', url: '/api/v1/meta' });
+    assert.equal(third.statusCode, 429);
+    assert.equal(ErrorResponseSchema.parse(third.json()).error.code, 'RATE_LIMITED');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('дневной бюджет AI: при исчерпании — деградация в каталог, без кандидатов 429 AI_BUDGET_EXCEEDED', async () => {
+  const ctx = setup(
+    [
+      {
+        data: {
+          ingredients: ['картофель', 'курица', 'лук'],
+          timeMinutes: 45,
+          servings: 4,
+          note: 'суп',
+        },
+      },
+      { data: { decision: 'catalog', catalogId: 'wb-soup', reason: 'Подходит.' } },
+    ],
+    { providerFactory: (provider, store) => new BudgetedProvider(provider, store, 1) },
+  );
+  try {
+    const first = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'Хочу суп на 4 порции, есть картофель, курица и лук' },
+    });
+    assert.equal(first.statusCode, 201);
+    const body = RecipeQueryResponseSchema.parse(first.json());
+    assert.equal(body.recipe.source, 'catalog');
+    assert.equal(body.recipe.catalog?.id, 'wb-soup');
+    assert.equal(body.recipe.meta.aiUsed, false);
+    assert.equal(ctx.provider.calls.length, 1); // разбор фразы прошёл, выбор уже упёрся в бюджет
+    assert.equal(
+      ctx.store.getDailyAiCalls(new Date().toISOString().slice(0, 10)),
+      1,
+    );
+
+    const second = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes',
+      payload: { ingredients: ['арбуз', 'горчица'], timeMinutes: 15, servings: 2 },
+    });
+    assert.equal(second.statusCode, 429);
+    assert.equal(ErrorResponseSchema.parse(second.json()).error.code, 'AI_BUDGET_EXCEEDED');
+    assert.equal(ctx.provider.calls.length, 1);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('дневной бюджет AI: разбор фразы при исчерпанном бюджете → 429 AI_BUDGET_EXCEEDED', async () => {
+  const ctx = setup([], {
+    providerFactory: (provider, store) => new BudgetedProvider(provider, store, 1),
+  });
+  try {
+    const now = new Date();
+    ctx.store.incrementDailyAiCalls(now.toISOString().slice(0, 10), now.toISOString());
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'Хочу суп, есть курица и картофель' },
+    });
+    assert.equal(response.statusCode, 429);
+    const body = ErrorResponseSchema.parse(response.json());
+    assert.equal(body.error.code, 'AI_BUDGET_EXCEEDED');
+    assert.match(body.error.message, /лимит/);
+    assert.equal(ctx.provider.calls.length, 0);
+    assert.equal(ctx.store.count(), 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('BudgetedProvider: считает вызовы по дню UTC и сбрасывается на следующий день', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fridge-chef-budget-'));
+  const store = new RecipeStore(dir);
+  try {
+    let now = new Date('2026-12-16T23:59:00.000Z');
+    const inner = new ScriptedProvider([{ data: { ok: 1 } }, { data: { ok: 2 } }]);
+    const provider = new BudgetedProvider(inner, store, 1, () => now);
+    const request = { system: 's', user: 'u', temperature: 0, maxTokens: 10 };
+    await provider.completeJson(request);
+    assert.equal(store.getDailyAiCalls('2026-12-16'), 1);
+    await assert.rejects(
+      () => provider.completeJson(request),
+      (error: unknown) => error instanceof LlmBudgetExceededError,
+    );
+    now = new Date('2026-12-17T00:01:00.000Z');
+    await provider.completeJson(request);
+    assert.equal(store.getDailyAiCalls('2026-12-17'), 1);
+    assert.equal(inner.calls.length, 2);
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -11,6 +11,10 @@ interface CountRow {
   total: number;
 }
 
+interface CallsRow {
+  calls: number;
+}
+
 export class RecipeStore {
   private readonly db: DatabaseSync;
 
@@ -32,7 +36,31 @@ export class RecipeStore {
       );
       CREATE INDEX IF NOT EXISTS idx_recipes_created_at ON recipes (created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_recipes_catalog_id ON recipes (catalog_id);
+      CREATE TABLE IF NOT EXISTS ai_usage (
+        day TEXT PRIMARY KEY,
+        calls INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+      );
     `);
+  }
+
+  /** Сколько обращений к LLM было за конкретный день UTC (для дневного бюджета). */
+  getDailyAiCalls(day: string): number {
+    const row = this.db
+      .prepare(`SELECT calls FROM ai_usage WHERE day = ?`)
+      .get(day) as unknown as CallsRow | undefined;
+    return row?.calls ?? 0;
+  }
+
+  incrementDailyAiCalls(day: string, nowIso: string): number {
+    const row = this.db
+      .prepare(
+        `INSERT INTO ai_usage (day, calls, updated_at) VALUES (?, 1, ?)
+         ON CONFLICT(day) DO UPDATE SET calls = ai_usage.calls + 1, updated_at = excluded.updated_at
+         RETURNING calls`,
+      )
+      .get(day, nowIso) as unknown as CallsRow;
+    return row.calls;
   }
 
   save(recipe: Recipe): void {
