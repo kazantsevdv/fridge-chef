@@ -34,6 +34,7 @@ import ru.kazantsevdv.fridgechef.data.SessionStore
 import ru.kazantsevdv.fridgechef.data.SharedPreferencesSessionStore
 import ru.kazantsevdv.fridgechef.data.ShoppingItem
 import ru.kazantsevdv.fridgechef.data.User
+import ru.kazantsevdv.fridgechef.data.newGuestToken
 import java.time.Instant
 import kotlin.math.abs
 
@@ -103,6 +104,9 @@ class AppViewModel @JvmOverloads constructor(
 
     init {
         sessionStore.loadToken()?.takeIf { it.isNotBlank() }?.let { api.authToken = it }
+        val guest = sessionStore.loadGuestToken()?.takeIf { it.isNotBlank() }
+            ?: newGuestToken().also { sessionStore.saveGuestToken(it) }
+        api.guestToken = guest
         loadInitial()
         refreshAssistantSidebarSilently()
     }
@@ -677,6 +681,10 @@ class AppViewModel @JvmOverloads constructor(
             attempt { api.logout() }
             api.authToken = null
             sessionStore.saveToken(null)
+            // После выхода начинаем новый пустой гостевой профиль этого устройства.
+            val freshGuest = newGuestToken()
+            sessionStore.saveGuestToken(freshGuest)
+            api.guestToken = freshGuest
             _state.update { it.copy(user = null, auth = AuthFormState(), accountDialogVisible = false) }
             resetUserScopedData()
             loadInitial()

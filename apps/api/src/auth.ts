@@ -3,6 +3,11 @@ import { AUTH_LIMITS } from '@fridge-chef/contracts';
 
 /** Cookie веб-клиента; API-клиенты и Android используют Authorization: Bearer. */
 export const SESSION_COOKIE = 'fc_session';
+/** Гостевая cookie браузера: отдельный гостевой профиль для каждого браузера. */
+export const GUEST_COOKIE = 'fc_guest';
+/** Срок жизни гостевого профиля — 180 дней. */
+export const GUEST_TTL_SECONDS = 180 * 24 * 60 * 60;
+const GUEST_TOKEN_RE = /^[A-Za-z0-9_-]{24,128}$/;
 
 const SCRYPT_N = 16_384;
 const SCRYPT_R = 8;
@@ -49,6 +54,22 @@ export function newSessionToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
+export function newGuestToken(): string {
+  return randomBytes(24).toString('base64url');
+}
+
+export function isValidGuestToken(value: unknown): value is string {
+  return typeof value === 'string' && GUEST_TOKEN_RE.test(value);
+}
+
+/**
+ * Владелец гостевых данных выводится из токена через SHA-256: в БД не хранится сам токен,
+ * поэтому утечка базы не даёт готового значения для cookie/заголовка.
+ */
+export function guestOwnerId(token: string): string {
+  return `guest_${createHash('sha256').update(token).digest('hex').slice(0, 32)}`;
+}
+
 /** В БД храним только хеш токена сессии, а не сам токен. */
 export function hashSessionToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -86,6 +107,28 @@ export function sessionCookie(token: string, maxAgeSeconds: number, secure: bool
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${maxAgeSeconds}`,
+    ...(secure ? ['Secure'] : []),
+  ].join('; ');
+}
+
+export function guestCookie(token: string, maxAgeSeconds: number, secure: boolean): string {
+  return [
+    `${GUEST_COOKIE}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSeconds}`,
+    ...(secure ? ['Secure'] : []),
+  ].join('; ');
+}
+
+export function clearGuestCookie(secure: boolean): string {
+  return [
+    `${GUEST_COOKIE}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
     ...(secure ? ['Secure'] : []),
   ].join('; ');
 }

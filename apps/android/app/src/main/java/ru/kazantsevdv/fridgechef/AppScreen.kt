@@ -359,7 +359,7 @@ private fun GuestHint(onLogin: () -> Unit) {
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                "Гостевой режим: история, избранное и список покупок общие. Нажмите, чтобы войти или зарегистрироваться.",
+                "Гостевой режим: история, избранное и список покупок хранятся только на этом устройстве. Нажмите, чтобы войти или зарегистрироваться.",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
                 color = FcColors.AmberInk,
                 modifier = Modifier.weight(1f),

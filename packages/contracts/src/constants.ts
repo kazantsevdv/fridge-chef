@@ -59,6 +59,10 @@ export const SUGGESTED_INGREDIENTS = [
 
 export const CLIENT_HEADER = 'x-client';
 export const REQUEST_ID_HEADER = 'x-request-id';
+/** Заголовок с явным согласием на cookie: только при нём веб получает гостевую cookie fc_guest. */
+export const COOKIE_CONSENT_HEADER = 'x-cookie-consent';
+/** Токен гостевого профиля устройства для Android/API (аналог cookie fc_guest для браузера). */
+export const GUEST_TOKEN_HEADER = 'x-guest-token';
 
 /** Аккаунты: регистрация, вход, сессии. */
 export const AUTH_LIMITS = {

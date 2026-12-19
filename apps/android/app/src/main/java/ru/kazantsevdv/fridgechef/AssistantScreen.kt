@@ -144,7 +144,7 @@ internal fun AssistantTab(state: UiState, viewModel: AppViewModel) {
                     border = BorderStroke(1.dp, Color(0xFFECD9B6)),
                 ) {
                     Text(
-                        "Гостевой режим: диалоги, избранное и список покупок общие. Нажмите, чтобы войти и сделать их личными.",
+                        "Гостевой режим: диалоги, избранное и список покупок хранятся только на этом устройстве. Нажмите, чтобы войти и открыть их в аккаунте.",
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
                         color = FcColors.AmberInk,

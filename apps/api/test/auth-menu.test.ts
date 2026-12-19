@@ -264,6 +264,12 @@ function bearer(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}` };
 }
 
+function setCookies(response: { headers: Record<string, unknown> }): string[] {
+  const raw = response.headers['set-cookie'];
+  if (!raw) return [];
+  return Array.isArray(raw) ? raw.map(String) : [String(raw)];
+}
+
 async function createMenu(
   ctx: TestContext,
   payload: Record<string, unknown>,
@@ -812,3 +818,156 @@ test('меню → список покупок: агрегированные п�
   }
 });
 
+
+test('гостевые профили: cookie fc_guest на браузер, X-Guest-Token на устройство, перенос данных при входе', async () => {
+  const ctx = setup();
+  try {
+    // Браузер A: после согласия на cookie сервер выдаёт отдельную гостевую cookie.
+    const aMe = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { 'x-cookie-consent': 'accepted' },
+    });
+    assert.equal(aMe.statusCode, 200);
+    const aCookie = setCookies(aMe).find((cookie) => cookie.startsWith('fc_guest='));
+    assert.ok(aCookie, 'ожидалась fc_guest');
+    assert.match(aCookie, /HttpOnly/);
+    assert.match(aCookie, /SameSite=Lax/);
+    assert.match(aCookie, /Max-Age=15552000/);
+    const aToken = aCookie.split(';')[0]!.slice('fc_guest='.length);
+    assert.match(aToken, /^[A-Za-z0-9_-]{24,}$/);
+    const aHeaders = { cookie: `fc_guest=${aToken}` };
+
+    // Без согласия на cookie гостевая cookie не выдаётся — остаётся общий legacy-гость.
+    const noConsent = await ctx.app.inject({ method: 'GET', url: '/api/v1/favorites' });
+    assert.equal(setCookies(noConsent).some((cookie) => cookie.startsWith('fc_guest=')), false);
+
+    // Браузер B получает другой профиль.
+    const bMe = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { 'x-cookie-consent': 'accepted' },
+    });
+    const bToken = setCookies(bMe)
+      .find((cookie) => cookie.startsWith('fc_guest='))!
+      .split(';')[0]!
+      .slice('fc_guest='.length);
+    assert.notEqual(aToken, bToken);
+    const bHeaders = { cookie: `fc_guest=${bToken}` };
+
+    // A собирает меню и добавляет корзину в список покупок.
+    const aMenuResponse = await createMenu(ctx, { ingredients: [], days: 2, timeMinutes: 15, servings: 2 }, aHeaders);
+    assert.equal(aMenuResponse.statusCode, 201);
+    const aMenu = MenuSchema.parse(aMenuResponse.json());
+    assert.ok(aMenu.basket.length > 0);
+    const aAdded = MenuToShoppingListResponseSchema.parse(
+      (
+        await ctx.app.inject({
+          method: 'POST',
+          url: `/api/v1/menus/${aMenu.id}/shopping-list`,
+          headers: aHeaders,
+        })
+      ).json(),
+    );
+    assert.equal(aAdded.added.length, aMenu.basket.length);
+
+    // B и legacy-гость не видят данные A.
+    const bShop = ShoppingListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/shopping-list', headers: bHeaders })).json(),
+    );
+    assert.equal(bShop.total, 0);
+    const bMenus = MenuListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/menus', headers: bHeaders })).json(),
+    );
+    assert.equal(bMenus.total, 0);
+    const legacyShop = ShoppingListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/shopping-list' })).json(),
+    );
+    assert.equal(legacyShop.total, 0);
+
+    // Регистрация из браузера A: данные переносятся в аккаунт, гостевая cookie очищается.
+    const reg = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      headers: { ...aHeaders, 'x-cookie-consent': 'accepted' },
+      payload: { email: 'guest-a@example.com', password: 'password123', name: 'Гость A' },
+    });
+    assert.equal(reg.statusCode, 201);
+    const regBody = AuthResponseSchema.parse(reg.json());
+    const regCookies = setCookies(reg);
+    assert.ok(regCookies.some((cookie) => cookie.startsWith('fc_session=')));
+    const cleared = regCookies.find((cookie) => cookie.startsWith('fc_guest='));
+    assert.ok(cleared);
+    assert.match(cleared, /Max-Age=0/);
+
+    const userShop = ShoppingListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/shopping-list', headers: bearer(regBody.token) })).json(),
+    );
+    assert.equal(userShop.total, aMenu.basket.length);
+    const userMenus = MenuListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/menus', headers: bearer(regBody.token) })).json(),
+    );
+    assert.equal(userMenus.total, 1);
+    // Старая гостевая cookie A опустела, B не затронут.
+    const aShopAfter = ShoppingListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/shopping-list', headers: aHeaders })).json(),
+    );
+    assert.equal(aShopAfter.total, 0);
+    const bShopAfter = ShoppingListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/shopping-list', headers: bHeaders })).json(),
+    );
+    assert.equal(bShopAfter.total, 0);
+
+    // Устройство (Android/API) с X-Guest-Token: свой профиль без cookie.
+    const deviceHeaders = { 'x-guest-token': 'device-guest-token-0123456789abcdef' };
+    const dMe = await ctx.app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: deviceHeaders });
+    assert.equal(setCookies(dMe).filter((cookie) => cookie.startsWith('fc_guest=')).length, 0);
+    const dMenuResponse = await createMenu(ctx, { ingredients: [], days: 1, timeMinutes: 15 }, deviceHeaders);
+    assert.equal(dMenuResponse.statusCode, 201);
+    const dMenu = MenuSchema.parse(dMenuResponse.json());
+
+    const otherDevice = MenuListResponseSchema.parse(
+      (
+        await ctx.app.inject({
+          method: 'GET',
+          url: '/api/v1/menus',
+          headers: { 'x-guest-token': 'other-device-guest-token-0123456789abcdef' },
+        })
+      ).json(),
+    );
+    assert.equal(otherDevice.total, 0);
+    const bMenusAfterDevice = MenuListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/menus', headers: bHeaders })).json(),
+    );
+    assert.equal(bMenusAfterDevice.total, 0);
+
+    // Вход в существующий аккаунт с устройства переносит гостевые данные в аккаунт.
+    const bob = (await register(ctx, 'bob2@example.com', 'password123')).body!;
+    const loginWithDevice = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      headers: deviceHeaders,
+      payload: { email: 'bob2@example.com', password: 'password123' },
+    });
+    assert.equal(loginWithDevice.statusCode, 200);
+    const bobMenus = MenuListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/menus', headers: bearer(bob.token) })).json(),
+    );
+    assert.ok(bobMenus.items.some((menu) => menu.id === dMenu.id));
+    const deviceMenusAfter = MenuListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/menus', headers: deviceHeaders })).json(),
+    );
+    assert.equal(deviceMenusAfter.total, 0);
+
+    // Некорректный гостевой токен игнорируется — запрос уходит в legacy-guests.
+    const badToken = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/v1/favorites',
+      headers: { 'x-guest-token': 'x' },
+    });
+    assert.equal(badToken.statusCode, 200);
+    assert.equal(setCookies(badToken).length, 0);
+  } finally {
+    await ctx.close();
+  }
+});

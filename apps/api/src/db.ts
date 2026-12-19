@@ -452,6 +452,37 @@ export class RecipeStore {
     this.db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(userId);
   }
 
+  /**
+   * Переносит данные гостевого профиля (по браузеру/устройству) в аккаунт при регистрации или входе.
+   * Общий legacy-гость ('guest') не переносится никогда — это чужие данные.
+   */
+  claimGuestData(guestOwnerId: string, userId: string): void {
+    if (!guestOwnerId || guestOwnerId === GUEST_OWNER_ID || guestOwnerId === userId) return;
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO favorites (user_id, recipe_id, kind, title, time_minutes, category, saved_at)
+           SELECT ?, recipe_id, kind, title, time_minutes, category, saved_at FROM favorites WHERE user_id = ?`,
+        )
+        .run(userId, guestOwnerId);
+      this.db.prepare(`DELETE FROM favorites WHERE user_id = ?`).run(guestOwnerId);
+      for (const table of [
+        'recipes',
+        'shopping_items',
+        'pending_actions',
+        'assistant_conversations',
+        'menus',
+      ]) {
+        this.db.prepare(`UPDATE ${table} SET user_id = ? WHERE user_id = ?`).run(userId, guestOwnerId);
+      }
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   /* --------------------------- Меню на неделю --------------------------- */
 
   saveMenu(menu: Menu, ownerId = GUEST_OWNER_ID): void {

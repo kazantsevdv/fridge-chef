@@ -9,7 +9,9 @@ import {
   AssistantConfirmRequestSchema,
   AuthResponseSchema,
   CLIENT_HEADER,
+  COOKIE_CONSENT_HEADER,
   ClientKindSchema,
+  GUEST_TOKEN_HEADER,
   GenerateMenuRequestSchema,
   GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
@@ -45,12 +47,19 @@ import { ModelRoutingProvider } from './ai/routing.js';
 import { AssistantService } from './assistant/service.js';
 import {
   DUMMY_PASSWORD_HASH,
+  GUEST_COOKIE,
+  GUEST_TTL_SECONDS,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
   bearerToken,
+  clearGuestCookie,
   clearSessionCookie,
+  guestCookie,
+  guestOwnerId,
   hashPassword,
   hashSessionToken,
+  isValidGuestToken,
+  newGuestToken,
   newSessionToken,
   parseCookies,
   sessionCookie,
@@ -89,6 +98,9 @@ interface RequestAuth {
   ownerId: string;
   user: User | null;
   tokenHash: string | null;
+  /** Токен гостевого профиля (cookie fc_guest или заголовок X-Guest-Token), если запрос анонимный. */
+  guestToken: string | null;
+  guestFromCookie: boolean;
 }
 
 function headerString(value: string | string[] | undefined): string | undefined {
@@ -189,8 +201,19 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const menuService = new MenuService({ catalog });
   const requestAuth = new WeakMap<object, RequestAuth>();
   const authOf = (request: FastifyRequest): RequestAuth =>
-    requestAuth.get(request) ?? { ownerId: GUEST_OWNER_ID, user: null, tokenHash: null };
-  const issueSession = (request: FastifyRequest, reply: FastifyReply, user: User): AuthResponse => {
+    requestAuth.get(request) ?? {
+      ownerId: GUEST_OWNER_ID,
+      user: null,
+      tokenHash: null,
+      guestToken: null,
+      guestFromCookie: false,
+    };
+  const issueSession = (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    user: User,
+    options: { clearGuest?: boolean } = {},
+  ): AuthResponse => {
     const token = newSessionToken();
     const createdAt = new Date();
     const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_SECONDS * 1000);
@@ -201,7 +224,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       expiresAt: expiresAt.toISOString(),
       client: parseClientHeader(request.headers[CLIENT_HEADER]),
     });
-    reply.header('set-cookie', sessionCookie(token, SESSION_TTL_SECONDS, isSecureRequest(request)));
+    const secure = isSecureRequest(request);
+    const cookies = [sessionCookie(token, SESSION_TTL_SECONDS, secure)];
+    if (options.clearGuest) cookies.push(clearGuestCookie(secure));
+    reply.header('set-cookie', cookies.length === 1 ? cookies[0]! : cookies);
     return AuthResponseSchema.parse({ user, token, expiresAt: expiresAt.toISOString() });
   };
   const service = new RecipeService({
@@ -236,16 +262,54 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     }
 
     // Определяем владельца данных: Bearer-токен (API/Android) или HttpOnly-cookie (веб).
-    let auth: RequestAuth = { ownerId: GUEST_OWNER_ID, user: null, tokenHash: null };
-    const token =
-      bearerToken(request.headers.authorization) ??
-      parseCookies(headerString(request.headers.cookie))[SESSION_COOKIE] ??
-      null;
+    let auth: RequestAuth = {
+      ownerId: GUEST_OWNER_ID,
+      user: null,
+      tokenHash: null,
+      guestToken: null,
+      guestFromCookie: false,
+    };
+    const cookies = parseCookies(headerString(request.headers.cookie));
+    const token = bearerToken(request.headers.authorization) ?? cookies[SESSION_COOKIE] ?? null;
     if (token) {
       const tokenHash = hashSessionToken(token);
       const session = store.getSessionUser(tokenHash, new Date().toISOString());
       if (session) {
-        auth = { ownerId: session.user.id, user: session.user, tokenHash };
+        auth = { ownerId: session.user.id, user: session.user, tokenHash, guestToken: null, guestFromCookie: false };
+      }
+    }
+    if (!auth.user) {
+      // Анонимный запрос: у каждого браузера (fc_guest) и устройства (X-Guest-Token) свой гостевой профиль.
+      const headerGuest = headerString(request.headers[GUEST_TOKEN_HEADER]);
+      const cookieGuest = cookies[GUEST_COOKIE];
+      const consent = headerString(request.headers[COOKIE_CONSENT_HEADER])?.trim().toLowerCase() === 'accepted';
+      if (isValidGuestToken(headerGuest)) {
+        auth = {
+          ownerId: guestOwnerId(headerGuest),
+          user: null,
+          tokenHash: null,
+          guestToken: headerGuest,
+          guestFromCookie: false,
+        };
+      } else if (isValidGuestToken(cookieGuest)) {
+        auth = {
+          ownerId: guestOwnerId(cookieGuest),
+          user: null,
+          tokenHash: null,
+          guestToken: cookieGuest,
+          guestFromCookie: true,
+        };
+      } else if (!headerGuest && consent) {
+        // Cookie согласована пользователем (баннер): выдаём гостевую cookie этому браузеру.
+        const guestToken = newGuestToken();
+        reply.header('set-cookie', guestCookie(guestToken, GUEST_TTL_SECONDS, isSecureRequest(request)));
+        auth = {
+          ownerId: guestOwnerId(guestToken),
+          user: null,
+          tokenHash: null,
+          guestToken,
+          guestFromCookie: true,
+        };
       }
     }
     requestAuth.set(request, auth);
@@ -466,8 +530,15 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     } catch {
       throw taken();
     }
-    const response = issueSession(request, reply, user);
-    request.log.info({ event: 'auth_register', requestId: request.id, userId: user.id }, 'user registered');
+    const auth = authOf(request);
+    if (auth.guestToken) {
+      store.claimGuestData(guestOwnerId(auth.guestToken), user.id);
+    }
+    const response = issueSession(request, reply, user, { clearGuest: auth.guestFromCookie });
+    request.log.info(
+      { event: 'auth_register', requestId: request.id, userId: user.id, claimedGuest: Boolean(auth.guestToken) },
+      'user registered',
+    );
     return reply.code(201).send(response);
   });
 
@@ -483,8 +554,15 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (!record || !valid) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Неверный email или пароль.');
     }
-    const response = issueSession(request, reply, record.user);
-    request.log.info({ event: 'auth_login', requestId: request.id, userId: record.user.id }, 'user logged in');
+    const auth = authOf(request);
+    if (auth.guestToken) {
+      store.claimGuestData(guestOwnerId(auth.guestToken), record.user.id);
+    }
+    const response = issueSession(request, reply, record.user, { clearGuest: auth.guestFromCookie });
+    request.log.info(
+      { event: 'auth_login', requestId: request.id, userId: record.user.id, claimedGuest: Boolean(auth.guestToken) },
+      'user logged in',
+    );
     return reply.code(200).send(response);
   });
 

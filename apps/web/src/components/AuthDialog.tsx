@@ -93,8 +93,10 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
         {!consentAccepted ? (
           <div className="auth-consent">
             <p>
-              Для входа и регистрации нужна одна обязательная HttpOnly-cookie <code>fc_session</code>: она хранит
-              сессию аккаунта до 30 дней и недоступна скриптам страницы. Других cookie мы не ставим.
+              Для аккаунта и личного гостевого профиля нужны обязательные HttpOnly-cookie: <code>fc_session</code>{' '}
+              (сессия входа, до 30 дней) и <code>fc_guest</code> (гостевой профиль этого браузера, до 180 дней).
+              Они недоступны скриптам страницы; других cookie мы не ставим. Гостевые данные перенесутся в аккаунт
+              при регистрации или входе.
             </p>
             <div className="auth-consent__actions">
               <button type="button" className="btn btn--primary" onClick={onAcceptConsent}>
@@ -105,8 +107,8 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
               </button>
             </div>
             <p className="auth-dialog__note">
-              Отказ от cookie не мешает пользоваться сервисом как гость — но история, избранное, список покупок
-              и меню в гостевом режиме общие для всех.
+              Без cookie можно пользоваться сервисом только в общем гостевом режиме — история, избранное, список
+              покупок и меню будут общими для всех, кто не вошёл.
             </p>
           </div>
         ) : (
@@ -204,8 +206,8 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
             </form>
 
             <p className="auth-dialog__note">
-              Пароль хранится только в виде scrypt-хеша, сессия — в HttpOnly-cookie на 30 дней. Без входа сервис
-              работает в гостевом режиме, где данные общие.
+              Пароль хранится только в виде scrypt-хеша, сессия — в HttpOnly-cookie на 30 дней. В гостевом режиме
+              данные хранятся в этом браузере (cookie fc_guest) и переносятся в аккаунт при входе.
             </p>
           </>
         )}

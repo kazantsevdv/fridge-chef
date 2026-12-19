@@ -70,6 +70,8 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [cookieConsent, setCookieConsent] = useState<CookieConsent | null>(() => readCookieConsent());
+  // После принятия cookie сервер выдаёт гостевую cookie fc_guest — перечитываем данные уже под новым профилем.
+  const [guestEpoch, setGuestEpoch] = useState(0);
 
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [ingredientInput, setIngredientInput] = useState('');
@@ -173,7 +175,7 @@ export default function App() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, authReady]);
+  }, [userId, authReady, guestEpoch]);
 
   const handleAuthed = (authed: User) => {
     setUser(authed);
@@ -183,6 +185,7 @@ export default function App() {
   const acceptCookies = () => {
     saveCookieConsent('accepted');
     setCookieConsent('accepted');
+    setGuestEpoch((value) => value + 1);
   };
 
   const declineCookies = () => {
@@ -506,10 +509,10 @@ export default function App() {
         </div>
 
         {mode === 'assistant' ? (
-          <AssistantPanel key={user?.id ?? 'guest'} user={user} />
+          <AssistantPanel key={`${user?.id ?? 'guest'}-${guestEpoch}`} user={user} />
         ) : mode === 'menu' ? (
           <MenuPanel
-            key={user?.id ?? 'guest'}
+            key={`${user?.id ?? 'guest'}-${guestEpoch}`}
             suggestedIngredients={effectiveMeta.suggestedIngredients}
             timeOptions={effectiveMeta.timeOptions}
             user={user}
@@ -774,7 +777,7 @@ export default function App() {
                   <p>
                     {user
                       ? `Личная история аккаунта ${user.name} (веб и Android)`
-                      : 'Гостевая история — видна всем. Войдите, чтобы хранить личную'}{' '}
+                      : 'Гостевая история — только в этом браузере. Войдите, чтобы открыть её на других устройствах'}{' '}
                     · {historyTotal} {plural(historyTotal, ['запись', 'записи', 'записей'])}
                   </p>
                 </div>
@@ -793,7 +796,7 @@ export default function App() {
                 <p className="history__empty">
                   {user
                     ? 'Пока пусто. Первый подобранный рецепт появится здесь и будет виден только вам — в вебе и Android.'
-                    : 'Пока пусто. В гостевом режиме история общая; войдите, чтобы она была личной.'}
+                    : 'Пока пусто. В гостевом режиме история хранится только в этом браузере; войдите, чтобы она была в аккаунте.'}
                 </p>
               ) : (
                 <>

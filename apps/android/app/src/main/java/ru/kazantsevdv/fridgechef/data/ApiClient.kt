@@ -39,6 +39,10 @@ class FridgeApi(
     @Volatile
     var authToken: String? = null
 
+    /** Гостевой токен устройства: отдельный гостевой профиль на этом устройстве. */
+    @Volatile
+    var guestToken: String? = null
+
     suspend fun health(): HealthResponse =
         request("GET", "/health", null, HealthResponse.serializer(), READ_TIMEOUT_MS)
 
@@ -143,6 +147,9 @@ class FridgeApi(
                 setRequestProperty("X-Client", clientKind)
                 authToken?.takeIf { it.isNotBlank() }?.let { token ->
                     setRequestProperty("Authorization", "Bearer $token")
+                }
+                guestToken?.takeIf { it.isNotBlank() }?.let { token ->
+                    setRequestProperty("X-Guest-Token", token)
                 }
                 if (body != null) {
                     doOutput = true

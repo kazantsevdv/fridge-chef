@@ -69,6 +69,8 @@ export interface ApiClientOptions {
   authToken?: string;
   /** Режим передачи cookie: вебу для CORS-домена нужен 'include'. */
   credentials?: 'omit' | 'same-origin' | 'include';
+  /** Дополнительные заголовки на каждый запрос (например, согласие на cookie). */
+  getHeaders?: () => Record<string, string>;
 }
 
 export interface RequestOptions {
@@ -136,6 +138,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         method,
         headers: {
           accept: 'application/json',
+          ...(options.getHeaders?.() ?? {}),
           [CLIENT_HEADER]: client,
           ...(options.authToken ? { authorization: `Bearer ${options.authToken}` } : {}),
           ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),

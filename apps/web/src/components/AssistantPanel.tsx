@@ -347,7 +347,8 @@ export function AssistantPanel({ user }: { user: User | null }) {
 
         {!user && (
           <p className="guest-hint">
-            Гостевой режим: диалоги, избранное и список покупок общие для всех. Войдите, чтобы они стали личными.
+            Гостевой режим: диалоги, избранное и список покупок хранятся только в этом браузере. Войдите, чтобы
+            открыть их на других устройствах и сохранить в аккаунте.
           </p>
         )}
 
@@ -472,7 +473,7 @@ export function AssistantPanel({ user }: { user: User | null }) {
 
       <aside
         className="assistant-side"
-        aria-label={user ? 'Личные данные аккаунта' : 'Общие данные гостевого режима'}
+        aria-label={user ? 'Личные данные аккаунта' : 'Данные гостевого режима этого браузера'}
       >
         <section className="panel assistant-side__card">
           <div className="assistant-side__head">
@@ -533,7 +534,7 @@ export function AssistantPanel({ user }: { user: User | null }) {
           <p className="assistant-side__note">
             {user
               ? 'Личные для вашего аккаунта. Меняются только через подтверждение.'
-              : 'Гостевые — видны всем. Войдите, чтобы хранить личные. Меняются только через подтверждение.'}
+              : 'Гостевые — только в этом браузере. Войдите, чтобы хранить их в аккаунте. Меняются только через подтверждение.'}
           </p>
         </section>
       </aside>

@@ -613,7 +613,7 @@ export function MenuPanel({ suggestedIngredients, timeOptions, user }: MenuPanel
               <p className="menu-basket__note">
                 {user
                   ? `Добавится в ваш личный список покупок (${user.email}).`
-                  : 'Гостевой режим: список покупок общий. Войдите, чтобы он был личным.'}
+                  : 'Гостевой режим: список покупок хранится только в этом браузере. Войдите, чтобы он был в аккаунте.'}
               </p>
             </section>
 
@@ -636,7 +636,7 @@ export function MenuPanel({ suggestedIngredients, timeOptions, user }: MenuPanel
               <div>
                 <h3>Сохранённые меню</h3>
                 <p>
-                  {user ? 'Личная история вашего аккаунта' : 'Гостевая история — видна всем'}
+                  {user ? 'Личная история вашего аккаунта' : 'Гостевая история — только в этом браузере'}
                 </p>
               </div>
               <button
