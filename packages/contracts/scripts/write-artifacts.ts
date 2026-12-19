@@ -12,6 +12,8 @@ import {
   AuthResponseSchema,
   ErrorResponseSchema,
   FavoritesResponseSchema,
+  ForgotPasswordRequestSchema,
+  ForgotPasswordResponseSchema,
   GenerateMenuRequestSchema,
   GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
@@ -31,6 +33,7 @@ import {
   RecipeQueryResponseSchema,
   RecipeSchema,
   RegisterRequestSchema,
+  ResetPasswordRequestSchema,
   ShoppingListResponseSchema,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
@@ -488,6 +491,45 @@ export function buildOpenApi(): Record<string, unknown> {
           },
         },
       },
+      '/auth/password/forgot': {
+        post: {
+          operationId: 'forgotPassword',
+          summary: 'Запросить код восстановления пароля (ответ не раскрывает, есть ли такой email)',
+          description:
+            'Создаёт одноразовый 6-значный код на 15 минут. Если настроен SMTP, код отправляется письмом; на стенде без SMTP (AUTH_RESET_DEMO_MODE) возвращается в поле demoCode.',
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ForgotPasswordRequest' } } },
+          },
+          responses: {
+            '202': {
+              description: 'Код создан (если пользователь существует)',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ForgotPasswordResponse' } } },
+            },
+            '400': { description: 'Ошибка валидации', content: errorContent },
+            '429': { description: 'Слишком много попыток', content: errorContent },
+            '502': { description: 'Не удалось отправить письмо', content: errorContent },
+          },
+        },
+      },
+      '/auth/password/reset': {
+        post: {
+          operationId: 'resetPassword',
+          summary: 'Сбросить пароль по коду: обновляет пароль, завершает старые сессии и выдаёт новую',
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ResetPasswordRequest' } } },
+          },
+          responses: {
+            '200': {
+              description: 'Пароль изменён, новая сессия активна',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } } },
+            },
+            '400': { description: 'Неверный или истёкший код либо ошибка валидации', content: errorContent },
+            '429': { description: 'Слишком много попыток', content: errorContent },
+          },
+        },
+      },
       '/auth/me': {
         get: {
           operationId: 'getMe',
@@ -757,6 +799,9 @@ export function buildOpenApi(): Record<string, unknown> {
         AuthResponse: component(AuthResponseSchema, 'output'),
         LogoutResponse: component(LogoutResponseSchema, 'output'),
         MeResponse: component(MeResponseSchema, 'output'),
+        ForgotPasswordRequest: component(ForgotPasswordRequestSchema, 'input'),
+        ForgotPasswordResponse: component(ForgotPasswordResponseSchema, 'output'),
+        ResetPasswordRequest: component(ResetPasswordRequestSchema, 'input'),
         GenerateMenuRequest: component(GenerateMenuRequestSchema, 'input'),
         Menu: component(MenuSchema, 'output'),
         MenuListResponse: component(MenuListResponseSchema, 'output'),

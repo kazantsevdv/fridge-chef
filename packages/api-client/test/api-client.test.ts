@@ -181,3 +181,47 @@ test('аккаунт и меню: Bearer-токен, cookie-режим и нов
   assert.equal(another.days.length, 2);
   assert.equal(calls.length, 3);
 });
+
+test('восстановление пароля: forgot и reset через клиент', async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const responses: unknown[] = [
+    { ok: true, delivery: 'demo', demoCode: '123456' },
+    {
+      user: { id: 'usr_1', email: 'alice@example.com', name: 'Алиса', createdAt: '2026-12-19T09:00:00.000Z' },
+      token: 'new-token',
+      expiresAt: '2027-01-18T09:00:00.000Z',
+    },
+  ];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(responses.shift()), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  const client = createApiClient({
+    baseUrl: 'https://fridge.example.com/api/v1',
+    client: 'web',
+    fetch: fakeFetch,
+    credentials: 'include',
+  });
+
+  const forgot = await client.forgotPassword({ email: 'alice@example.com' });
+  assert.equal(forgot.delivery, 'demo');
+  assert.equal(forgot.demoCode, '123456');
+  assert.equal(calls[0]!.url, 'https://fridge.example.com/api/v1/auth/password/forgot');
+  assert.equal(calls[0]!.init.credentials, 'include');
+
+  const auth = await client.resetPassword({
+    email: 'alice@example.com',
+    code: '123456',
+    password: 'new-password-1',
+  });
+  assert.equal(auth.user.email, 'alice@example.com');
+  assert.equal(calls[1]!.url, 'https://fridge.example.com/api/v1/auth/password/reset');
+  assert.deepEqual(JSON.parse(String(calls[1]!.init.body)), {
+    email: 'alice@example.com',
+    code: '123456',
+    password: 'new-password-1',
+  });
+});

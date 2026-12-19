@@ -279,3 +279,68 @@ val DEFAULT_SUGGESTIONS = listOf(
     "болгарский перец", "баклажан", "чеснок", "сметана", "сливочное масло", "лимон",
     "банан", "овсянка", "мука", "сахар", "яблоко", "рыба",
 )
+
+/* ------------------------------------------------------------------ */
+/* Аккаунты и восстановление пароля                                     */
+/* ------------------------------------------------------------------ */
+
+@Serializable
+data class User(
+    val id: String,
+    val email: String,
+    val name: String = "",
+    val createdAt: String,
+)
+
+@Serializable
+data class AuthResponse(
+    val user: User,
+    val token: String,
+    val expiresAt: String,
+)
+
+@Serializable
+data class MeResponse(
+    val user: User? = null,
+)
+
+@Serializable
+data class RegisterRequest(
+    val email: String,
+    val password: String,
+    val name: String = "",
+)
+
+@Serializable
+data class LoginRequest(
+    val email: String,
+    val password: String,
+)
+
+@Serializable
+data class LogoutResponse(
+    val ok: Boolean = true,
+)
+
+@Serializable
+data class ForgotPasswordRequest(
+    val email: String,
+)
+
+@Serializable
+data class ForgotPasswordResponse(
+    val ok: Boolean = true,
+    val delivery: String,
+    val demoCode: String? = null,
+)
+
+@Serializable
+data class ResetPasswordRequest(
+    val email: String,
+    val code: String,
+    val password: String,
+)
+
+const val PASSWORD_MIN_LENGTH = 8
+const val PASSWORD_MAX_LENGTH = 100
+const val RESET_CODE_LENGTH = 6

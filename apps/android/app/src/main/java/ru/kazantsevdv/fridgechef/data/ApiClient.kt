@@ -35,6 +35,10 @@ class FridgeApi(
 ) {
     private val baseUrl: String = baseUrl.trim().trimEnd('/')
 
+    /** Токен сессии (Bearer). Сохраняется в SharedPreferences после входа/регистрации. */
+    @Volatile
+    var authToken: String? = null
+
     suspend fun health(): HealthResponse =
         request("GET", "/health", null, HealthResponse.serializer(), READ_TIMEOUT_MS)
 
@@ -92,6 +96,48 @@ class FridgeApi(
             readTimeoutMs = READ_TIMEOUT_MS,
         )
 
+    suspend fun register(body: RegisterRequest): AuthResponse =
+        request(
+            method = "POST",
+            path = "/auth/register",
+            body = json.encodeToString(RegisterRequest.serializer(), body),
+            serializer = AuthResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
+    suspend fun login(body: LoginRequest): AuthResponse =
+        request(
+            method = "POST",
+            path = "/auth/login",
+            body = json.encodeToString(LoginRequest.serializer(), body),
+            serializer = AuthResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
+    suspend fun logout(): LogoutResponse =
+        request("POST", "/auth/logout", null, LogoutResponse.serializer(), READ_TIMEOUT_MS)
+
+    suspend fun me(): MeResponse =
+        request("GET", "/auth/me", null, MeResponse.serializer(), READ_TIMEOUT_MS)
+
+    suspend fun forgotPassword(body: ForgotPasswordRequest): ForgotPasswordResponse =
+        request(
+            method = "POST",
+            path = "/auth/password/forgot",
+            body = json.encodeToString(ForgotPasswordRequest.serializer(), body),
+            serializer = ForgotPasswordResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
+    suspend fun resetPassword(body: ResetPasswordRequest): AuthResponse =
+        request(
+            method = "POST",
+            path = "/auth/password/reset",
+            body = json.encodeToString(ResetPasswordRequest.serializer(), body),
+            serializer = AuthResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
     suspend fun listFavorites(): FavoritesResponse =
         request("GET", "/favorites", null, FavoritesResponse.serializer(), READ_TIMEOUT_MS)
 
@@ -113,6 +159,9 @@ class FridgeApi(
                 readTimeout = readTimeoutMs
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("X-Client", clientKind)
+                authToken?.takeIf { it.isNotBlank() }?.let { token ->
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
                 if (body != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")

@@ -5,6 +5,7 @@ import {
   CLIENT_HEADER,
   ErrorResponseSchema,
   FavoritesResponseSchema,
+  ForgotPasswordResponseSchema,
   HealthResponseSchema,
   LogoutResponseSchema,
   MeResponseSchema,
@@ -23,6 +24,8 @@ import {
   type AuthResponse,
   type ClientKind,
   type FavoritesResponse,
+  type ForgotPasswordRequestInput,
+  type ForgotPasswordResponse,
   type GenerateMenuRequestInput,
   type GenerateRecipeByQueryRequestInput,
   type GenerateRecipeRequestInput,
@@ -38,6 +41,7 @@ import {
   type RecipeListResponse,
   type RecipeQueryResponse,
   type RegisterRequestInput,
+  type ResetPasswordRequestInput,
   type ShoppingListResponse,
 } from '@fridge-chef/contracts';
 
@@ -83,6 +87,10 @@ export interface ApiClient {
   logout(options?: RequestOptions): Promise<LogoutResponse>;
   /** Текущий пользователь (user=null — гостевой режим). */
   me(options?: RequestOptions): Promise<MeResponse>;
+  /** Запросить код восстановления пароля (ответ не раскрывает, есть ли такой email). */
+  forgotPassword(input: ForgotPasswordRequestInput, options?: RequestOptions): Promise<ForgotPasswordResponse>;
+  /** Сбросить пароль по коду; при успехе возвращает новую сессию (как вход). */
+  resetPassword(input: ResetPasswordRequestInput, options?: RequestOptions): Promise<AuthResponse>;
   /** Меню на несколько дней: детерминированный подбор без LLM. */
   generateMenu(input: GenerateMenuRequestInput, options?: RequestOptions): Promise<Menu>;
   listMenus(limit?: number, options?: RequestOptions): Promise<MenuListResponse>;
@@ -210,6 +218,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     logout: (opts) =>
       request('POST', '/auth/logout', LogoutResponseSchema, { timeoutMs, signal: opts?.signal }),
     me: (opts) => request('GET', '/auth/me', MeResponseSchema, { timeoutMs, signal: opts?.signal }),
+    forgotPassword: (input, opts) =>
+      request('POST', '/auth/password/forgot', ForgotPasswordResponseSchema, {
+        body: input,
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    resetPassword: (input, opts) =>
+      request('POST', '/auth/password/reset', AuthResponseSchema, {
+        body: input,
+        timeoutMs,
+        signal: opts?.signal,
+      }),
     generateMenu: (input, opts) =>
       request('POST', '/menus', MenuSchema, { body: input, timeoutMs, signal: opts?.signal }),
     listMenus: (limit, opts) => {

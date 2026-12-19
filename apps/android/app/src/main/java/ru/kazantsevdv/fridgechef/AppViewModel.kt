@@ -1,6 +1,7 @@
 package ru.kazantsevdv.fridgechef
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,20 +15,44 @@ import ru.kazantsevdv.fridgechef.data.ApiException
 import ru.kazantsevdv.fridgechef.data.AssistantChatRequest
 import ru.kazantsevdv.fridgechef.data.AssistantConfirmRequest
 import ru.kazantsevdv.fridgechef.data.AssistantMessage
+import ru.kazantsevdv.fridgechef.data.AuthResponse
 import ru.kazantsevdv.fridgechef.data.DEFAULT_LIMITS
 import ru.kazantsevdv.fridgechef.data.DEFAULT_TIME_OPTIONS
 import ru.kazantsevdv.fridgechef.data.Favorite
+import ru.kazantsevdv.fridgechef.data.ForgotPasswordRequest
 import ru.kazantsevdv.fridgechef.data.FridgeApi
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeByQueryRequest
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeRequest
 import ru.kazantsevdv.fridgechef.data.HealthResponse
 import ru.kazantsevdv.fridgechef.data.Limits
+import ru.kazantsevdv.fridgechef.data.LoginRequest
 import ru.kazantsevdv.fridgechef.data.MetaResponse
+import ru.kazantsevdv.fridgechef.data.PASSWORD_MIN_LENGTH
 import ru.kazantsevdv.fridgechef.data.PendingAction
+import ru.kazantsevdv.fridgechef.data.RESET_CODE_LENGTH
 import ru.kazantsevdv.fridgechef.data.Recipe
+import ru.kazantsevdv.fridgechef.data.RegisterRequest
+import ru.kazantsevdv.fridgechef.data.ResetPasswordRequest
+import ru.kazantsevdv.fridgechef.data.SessionStore
+import ru.kazantsevdv.fridgechef.data.SharedPreferencesSessionStore
 import ru.kazantsevdv.fridgechef.data.ShoppingItem
+import ru.kazantsevdv.fridgechef.data.User
 import java.time.Instant
 import kotlin.math.abs
+
+data class AuthFormState(
+    val visible: Boolean = false,
+    val mode: String = "login",
+    val email: String = "",
+    val password: String = "",
+    val name: String = "",
+    val code: String = "",
+    val newPassword: String = "",
+    val busy: Boolean = false,
+    val error: String? = null,
+    val info: String? = null,
+    val demoCode: String? = null,
+)
 
 data class UiState(
     val meta: MetaResponse? = null,
@@ -65,13 +90,18 @@ data class UiState(
     val assistantShoppingItems: List<ShoppingItem> = emptyList(),
     val assistantShoppingOpenCount: Int = 0,
     val assistantSideLoading: Boolean = false,
+    val user: User? = null,
+    val auth: AuthFormState = AuthFormState(),
+    val accountDialogVisible: Boolean = false,
 ) {
     val limits: Limits get() = meta?.limits ?: DEFAULT_LIMITS
 }
 
-class AppViewModel(
+class AppViewModel @JvmOverloads constructor(
+    application: Application,
     private val api: FridgeApi = FridgeApi(BuildConfig.API_BASE_URL),
-) : ViewModel() {
+    private val sessionStore: SessionStore = SharedPreferencesSessionStore(application),
+) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -79,6 +109,7 @@ class AppViewModel(
     private val whitespace = Regex("\\s+")
 
     init {
+        sessionStore.loadToken()?.takeIf { it.isNotBlank() }?.let { api.authToken = it }
         loadInitial()
         refreshAssistantSidebarSilently()
     }
@@ -89,6 +120,19 @@ class AppViewModel(
             val metaResult = attempt { api.meta() }.onFailure { lastError = it }
             val healthResult = attempt { api.health() }.onFailure { lastError = it }
             val historyResult = attempt { api.listRecipes() }.onFailure { lastError = it }
+            val token = api.authToken
+            val meResult = if (token != null) attempt { api.me() }.onFailure { lastError = it } else null
+            val meResponse = meResult?.getOrNull()
+            if (token != null && meResponse != null && meResponse.user == null) {
+                // Токен истёк или отозван — возвращаемся в гостевой режим.
+                api.authToken = null
+                sessionStore.saveToken(null)
+            }
+            val resolvedUser: User? = when {
+                token == null -> null
+                meResponse != null -> meResponse.user
+                else -> _state.value.user
+            }
 
             val meta = metaResult.getOrNull()
             val health = healthResult.getOrNull()
@@ -117,6 +161,7 @@ class AppViewModel(
                         current.timeMinutes
                     },
                     error = null,
+                    user = resolvedUser,
                 )
             }
         }
@@ -559,6 +604,177 @@ class AppViewModel(
             throw error
         } catch (_: Exception) {
             // Рецепт уже получен; история обновится при следующем действии.
+        }
+    }
+
+    fun openAuth(mode: String = "login") {
+        _state.update { it.copy(auth = AuthFormState(visible = true, mode = mode)) }
+    }
+
+    fun closeAuth() {
+        _state.update { it.copy(auth = it.auth.copy(visible = false, error = null)) }
+    }
+
+    fun openAccount() {
+        if (_state.value.user != null) {
+            _state.update { it.copy(accountDialogVisible = true) }
+        } else {
+            openAuth("login")
+        }
+    }
+
+    fun closeAccount() {
+        _state.update { it.copy(accountDialogVisible = false) }
+    }
+
+    fun setAuthMode(mode: String) {
+        _state.update { it.copy(auth = it.auth.copy(mode = mode, error = null, info = null, demoCode = null, code = "")) }
+    }
+
+    fun onAuthEmailChange(value: String) {
+        _state.update { it.copy(auth = it.auth.copy(email = value.take(254), error = null)) }
+    }
+
+    fun onAuthPasswordChange(value: String) {
+        _state.update { it.copy(auth = it.auth.copy(password = value.take(100), error = null)) }
+    }
+
+    fun onAuthNameChange(value: String) {
+        _state.update { it.copy(auth = it.auth.copy(name = value.take(60))) }
+    }
+
+    fun onAuthCodeChange(value: String) {
+        val digits = value.filter { it.isDigit() }.take(RESET_CODE_LENGTH)
+        _state.update { it.copy(auth = it.auth.copy(code = digits, error = null)) }
+    }
+
+    fun onAuthNewPasswordChange(value: String) {
+        _state.update { it.copy(auth = it.auth.copy(newPassword = value.take(100), error = null)) }
+    }
+
+    fun submitAuth() {
+        val auth = _state.value.auth
+        if (auth.busy || !auth.visible) return
+        val email = auth.email.trim()
+        if (!email.contains("@") || !email.contains(".")) {
+            setAuthError("Укажите корректный email.")
+            return
+        }
+        when (auth.mode) {
+            "register" -> if (auth.password.length < PASSWORD_MIN_LENGTH) {
+                setAuthError("Пароль должен быть не короче $PASSWORD_MIN_LENGTH символов.")
+                return
+            }
+            "login" -> if (auth.password.isEmpty()) {
+                setAuthError("Введите пароль.")
+                return
+            }
+            "forgot" -> Unit
+            "reset" -> {
+                if (!Regex("^\\d{$RESET_CODE_LENGTH}$").matches(auth.code)) {
+                    setAuthError("Введите $RESET_CODE_LENGTH-значный код из письма.")
+                    return
+                }
+                if (auth.newPassword.length < PASSWORD_MIN_LENGTH) {
+                    setAuthError("Новый пароль должен быть не короче $PASSWORD_MIN_LENGTH символов.")
+                    return
+                }
+            }
+            else -> return
+        }
+        _state.update { it.copy(auth = it.auth.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                when (auth.mode) {
+                    "register" -> applySession(api.register(RegisterRequest(email, auth.password, auth.name.trim())))
+                    "login" -> applySession(api.login(LoginRequest(email, auth.password)))
+                    "forgot" -> {
+                        val response = api.forgotPassword(ForgotPasswordRequest(email))
+                        val info = when {
+                            response.delivery == "demo" && response.demoCode != null ->
+                                "Почта на сервере не настроена (демо-режим): код — ${response.demoCode}. Он подставлен ниже и действует 15 минут."
+                            response.delivery == "email" ->
+                                "Если такой email зарегистрирован, мы отправили на него письмо с кодом. Проверьте почту."
+                            else -> "Почта не настроена: код записан в лог сервера."
+                        }
+                        _state.update {
+                            it.copy(
+                                auth = it.auth.copy(
+                                    busy = false,
+                                    mode = "reset",
+                                    password = "",
+                                    code = response.demoCode ?: "",
+                                    newPassword = "",
+                                    info = info,
+                                    demoCode = response.demoCode,
+                                    error = null,
+                                ),
+                            )
+                        }
+                    }
+                    "reset" -> applySession(api.resetPassword(ResetPasswordRequest(email, auth.code, auth.newPassword)))
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(auth = it.auth.copy(busy = false, error = error.userMessage())) }
+            }
+        }
+    }
+
+    fun logout() {
+        if (_state.value.auth.busy) return
+        _state.update { it.copy(accountDialogVisible = false, auth = it.auth.copy(visible = false)) }
+        viewModelScope.launch {
+            attempt { api.logout() }
+            api.authToken = null
+            sessionStore.saveToken(null)
+            _state.update { it.copy(user = null, auth = AuthFormState(), accountDialogVisible = false) }
+            resetUserScopedData()
+            loadInitial()
+            refreshAssistantSidebarSilently()
+        }
+    }
+
+    private fun setAuthError(message: String) {
+        _state.update { it.copy(auth = it.auth.copy(error = message)) }
+    }
+
+    private fun applySession(response: AuthResponse) {
+        api.authToken = response.token
+        sessionStore.saveToken(response.token)
+        _state.update { it.copy(user = response.user, auth = AuthFormState(), accountDialogVisible = false) }
+        resetUserScopedData()
+        loadInitial()
+        refreshAssistantSidebarSilently()
+    }
+
+    private fun resetUserScopedData() {
+        _state.update {
+            it.copy(
+                recipe = null,
+                originHistory = false,
+                activeHistoryId = null,
+                history = emptyList(),
+                historyTotal = 0,
+                historyLoading = false,
+                historyLoaded = false,
+                excludeIds = emptyList(),
+                lastRequest = null,
+                error = null,
+                queryError = null,
+                formError = null,
+                assistantMessages = emptyList(),
+                assistantInput = "",
+                assistantSending = false,
+                assistantConfirmingId = null,
+                assistantError = null,
+                assistantConversationId = null,
+                assistantFavorites = emptyList(),
+                assistantFavoritesTotal = 0,
+                assistantShoppingItems = emptyList(),
+                assistantShoppingOpenCount = 0,
+            )
         }
     }
 

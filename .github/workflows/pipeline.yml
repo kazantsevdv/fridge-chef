@@ -2,7 +2,7 @@ name: CI/CD
 
 on:
   push:
-    branches: [main, day33-monitoring, day34-reliability]
+    branches: [main, day33-monitoring, day34-reliability, day35-accounts-menu]
   pull_request:
   workflow_dispatch:
 
@@ -63,7 +63,7 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || { [ "${GITHUB_REF}" != "refs/heads/main" ] && [ "${GITHUB_REF}" != "refs/heads/day33-monitoring" ] && [ "${GITHUB_REF}" != "refs/heads/day34-reliability" ]; }; then
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || { [ "${GITHUB_REF}" != "refs/heads/main" ] && [ "${GITHUB_REF}" != "refs/heads/day33-monitoring" ] && [ "${GITHUB_REF}" != "refs/heads/day34-reliability" ] && [ "${GITHUB_REF}" != "refs/heads/day35-accounts-menu" ]; }; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Ветка не участвует в деплое — деплой пропущен"
             exit 0
@@ -158,6 +158,14 @@ jobs:
           ALERT_CHECK_INTERVAL_SECONDS: ${{ vars.ALERT_CHECK_INTERVAL_SECONDS }}
           ALERT_COOLDOWN_MINUTES: ${{ vars.ALERT_COOLDOWN_MINUTES }}
           FAULT_INJECTION_TOKEN: ${{ secrets.FAULT_INJECTION_TOKEN }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ vars.SMTP_FROM }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE }}
+          AUTH_RESET_DEMO_MODE: ${{ vars.AUTH_RESET_DEMO_MODE }}
+          AUTH_RESET_TTL_MINUTES: ${{ vars.AUTH_RESET_TTL_MINUTES }}
         run: |
           ssh vps 'mkdir -p /opt/fridge-chef/deploy/prometheus /opt/fridge-chef/deploy/grafana'
           scp -q deploy/docker-compose.yml vps:/opt/fridge-chef/deploy/docker-compose.yml
@@ -200,6 +208,17 @@ jobs:
             printf 'ALERT_CHECK_INTERVAL_SECONDS=%s\n' "${ALERT_CHECK_INTERVAL_SECONDS:-30}"
             printf 'ALERT_COOLDOWN_MINUTES=%s\n' "${ALERT_COOLDOWN_MINUTES:-15}"
             printf 'FAULT_INJECTION_TOKEN=%s\n' "${FAULT_INJECTION_TOKEN:-}"
+            printf 'AUTH_RATE_LIMIT_MAX=30\n'
+            printf 'AUTH_RATE_LIMIT_WINDOW_MS=600000\n'
+            printf 'SMTP_HOST=%s\n' "${SMTP_HOST:-}"
+            printf 'SMTP_PORT=%s\n' "${SMTP_PORT:-587}"
+            printf 'SMTP_SECURE=%s\n' "${SMTP_SECURE:-false}"
+            printf 'SMTP_USER=%s\n' "${SMTP_USER:-}"
+            printf 'SMTP_PASS=%s\n' "${SMTP_PASS:-}"
+            printf 'SMTP_FROM=%s\n' "${SMTP_FROM:-}"
+            printf 'AUTH_RESET_DEMO_MODE=%s\n' "${AUTH_RESET_DEMO_MODE:-true}"
+            printf 'AUTH_RESET_TTL_MINUTES=%s\n' "${AUTH_RESET_TTL_MINUTES:-15}"
+            printf 'AUTH_RESET_MAX_ATTEMPTS=5\n'
           } | ssh vps 'umask 077 && cat > /opt/fridge-chef/.env'
 
       - name: Запуск на VPS, smoke-тест и откат при ошибке
@@ -244,6 +263,17 @@ jobs:
 
           curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/v1/meta" >/dev/null
           curl -fsS --max-time 10 "https://${APP_DOMAIN}/" | grep -q "Из холодильника"
+
+          # День 35: аккаунты (гость без сессии) и детерминированное меню без LLM.
+          curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/v1/auth/me" | grep -q '"user":null'
+          menu_resp="$(curl -fsS --max-time 15 -X POST "https://${APP_DOMAIN}/api/v1/menus" \
+            -H 'content-type: application/json' -H 'x-client: api' \
+            -d '{"ingredients":["яйца","помидоры","сыр"],"days":2,"timeMinutes":30,"servings":2}' || true)"
+          if printf '%s' "$menu_resp" | grep -q '"aiUsed":false'; then
+            echo "Menu-smoke OK: $(printf '%s' "$menu_resp" | grep -o '"basketCount":[0-9]*' | head -1)"
+          else
+            echo "::warning::Menu-smoke не вернул меню на неделю — проверьте логи API"
+          fi
 
           # Проверяем, что мониторинг поднялся вместе с сервисом.
           curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/v1/monitoring/summary?minutes=5" | grep -q '"requests"'

@@ -11,6 +11,7 @@ import ru.kazantsevdv.fridgechef.data.AssistantChatResponse
 import ru.kazantsevdv.fridgechef.data.ErrorResponse
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeRequest
 import ru.kazantsevdv.fridgechef.data.HealthResponse
+import ru.kazantsevdv.fridgechef.data.MeResponse
 import ru.kazantsevdv.fridgechef.data.MetaResponse
 import ru.kazantsevdv.fridgechef.data.Recipe
 import ru.kazantsevdv.fridgechef.data.RecipeListResponse
@@ -149,5 +150,13 @@ class ContractFixturesTest {
         assertEquals("порция", portionsWord(21))
         assertEquals("порции", portionsWord(22))
         assertEquals("рецептов", recipesWord(1000))
+    }
+
+    @Test
+    fun authMeMatchesContract() {
+        val me = decode("auth-me.json", MeResponse.serializer())
+        assertNotNull(me.user)
+        assertEquals("alice@example.com", me.user?.email)
+        assertEquals("Алиса", me.user?.name)
     }
 }

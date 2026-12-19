@@ -5,6 +5,7 @@ package ru.kazantsevdv.fridgechef
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,6 +135,23 @@ internal fun AssistantTab(state: UiState, viewModel: AppViewModel) {
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (state.user == null) {
+            item(key = "assistant-guest-hint") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { viewModel.openAuth("login") },
+                    shape = RoundedCornerShape(16.dp),
+                    color = FcColors.AmberSoft,
+                    border = BorderStroke(1.dp, Color(0xFFECD9B6)),
+                ) {
+                    Text(
+                        "Гостевой режим: диалоги, избранное и список покупок общие. Нажмите, чтобы войти и сделать их личными.",
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                        color = FcColors.AmberInk,
+                    )
+                }
+            }
+        }
         item(key = "assistant-header") {
             AssistantHeader(state = state, onNewConversation = viewModel::startNewAssistantConversation)
         }

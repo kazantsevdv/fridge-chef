@@ -178,12 +178,14 @@ export const AuthEmailSchema = z
   .transform((value) => value.toLowerCase())
   .refine((value) => EMAIL_RE.test(value), 'Некорректный email');
 
+export const AuthPasswordSchema = z
+  .string()
+  .min(AUTH_LIMITS.passwordMinLength, `Пароль должен быть не короче ${AUTH_LIMITS.passwordMinLength} символов`)
+  .max(AUTH_LIMITS.passwordMaxLength);
+
 export const RegisterRequestSchema = z.object({
   email: AuthEmailSchema,
-  password: z
-    .string()
-    .min(AUTH_LIMITS.passwordMinLength, `Пароль должен быть не короче ${AUTH_LIMITS.passwordMinLength} символов`)
-    .max(AUTH_LIMITS.passwordMaxLength),
+  password: AuthPasswordSchema,
   name: z.string().trim().max(AUTH_LIMITS.nameMaxLength).optional().default(''),
 });
 export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
@@ -222,6 +224,36 @@ export const LogoutResponseSchema = z.object({
   ok: z.literal(true),
 });
 export type LogoutResponse = z.infer<typeof LogoutResponseSchema>;
+
+/** Запрос кода восстановления пароля: ответ всегда одинаковый, чтобы не раскрывать наличие email. */
+export const ForgotPasswordRequestSchema = z.object({
+  email: AuthEmailSchema,
+});
+export type ForgotPasswordRequest = z.infer<typeof ForgotPasswordRequestSchema>;
+export type ForgotPasswordRequestInput = z.input<typeof ForgotPasswordRequestSchema>;
+
+export const ForgotPasswordResponseSchema = z.object({
+  ok: z.literal(true),
+  /** email — код отправлен письмом; demo — почта не настроена, код возвращён для стенда; log — только в лог сервера. */
+  delivery: z.enum(['email', 'demo', 'log']),
+  demoCode: z
+    .string()
+    .regex(new RegExp(`^\\d{${AUTH_LIMITS.resetCodeLength}}$`))
+    .optional(),
+});
+export type ForgotPasswordResponse = z.infer<typeof ForgotPasswordResponseSchema>;
+
+/** Сброс пароля по коду: при успехе возвращает новую сессию (как вход). */
+export const ResetPasswordRequestSchema = z.object({
+  email: AuthEmailSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(new RegExp(`^\\d{${AUTH_LIMITS.resetCodeLength}}$`), `Код — ${AUTH_LIMITS.resetCodeLength} цифр`),
+  password: AuthPasswordSchema,
+});
+export type ResetPasswordRequest = z.infer<typeof ResetPasswordRequestSchema>;
+export type ResetPasswordRequestInput = z.input<typeof ResetPasswordRequestSchema>;
 
 /* ------------------------------------------------------------------ */
 /* AI-помощник внутри продукта: сообщения, инструменты, подтверждения  */

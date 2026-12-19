@@ -64,6 +64,21 @@ export interface AppConfig {
     max: number;
     windowMs: number;
   };
+  /** SMTP для писем восстановления пароля (если host пуст — почта не настроена). */
+  smtp?: {
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string;
+    pass: string;
+    from: string;
+  };
+  /** Восстановление пароля: демо-режим без SMTP, срок жизни кода и число попыток. */
+  authReset?: {
+    demoMode: boolean;
+    ttlMinutes: number;
+    maxAttempts: number;
+  };
   /** Глобальный дневной лимит обращений к LLM (0 — без лимита). */
   aiDailyLimit: number;
   /** Кэш повторяющихся ответов (по умолчанию включён). */
@@ -246,6 +261,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
     authRateLimit: {
       max: parsePositiveInt(env.AUTH_RATE_LIMIT_MAX, 30),
       windowMs: parsePositiveInt(env.AUTH_RATE_LIMIT_WINDOW_MS, 10 * 60_000),
+    },
+    smtp: (() => {
+      const host = env.SMTP_HOST?.trim() ?? '';
+      if (!host) return undefined;
+      const port = parsePositiveInt(env.SMTP_PORT, 587);
+      return {
+        host,
+        port,
+        secure: parseBool(env.SMTP_SECURE, port === 465),
+        user: env.SMTP_USER?.trim() ?? '',
+        pass: env.SMTP_PASS ?? '',
+        from: env.SMTP_FROM?.trim() || env.SMTP_USER?.trim() || 'no-reply@fridge-chef.local',
+      };
+    })(),
+    authReset: {
+      demoMode: parseBool(env.AUTH_RESET_DEMO_MODE, true),
+      ttlMinutes: parsePositiveInt(env.AUTH_RESET_TTL_MINUTES, 15),
+      maxAttempts: parsePositiveInt(env.AUTH_RESET_MAX_ATTEMPTS, 5),
     },
     aiDailyLimit: parseNonNegativeInt(env.AI_DAILY_LIMIT, 300),
     cache: {

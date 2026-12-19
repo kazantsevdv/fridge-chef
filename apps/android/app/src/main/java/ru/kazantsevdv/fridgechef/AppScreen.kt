@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestaurantMenu
@@ -99,6 +101,7 @@ import ru.kazantsevdv.fridgechef.data.DEFAULT_TIME_OPTIONS
 import ru.kazantsevdv.fridgechef.data.Kbju
 import ru.kazantsevdv.fridgechef.data.Recipe
 import ru.kazantsevdv.fridgechef.data.RecipeIngredient
+import ru.kazantsevdv.fridgechef.data.User
 import ru.kazantsevdv.fridgechef.ui.theme.EyebrowStyle
 import ru.kazantsevdv.fridgechef.ui.theme.FcColors
 import ru.kazantsevdv.fridgechef.ui.theme.FridgeChefTheme
@@ -181,6 +184,13 @@ fun FridgeChefApp(viewModel: AppViewModel = viewModel()) {
                 } else {
                     AssistantTab(state = state, viewModel = viewModel)
                 }
+                if (state.auth.visible) {
+                    AuthDialog(state = state.auth, viewModel = viewModel)
+                }
+                val accountUser = state.user
+                if (state.accountDialogVisible && accountUser != null) {
+                    AccountDialog(user = accountUser, onLogout = viewModel::logout, onDismiss = viewModel::closeAccount)
+                }
             }
         }
     }
@@ -208,7 +218,10 @@ private fun HomeTab(state: UiState, viewModel: AppViewModel, listState: LazyList
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 26.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(key = "header") { Header(catalogSize) }
+        item(key = "header") { Header(catalogSize, state.user, viewModel::openAccount) }
+        if (state.user == null) {
+            item(key = "guest-hint") { GuestHint(onLogin = { viewModel.openAuth("login") }) }
+        }
         item(key = "hero") { Hero() }
         item(key = "query") { QueryCard(state = state, viewModel = viewModel) }
         item(key = "form") {
@@ -226,11 +239,11 @@ private fun HomeTab(state: UiState, viewModel: AppViewModel, listState: LazyList
 }
 
 @Composable
-private fun Header(catalogSize: Int) {
+private fun Header(catalogSize: Int, user: User?, onAccountClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
@@ -289,6 +302,68 @@ private fun Header(catalogSize: Int) {
                     color = FcColors.InkSoft,
                 )
             }
+        }
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = if (user != null) FcColors.GreenSoft else FcColors.AccentSoft,
+            border = BorderStroke(
+                1.dp,
+                if (user != null) FcColors.Green.copy(alpha = 0.28f) else FcColors.ChipBorder,
+            ),
+            modifier = Modifier.clickable(role = Role.Button, onClick = onAccountClick),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.Person,
+                    contentDescription = null,
+                    tint = if (user != null) FcColors.Green else FcColors.AccentDeep,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    if (user != null) user.name.ifBlank { user.email } else "Войти",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.5.sp,
+                    ),
+                    color = if (user != null) FcColors.Green else FcColors.AccentDeep,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 92.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestHint(onLogin: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onLogin),
+        shape = RoundedCornerShape(16.dp),
+        color = FcColors.AmberSoft,
+        border = BorderStroke(1.dp, Color(0xFFECD9B6)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                Icons.Rounded.Person,
+                contentDescription = null,
+                tint = FcColors.Amber,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                "Гостевой режим: история, избранное и список покупок общие. Нажмите, чтобы войти или зарегистрироваться.",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                color = FcColors.AmberInk,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
