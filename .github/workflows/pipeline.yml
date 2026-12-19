@@ -2,7 +2,7 @@ name: CI/CD
 
 on:
   push:
-    branches: [main, day33-monitoring]
+    branches: [main, day33-monitoring, day34-reliability]
   pull_request:
   workflow_dispatch:
 
@@ -63,9 +63,9 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || { [ "${GITHUB_REF}" != "refs/heads/main" ] && [ "${GITHUB_REF}" != "refs/heads/day33-monitoring" ]; }; then
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || { [ "${GITHUB_REF}" != "refs/heads/main" ] && [ "${GITHUB_REF}" != "refs/heads/day33-monitoring" ] && [ "${GITHUB_REF}" != "refs/heads/day34-reliability" ]; }; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Не main и не day33-monitoring — деплой пропущен"
+            echo "Ветка не участвует в деплое — деплой пропущен"
             exit 0
           fi
           missing=""
