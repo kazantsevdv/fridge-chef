@@ -21,8 +21,6 @@ import {
   RecipeQueryResponseSchema,
   RecipeSchema,
   ShoppingListResponseSchema,
-  ForgotPasswordRequestSchema,
-  ForgotPasswordResponseSchema,
   GenerateMenuRequestSchema,
   LoginRequestSchema,
   MeResponseSchema,
@@ -30,7 +28,6 @@ import {
   MenuSchema,
   MenuToShoppingListResponseSchema,
   RegisterRequestSchema,
-  ResetPasswordRequestSchema,
 } from '../src/index.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -333,25 +330,3 @@ test('меню на неделю: значения по умолчанию, гр
   });
 });
 
-test('восстановление пароля: запрос кода и сброс по коду', () => {
-  const forgot = ForgotPasswordRequestSchema.parse({ email: ' Alice@Example.com ' });
-  assert.equal(forgot.email, 'alice@example.com');
-  assert.equal(ForgotPasswordRequestSchema.safeParse({ email: 'nope' }).success, false);
-
-  ForgotPasswordResponseSchema.parse({ ok: true, delivery: 'demo', demoCode: '123456' });
-  ForgotPasswordResponseSchema.parse({ ok: true, delivery: 'email' });
-  ForgotPasswordResponseSchema.parse({ ok: true, delivery: 'log' });
-  assert.equal(ForgotPasswordResponseSchema.safeParse({ ok: true, delivery: 'email', demoCode: '123456' }).success, true);
-  assert.equal(ForgotPasswordResponseSchema.safeParse({ ok: true, delivery: 'demo', demoCode: '12ab' }).success, false);
-  assert.equal(ForgotPasswordResponseSchema.safeParse({ ok: true, delivery: 'sms' }).success, false);
-
-  const reset = ResetPasswordRequestSchema.parse({
-    email: ' ALICE@example.com ',
-    code: ' 012345 ',
-    password: 'new-password-1',
-  });
-  assert.equal(reset.email, 'alice@example.com');
-  assert.equal(reset.code, '012345');
-  assert.equal(ResetPasswordRequestSchema.safeParse({ email: 'a@b.co', code: '12345', password: 'password123' }).success, false);
-  assert.equal(ResetPasswordRequestSchema.safeParse({ email: 'a@b.co', code: '123456', password: 'short' }).success, false);
-});

@@ -10,8 +10,6 @@ import {
   AuthResponseSchema,
   CLIENT_HEADER,
   ClientKindSchema,
-  ForgotPasswordRequestSchema,
-  ForgotPasswordResponseSchema,
   GenerateMenuRequestSchema,
   GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
@@ -22,7 +20,6 @@ import {
   PANTRY_ASSUMPTION_TEXT,
   REQUEST_ID_HEADER,
   RegisterRequestSchema,
-  ResetPasswordRequestSchema,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
   normalizeIngredientText,
@@ -31,7 +28,6 @@ import {
   type ClientKind,
   type ErrorResponse,
   type FavoritesResponse,
-  type ForgotPasswordResponse,
   type HealthResponse,
   type LogoutResponse,
   type MeResponse,
@@ -52,15 +48,12 @@ import {
   SESSION_TTL_SECONDS,
   bearerToken,
   clearSessionCookie,
-  generateResetCode,
   hashPassword,
-  hashResetCode,
   hashSessionToken,
   newSessionToken,
   parseCookies,
   sessionCookie,
   verifyPassword,
-  verifyResetCode,
 } from './auth.js';
 import type { Catalog } from './catalog.js';
 import { resolveMonitoringConfig, type AppConfig } from './config.js';
@@ -70,7 +63,6 @@ import { FaultController, FaultInjectingProvider } from './monitoring/fault.js';
 import { MetricsRegistry } from './monitoring/metrics.js';
 import { InstrumentedProvider } from './monitoring/provider.js';
 import { MonitoringService } from './monitoring/service.js';
-import { SmtpMailer, type Mailer } from './mailer.js';
 import { MenuEmptyError, MenuService, addMenuBasketToShoppingList } from './menu.js';
 import { KnowledgeBase } from './rag.js';
 import { RateLimiter } from './rate-limit.js';
@@ -84,8 +76,6 @@ export interface AppDeps {
   rateLimiter?: RateLimiter;
   /** Общий лимитер API-запросов на IP (по умолчанию из config.apiRateLimit). */
   apiRateLimiter?: RateLimiter;
-  /** Доставка писем (по умолчанию SMTP из config.smtp; в тестах можно подменить). */
-  mailer?: Mailer;
 }
 
 function parseClientHeader(value: string | string[] | undefined): ClientKind {
@@ -196,7 +186,6 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     config.authRateLimit?.windowMs ?? AUTH_LIMITS.rateLimitWindowMs,
   );
   const menuService = new MenuService({ catalog });
-  const mailer: Mailer | null = deps.mailer ?? (config.smtp?.host ? new SmtpMailer(config.smtp) : null);
   const requestAuth = new WeakMap<object, RequestAuth>();
   const authOf = (request: FastifyRequest): RequestAuth =>
     requestAuth.get(request) ?? { ownerId: GUEST_OWNER_ID, user: null, tokenHash: null };
@@ -507,100 +496,6 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     reply.header('set-cookie', clearSessionCookie(isSecureRequest(request)));
     const response: LogoutResponse = { ok: true };
     return response;
-  });
-
-  app.post(`${API_PREFIX}/auth/password/forgot`, async (request, reply) => {
-    authRateLimiter.check(request.ip, 1);
-    const parsed = ForgotPasswordRequestSchema.safeParse(request.body);
-    if (!parsed.success) {
-      throw new ApiError(400, 'VALIDATION_ERROR', 'Поле email: укажите корректный адрес почты (до 254 символов).');
-    }
-    const now = new Date();
-    const ttlMinutes = config.authReset?.ttlMinutes ?? AUTH_LIMITS.resetTtlMinutes;
-    const resetDemoMode = config.authReset?.demoMode ?? true;
-    const delivery: ForgotPasswordResponse['delivery'] = mailer ? 'email' : resetDemoMode ? 'demo' : 'log';
-    // Код генерируем всегда, чтобы форма ответа не зависела от существования email.
-    const code = generateResetCode();
-    const userRecord = store.getUserByEmail(parsed.data.email);
-    if (userRecord) {
-      const resetId = `pwr_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
-      store.createPasswordReset({
-        id: resetId,
-        userId: userRecord.user.id,
-        codeHash: hashResetCode(resetId, code),
-        createdAt: now.toISOString(),
-        expiresAt: new Date(now.getTime() + ttlMinutes * 60_000).toISOString(),
-      });
-      if (mailer) {
-        try {
-          await mailer.sendPasswordReset({ to: userRecord.user.email, code, ttlMinutes });
-        } catch (error) {
-          request.log.error({ err: error, requestId: request.id }, 'password reset email delivery failed');
-          throw new ApiError(
-            502,
-            'EMAIL_DELIVERY_FAILED',
-            'Не удалось отправить письмо с кодом. Попробуйте ещё раз чуть позже.',
-          );
-        }
-      } else if (delivery === 'log') {
-        request.log.warn(
-          { event: 'password_reset_code', requestId: request.id, userId: userRecord.user.id, code },
-          'password reset code generated (SMTP не настроен, код только в логе)',
-        );
-      } else {
-        request.log.warn(
-          { event: 'password_reset_demo', requestId: request.id, userId: userRecord.user.id },
-          'password reset code returned in response (демо-режим без SMTP)',
-        );
-      }
-    } else {
-      request.log.info({ event: 'password_reset_unknown_email', requestId: request.id }, 'password reset for unknown email');
-    }
-    const response: ForgotPasswordResponse = {
-      ok: true,
-      delivery,
-      ...(delivery === 'demo' ? { demoCode: code } : {}),
-    };
-    return reply.code(202).send(ForgotPasswordResponseSchema.parse(response));
-  });
-
-  app.post(`${API_PREFIX}/auth/password/reset`, async (request, reply) => {
-    authRateLimiter.check(request.ip, 1);
-    const parsed = ResetPasswordRequestSchema.safeParse(request.body);
-    if (!parsed.success) {
-      const path = parsed.error.issues[0]?.path.join('.') ?? '';
-      const message =
-        path === 'code'
-          ? `Поле code: ${AUTH_LIMITS.resetCodeLength}-значный код из письма.`
-          : path === 'password'
-            ? `Поле password: пароль от ${AUTH_LIMITS.passwordMinLength} до ${AUTH_LIMITS.passwordMaxLength} символов.`
-            : 'Укажите корректные email, код и новый пароль.';
-      throw new ApiError(400, 'VALIDATION_ERROR', message);
-    }
-    const maxAttempts = config.authReset?.maxAttempts ?? AUTH_LIMITS.resetMaxAttempts;
-    const nowIso = new Date().toISOString();
-    const invalid = () =>
-      new ApiError(400, 'RESET_CODE_INVALID', 'Код неверный или истёк. Запросите новый код и попробуйте снова.');
-    const userRecord = store.getUserByEmail(parsed.data.email);
-    const reset = userRecord ? store.getActivePasswordReset(userRecord.user.id, nowIso) : null;
-    if (!userRecord || !reset || reset.attempts >= maxAttempts) throw invalid();
-
-    if (!verifyResetCode(reset.id, parsed.data.code, reset.codeHash)) {
-      const attempts = store.incrementPasswordResetAttempts(reset.id);
-      if (attempts >= maxAttempts) store.consumePasswordReset(reset.id, nowIso);
-      throw invalid();
-    }
-    if (!store.consumePasswordReset(reset.id, nowIso)) throw invalid();
-
-    store.updateUserPassword(userRecord.user.id, hashPassword(parsed.data.password));
-    // Все старые сессии закрываются: после смены пароля нужно войти заново (новая сессия выдаётся сразу).
-    store.deleteSessionsForUser(userRecord.user.id);
-    const response = issueSession(request, reply, userRecord.user);
-    request.log.info(
-      { event: 'auth_password_reset', requestId: request.id, userId: userRecord.user.id },
-      'password reset completed',
-    );
-    return reply.code(200).send(response);
   });
 
   app.get(`${API_PREFIX}/auth/me`, async (request): Promise<MeResponse> => {

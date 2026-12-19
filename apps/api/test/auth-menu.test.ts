@@ -9,7 +9,6 @@ import {
   CatalogFileSchema,
   ErrorResponseSchema,
   FavoritesResponseSchema,
-  ForgotPasswordResponseSchema,
   IngredientDictionarySchema,
   MeResponseSchema,
   MenuListResponseSchema,
@@ -25,7 +24,6 @@ import { buildApp } from '../src/app.js';
 import { Catalog } from '../src/catalog.js';
 import type { AppConfig } from '../src/config.js';
 import { RecipeStore } from '../src/db.js';
-import type { Mailer, PasswordResetMail } from '../src/mailer.js';
 import type {
   LlmChatRequest,
   LlmChatResponse,
@@ -225,11 +223,7 @@ interface TestContext {
   close(): Promise<void>;
 }
 
-function setup(
-  provider = new ScriptedProvider(),
-  existingDir?: string,
-  options: { mailer?: Mailer; authReset?: AppConfig['authReset'] } = {},
-): TestContext {
+function setup(provider = new ScriptedProvider(), existingDir?: string): TestContext {
   const dir = existingDir ?? mkdtempSync(join(tmpdir(), 'fridge-chef-auth-menu-'));
   const catalog = new Catalog(sampleCatalogFile(), sampleDictionary());
   const store = new RecipeStore(dir);
@@ -244,9 +238,8 @@ function setup(
     aiRateLimit: { max: 1000, windowMs: 60_000 },
     apiRateLimit: { max: 1000, windowMs: 60_000 },
     aiDailyLimit: 300,
-    ...(options.authReset ? { authReset: options.authReset } : {}),
   };
-  const app = buildApp({ config, catalog, store, provider, ...(options.mailer ? { mailer: options.mailer } : {}) });
+  const app = buildApp({ config, catalog, store, provider });
   return {
     app,
     store,
@@ -799,220 +792,3 @@ test('меню → список покупок: агрегированные п�
   }
 });
 
-/* ------------------------------------------------------------------ */
-/* Восстановление пароля                                               */
-/* ------------------------------------------------------------------ */
-
-class FakeMailer implements Mailer {
-  readonly sent: PasswordResetMail[] = [];
-  fail = false;
-
-  async sendPasswordReset(mail: PasswordResetMail): Promise<void> {
-    if (this.fail) throw new Error('smtp is down');
-    this.sent.push(mail);
-  }
-}
-
-test('восстановление пароля в демо-режиме без SMTP: код в ответе, сброс, закрытие старых сессий', async () => {
-  const ctx = setup();
-  try {
-    const alice = (await register(ctx, 'alice@example.com', 'old-password-1')).body!;
-    const oldCookie = String(
-      (
-        await ctx.app.inject({
-          method: 'POST',
-          url: '/api/v1/auth/login',
-          payload: { email: 'alice@example.com', password: 'old-password-1' },
-        })
-      ).headers['set-cookie'],
-    ).split(';')[0]!;
-
-    const forgot = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/forgot',
-      payload: { email: ' ALICE@example.com ' },
-    });
-    assert.equal(forgot.statusCode, 202);
-    const forgotBody = ForgotPasswordResponseSchema.parse(forgot.json());
-    assert.equal(forgotBody.ok, true);
-    assert.equal(forgotBody.delivery, 'demo');
-    assert.match(forgotBody.demoCode ?? '', /^\d{6}$/);
-
-    // Неизвестный email получает такой же ответ, чтобы нельзя было перебрать зарегистрированные адреса.
-    const unknown = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/forgot',
-      payload: { email: 'nobody@example.com' },
-    });
-    assert.equal(unknown.statusCode, 202);
-    const unknownBody = ForgotPasswordResponseSchema.parse(unknown.json());
-    assert.equal(unknownBody.delivery, 'demo');
-    assert.match(unknownBody.demoCode ?? '', /^\d{6}$/);
-    const unknownReset = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'nobody@example.com', code: unknownBody.demoCode, password: 'new-password-2' },
-    });
-    assert.equal(unknownReset.statusCode, 400);
-    assert.equal(ErrorResponseSchema.parse(unknownReset.json()).error.code, 'RESET_CODE_INVALID');
-
-    // Неверный формат кода и короткий пароль — ошибка валидации.
-    const badCode = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'alice@example.com', code: '12ab', password: 'new-password-2' },
-    });
-    assert.equal(badCode.statusCode, 400);
-    assert.equal(ErrorResponseSchema.parse(badCode.json()).error.code, 'VALIDATION_ERROR');
-    const shortPassword = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'alice@example.com', code: forgotBody.demoCode, password: 'short' },
-    });
-    assert.equal(shortPassword.statusCode, 400);
-
-    // Новый запрос кода отменяет предыдущий код.
-    const secondForgot = ForgotPasswordResponseSchema.parse(
-      (
-        await ctx.app.inject({
-          method: 'POST',
-          url: '/api/v1/auth/password/forgot',
-          payload: { email: 'alice@example.com' },
-        })
-      ).json(),
-    );
-    const stale = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'alice@example.com', code: forgotBody.demoCode, password: 'new-password-2' },
-    });
-    assert.equal(stale.statusCode, 400);
-
-    const reset = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'alice@example.com', code: secondForgot.demoCode, password: 'new-password-2' },
-    });
-    assert.equal(reset.statusCode, 200);
-    const resetBody = AuthResponseSchema.parse(reset.json());
-    assert.equal(resetBody.user.id, alice.user.id);
-    assert.ok(resetBody.token);
-    assert.match(String(reset.headers['set-cookie']), /fc_session=/);
-
-    // Старые сессии (Bearer и cookie) закрыты, новая работает; старый пароль не подходит.
-    for (const headers of [bearer(alice.token), { cookie: oldCookie }]) {
-      const me = await ctx.app.inject({ method: 'GET', url: '/api/v1/auth/me', headers });
-      assert.equal(MeResponseSchema.parse(me.json()).user, null);
-    }
-    const meNew = await ctx.app.inject({
-      method: 'GET',
-      url: '/api/v1/auth/me',
-      headers: bearer(resetBody.token),
-    });
-    assert.equal(MeResponseSchema.parse(meNew.json()).user?.id, alice.user.id);
-
-    const oldLogin = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/login',
-      payload: { email: 'alice@example.com', password: 'old-password-1' },
-    });
-    assert.equal(oldLogin.statusCode, 401);
-    const newLogin = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/login',
-      payload: { email: 'alice@example.com', password: 'new-password-2' },
-    });
-    assert.equal(newLogin.statusCode, 200);
-
-    // Одноразовость: тот же код повторно не срабатывает.
-    const reused = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'alice@example.com', code: secondForgot.demoCode, password: 'another-password-3' },
-    });
-    assert.equal(reused.statusCode, 400);
-    assert.equal(ErrorResponseSchema.parse(reused.json()).error.code, 'RESET_CODE_INVALID');
-  } finally {
-    await ctx.close();
-  }
-});
-
-test('восстановление пароля с SMTP: код уходит письмом, лимит попыток и ошибка доставки', async () => {
-  const mailer = new FakeMailer();
-  const ctx = setup(new ScriptedProvider(), undefined, { mailer, authReset: { demoMode: true, ttlMinutes: 15, maxAttempts: 3 } });
-  try {
-    await register(ctx, 'bob@example.com', 'old-password-1');
-    const forgot = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/forgot',
-      payload: { email: 'bob@example.com' },
-    });
-    assert.equal(forgot.statusCode, 202);
-    const forgotBody = ForgotPasswordResponseSchema.parse(forgot.json());
-    // При настроенной почте demoCode не возвращается, даже если demoMode включён.
-    assert.equal(forgotBody.delivery, 'email');
-    assert.equal(forgotBody.demoCode, undefined);
-    assert.equal(mailer.sent.length, 1);
-    assert.equal(mailer.sent[0]?.to, 'bob@example.com');
-    const firstCode = mailer.sent[0]!.code;
-    assert.match(firstCode, /^\d{6}$/);
-
-    // Исчерпание попыток: три неверных кода блокируют даже правильный.
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const wrong = await ctx.app.inject({
-        method: 'POST',
-        url: '/api/v1/auth/password/reset',
-        payload: {
-          email: 'bob@example.com',
-          code: firstCode === '000000' ? '111111' : '000000',
-          password: 'new-password-2',
-        },
-      });
-      assert.equal(wrong.statusCode, 400);
-      assert.equal(ErrorResponseSchema.parse(wrong.json()).error.code, 'RESET_CODE_INVALID');
-    }
-    const blocked = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'bob@example.com', code: firstCode, password: 'new-password-2' },
-    });
-    assert.equal(blocked.statusCode, 400);
-
-    // Новый запрос выдаёт новый код.
-    await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/forgot',
-      payload: { email: 'bob@example.com' },
-    });
-    assert.equal(mailer.sent.length, 2);
-    const reset = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/reset',
-      payload: { email: 'bob@example.com', code: mailer.sent[1]!.code, password: 'new-password-2' },
-    });
-    assert.equal(reset.statusCode, 200);
-    AuthResponseSchema.parse(reset.json());
-
-    // Неизвестный email: письмо не отправляется, ответ тот же 202/email.
-    const unknown = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/forgot',
-      payload: { email: 'ghost@example.com' },
-    });
-    assert.equal(unknown.statusCode, 202);
-    assert.equal(ForgotPasswordResponseSchema.parse(unknown.json()).delivery, 'email');
-    assert.equal(mailer.sent.length, 2);
-
-    // Ошибка SMTP: честная 502, код не «повисает» в ответе.
-    mailer.fail = true;
-    const failed = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/password/forgot',
-      payload: { email: 'bob@example.com' },
-    });
-    assert.equal(failed.statusCode, 502);
-    assert.equal(ErrorResponseSchema.parse(failed.json()).error.code, 'EMAIL_DELIVERY_FAILED');
-  } finally {
-    await ctx.close();
-  }
-});

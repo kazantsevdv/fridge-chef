@@ -158,14 +158,6 @@ jobs:
           ALERT_CHECK_INTERVAL_SECONDS: ${{ vars.ALERT_CHECK_INTERVAL_SECONDS }}
           ALERT_COOLDOWN_MINUTES: ${{ vars.ALERT_COOLDOWN_MINUTES }}
           FAULT_INJECTION_TOKEN: ${{ secrets.FAULT_INJECTION_TOKEN }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ vars.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          SMTP_FROM: ${{ vars.SMTP_FROM }}
-          SMTP_SECURE: ${{ vars.SMTP_SECURE }}
-          AUTH_RESET_DEMO_MODE: ${{ vars.AUTH_RESET_DEMO_MODE }}
-          AUTH_RESET_TTL_MINUTES: ${{ vars.AUTH_RESET_TTL_MINUTES }}
         run: |
           ssh vps 'mkdir -p /opt/fridge-chef/deploy/prometheus /opt/fridge-chef/deploy/grafana'
           scp -q deploy/docker-compose.yml vps:/opt/fridge-chef/deploy/docker-compose.yml
@@ -210,15 +202,6 @@ jobs:
             printf 'FAULT_INJECTION_TOKEN=%s\n' "${FAULT_INJECTION_TOKEN:-}"
             printf 'AUTH_RATE_LIMIT_MAX=30\n'
             printf 'AUTH_RATE_LIMIT_WINDOW_MS=600000\n'
-            printf 'SMTP_HOST=%s\n' "${SMTP_HOST:-}"
-            printf 'SMTP_PORT=%s\n' "${SMTP_PORT:-587}"
-            printf 'SMTP_SECURE=%s\n' "${SMTP_SECURE:-false}"
-            printf 'SMTP_USER=%s\n' "${SMTP_USER:-}"
-            printf 'SMTP_PASS=%s\n' "${SMTP_PASS:-}"
-            printf 'SMTP_FROM=%s\n' "${SMTP_FROM:-}"
-            printf 'AUTH_RESET_DEMO_MODE=%s\n' "${AUTH_RESET_DEMO_MODE:-true}"
-            printf 'AUTH_RESET_TTL_MINUTES=%s\n' "${AUTH_RESET_TTL_MINUTES:-15}"
-            printf 'AUTH_RESET_MAX_ATTEMPTS=5\n'
           } | ssh vps 'umask 077 && cat > /opt/fridge-chef/.env'
 
       - name: Запуск на VPS, smoke-тест и откат при ошибке

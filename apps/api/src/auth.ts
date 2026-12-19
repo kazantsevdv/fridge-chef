@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { AUTH_LIMITS } from '@fridge-chef/contracts';
 
 /** Cookie веб-клиента; API-клиенты и Android используют Authorization: Bearer. */
@@ -97,17 +97,3 @@ export function clearSessionCookie(secure: boolean): string {
 
 export const SESSION_TTL_SECONDS = AUTH_LIMITS.sessionTtlDays * 24 * 60 * 60;
 
-/** Шестизначный код восстановления пароля (с ведущими нулями). */
-export function generateResetCode(): string {
-  return String(randomInt(0, 1_000_000)).padStart(AUTH_LIMITS.resetCodeLength, '0');
-}
-
-export function hashResetCode(resetId: string, code: string): string {
-  return createHash('sha256').update(`${resetId}:${code}`).digest('hex');
-}
-
-export function verifyResetCode(resetId: string, code: string, storedHash: string): boolean {
-  const actual = Buffer.from(hashResetCode(resetId, code), 'hex');
-  const expected = Buffer.from(storedHash, 'hex');
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}

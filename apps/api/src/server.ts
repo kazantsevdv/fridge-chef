@@ -31,12 +31,6 @@ async function main(): Promise<void> {
     config.aiDailyLimit,
   );
   const app = buildApp({ config, catalog, store, provider });
-  const resetDemoMode = config.authReset?.demoMode ?? true;
-  if (!config.smtp?.host && resetDemoMode) {
-    app.log.warn(
-      'SMTP не настроен, AUTH_RESET_DEMO_MODE=true: код восстановления пароля возвращается в ответе API (демо-режим стенда)',
-    );
-  }
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');

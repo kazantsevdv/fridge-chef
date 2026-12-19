@@ -120,24 +120,6 @@ class FridgeApi(
     suspend fun me(): MeResponse =
         request("GET", "/auth/me", null, MeResponse.serializer(), READ_TIMEOUT_MS)
 
-    suspend fun forgotPassword(body: ForgotPasswordRequest): ForgotPasswordResponse =
-        request(
-            method = "POST",
-            path = "/auth/password/forgot",
-            body = json.encodeToString(ForgotPasswordRequest.serializer(), body),
-            serializer = ForgotPasswordResponse.serializer(),
-            readTimeoutMs = READ_TIMEOUT_MS,
-        )
-
-    suspend fun resetPassword(body: ResetPasswordRequest): AuthResponse =
-        request(
-            method = "POST",
-            path = "/auth/password/reset",
-            body = json.encodeToString(ResetPasswordRequest.serializer(), body),
-            serializer = AuthResponse.serializer(),
-            readTimeoutMs = READ_TIMEOUT_MS,
-        )
-
     suspend fun listFavorites(): FavoritesResponse =
         request("GET", "/favorites", null, FavoritesResponse.serializer(), READ_TIMEOUT_MS)
 

@@ -3041,29 +3041,3 @@ ol {
   }
 }
 
-/* ---------- Восстановление пароля ---------- */
-
-.auth-back {
-  margin-bottom: 12px;
-}
-
-.auth-forgot {
-  align-self: flex-end;
-  margin-top: -6px;
-}
-
-.auth-info {
-  padding: 10px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--card-soft);
-  color: var(--ink-soft);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-.auth-info--demo {
-  border-color: #ecd9b6;
-  background: var(--amber-soft);
-  color: #7a5417;
-}

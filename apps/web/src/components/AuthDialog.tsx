@@ -3,8 +3,6 @@ import { AUTH_LIMITS, type User } from '@fridge-chef/contracts';
 import { api, describeError } from '../api';
 import { CloseIcon, SparklesIcon } from './Icons';
 
-type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
-
 interface AuthDialogProps {
   onClose: () => void;
   onAuthed: (user: User) => void;
@@ -13,30 +11,11 @@ interface AuthDialogProps {
   onAcceptConsent: () => void;
 }
 
-const TITLES: Record<AuthMode, string> = {
-  login: 'Вход в аккаунт',
-  register: 'Создайте аккаунт',
-  forgot: 'Восстановление пароля',
-  reset: 'Новый пароль',
-};
-
-const SUBTITLES: Record<AuthMode, string> = {
-  login: 'История, избранное, список покупок, диалоги с помощником и меню на неделю станут личными — их не увидят другие пользователи и гости.',
-  register:
-    'История, избранное, список покупок, диалоги с помощником и меню на неделю станут личными — их не увидят другие пользователи и гости.',
-  forgot: 'Укажите email аккаунта — мы создадим одноразовый код на 15 минут. Наличие аккаунта не раскрывается.',
-  reset: 'Введите код из письма и новый пароль. Все старые сессии закроются, вы сразу войдёте с новым паролем.',
-};
-
 export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent }: AuthDialogProps) {
-  const [mode, setMode] = useState<AuthMode>('register');
+  const [mode, setMode] = useState<'login' | 'register'>('register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [info, setInfo] = useState<string | null>(null);
-  const [demoCode, setDemoCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -50,61 +29,6 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, consentAccepted]);
 
-  const switchMode = (next: AuthMode) => {
-    setMode(next);
-    setError(null);
-    setInfo(null);
-    setDemoCode(null);
-  };
-
-  const submitAuth = async (trimmedEmail: string) => {
-    if (mode === 'register' && password.length < AUTH_LIMITS.passwordMinLength) {
-      setError(`Пароль должен быть не короче ${AUTH_LIMITS.passwordMinLength} символов.`);
-      return;
-    }
-    if (!password) {
-      setError('Введите пароль.');
-      return;
-    }
-    const response =
-      mode === 'register'
-        ? await api.register({ email: trimmedEmail, password, name: name.trim() })
-        : await api.login({ email: trimmedEmail, password });
-    onAuthed(response.user);
-  };
-
-  const submitForgot = async (trimmedEmail: string) => {
-    const response = await api.forgotPassword({ email: trimmedEmail });
-    setMode('reset');
-    setPassword('');
-    if (response.delivery === 'demo' && response.demoCode) {
-      setDemoCode(response.demoCode);
-      setCode(response.demoCode);
-      setInfo(
-        `Почта на сервере не настроена (демо-режим стенда): код — ${response.demoCode}. Он действует 15 минут и подставлен ниже.`,
-      );
-    } else if (response.delivery === 'email') {
-      setDemoCode(null);
-      setInfo('Если такой email зарегистрирован, мы отправили на него письмо с кодом. Проверьте почту.');
-    } else {
-      setDemoCode(null);
-      setInfo('Почта на сервере не настроена: код записан в лог сервера.');
-    }
-  };
-
-  const submitReset = async (trimmedEmail: string) => {
-    if (!new RegExp(`^\\d{${AUTH_LIMITS.resetCodeLength}}$`).test(code.trim())) {
-      setError(`Введите ${AUTH_LIMITS.resetCodeLength}-значный код из письма.`);
-      return;
-    }
-    if (newPassword.length < AUTH_LIMITS.passwordMinLength) {
-      setError(`Новый пароль должен быть не короче ${AUTH_LIMITS.passwordMinLength} символов.`);
-      return;
-    }
-    const response = await api.resetPassword({ email: trimmedEmail, code: code.trim(), password: newPassword });
-    onAuthed(response.user);
-  };
-
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
@@ -113,12 +37,22 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
       setError('Укажите корректный email.');
       return;
     }
+    if (mode === 'register' && password.length < AUTH_LIMITS.passwordMinLength) {
+      setError(`Пароль должен быть не короче ${AUTH_LIMITS.passwordMinLength} символов.`);
+      return;
+    }
+    if (!password) {
+      setError('Введите пароль.');
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
-      if (mode === 'forgot') await submitForgot(trimmedEmail);
-      else if (mode === 'reset') await submitReset(trimmedEmail);
-      else await submitAuth(trimmedEmail);
+      const response =
+        mode === 'register'
+          ? await api.register({ email: trimmedEmail, password, name: name.trim() })
+          : await api.login({ email: trimmedEmail, password });
+      onAuthed(response.user);
     } catch (authError) {
       setError(describeError(authError));
     } finally {
@@ -126,7 +60,10 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
     }
   };
 
-  const isResetFlow = mode === 'forgot' || mode === 'reset';
+  const switchMode = (next: 'login' | 'register') => {
+    setMode(next);
+    setError(null);
+  };
 
   return (
     <div
@@ -145,8 +82,11 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
             <SparklesIcon width={19} height={19} />
           </span>
           <div>
-            <h2 id="auth-title">{TITLES[mode]}</h2>
-            <p>{SUBTITLES[mode]}</p>
+            <h2 id="auth-title">{mode === 'register' ? 'Создайте аккаунт' : 'Вход в аккаунт'}</h2>
+            <p>
+              История, избранное, список покупок, диалоги с помощником и меню на неделю станут личными —
+              их не увидят другие пользователи и гости.
+            </p>
           </div>
         </div>
 
@@ -171,32 +111,26 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
           </div>
         ) : (
           <>
-            {isResetFlow ? (
-              <button type="button" className="link-btn auth-back" onClick={() => switchMode('login')}>
-                ← Вернуться ко входу
+            <div className="auth-switch" role="tablist" aria-label="Вход или регистрация">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'register'}
+                className={`auth-switch__tab${mode === 'register' ? ' is-active' : ''}`}
+                onClick={() => switchMode('register')}
+              >
+                Регистрация
               </button>
-            ) : (
-              <div className="auth-switch" role="tablist" aria-label="Вход или регистрация">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'register'}
-                  className={`auth-switch__tab${mode === 'register' ? ' is-active' : ''}`}
-                  onClick={() => switchMode('register')}
-                >
-                  Регистрация
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'login'}
-                  className={`auth-switch__tab${mode === 'login' ? ' is-active' : ''}`}
-                  onClick={() => switchMode('login')}
-                >
-                  Вход
-                </button>
-              </div>
-            )}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'login'}
+                className={`auth-switch__tab${mode === 'login' ? ' is-active' : ''}`}
+                onClick={() => switchMode('login')}
+              >
+                Вход
+              </button>
+            </div>
 
             <form className="auth-form" onSubmit={submit} noValidate>
               {mode === 'register' && (
@@ -233,75 +167,22 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
                   disabled={busy}
                 />
               </div>
-
-              {(mode === 'login' || mode === 'register') && (
-                <>
-                  <div className="field">
-                    <label htmlFor="auth-password">Пароль</label>
-                    <input
-                      id="auth-password"
-                      type="password"
-                      value={password}
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        if (error) setError(null);
-                      }}
-                      maxLength={AUTH_LIMITS.passwordMaxLength}
-                      placeholder={mode === 'register' ? `От ${AUTH_LIMITS.passwordMinLength} символов` : 'Ваш пароль'}
-                      autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                      disabled={busy}
-                    />
-                  </div>
-                  {mode === 'login' && (
-                    <button type="button" className="link-btn auth-forgot" onClick={() => switchMode('forgot')}>
-                      Забыли пароль?
-                    </button>
-                  )}
-                </>
-              )}
-
-              {mode === 'reset' && (
-                <>
-                  {info && (
-                    <div className={`auth-info${demoCode ? ' auth-info--demo' : ''}`} role="status">
-                      {info}
-                    </div>
-                  )}
-                  <div className="field">
-                    <label htmlFor="auth-code">Код из письма</label>
-                    <input
-                      id="auth-code"
-                      type="text"
-                      inputMode="numeric"
-                      value={code}
-                      onChange={(event) => {
-                        setCode(event.target.value.replace(/\D/g, '').slice(0, AUTH_LIMITS.resetCodeLength));
-                        if (error) setError(null);
-                      }}
-                      maxLength={AUTH_LIMITS.resetCodeLength}
-                      placeholder={'0'.repeat(AUTH_LIMITS.resetCodeLength)}
-                      autoComplete="one-time-code"
-                      disabled={busy}
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="auth-new-password">Новый пароль</label>
-                    <input
-                      id="auth-new-password"
-                      type="password"
-                      value={newPassword}
-                      onChange={(event) => {
-                        setNewPassword(event.target.value);
-                        if (error) setError(null);
-                      }}
-                      maxLength={AUTH_LIMITS.passwordMaxLength}
-                      placeholder={`От ${AUTH_LIMITS.passwordMinLength} символов`}
-                      autoComplete="new-password"
-                      disabled={busy}
-                    />
-                  </div>
-                </>
-              )}
+              <div className="field">
+                <label htmlFor="auth-password">Пароль</label>
+                <input
+                  id="auth-password"
+                  type="password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (error) setError(null);
+                  }}
+                  maxLength={AUTH_LIMITS.passwordMaxLength}
+                  placeholder={mode === 'register' ? `От ${AUTH_LIMITS.passwordMinLength} символов` : 'Ваш пароль'}
+                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  disabled={busy}
+                />
+              </div>
 
               {error && (
                 <p className="form-error" role="alert">
@@ -316,19 +197,15 @@ export function AuthDialog({ onClose, onAuthed, consentAccepted, onAcceptConsent
                   </>
                 ) : mode === 'register' ? (
                   'Зарегистрироваться'
-                ) : mode === 'login' ? (
-                  'Войти'
-                ) : mode === 'forgot' ? (
-                  'Получить код'
                 ) : (
-                  'Сменить пароль и войти'
+                  'Войти'
                 )}
               </button>
             </form>
 
             <p className="auth-dialog__note">
-              Пароль хранится только в виде scrypt-хеша, сессия — в HttpOnly-cookie на 30 дней. После сброса
-              пароля все старые сессии закрываются.
+              Пароль хранится только в виде scrypt-хеша, сессия — в HttpOnly-cookie на 30 дней. Без входа сервис
+              работает в гостевом режиме, где данные общие.
             </p>
           </>
         )}

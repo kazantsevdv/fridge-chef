@@ -72,24 +72,6 @@ interface PendingOwnerRow {
   user_id: string;
 }
 
-interface PasswordResetRow {
-  id: string;
-  user_id: string;
-  code_hash: string;
-  created_at: string;
-  expires_at: string;
-  attempts: number;
-  used_at: string | null;
-}
-
-export interface PasswordResetRecord {
-  id: string;
-  userId: string;
-  codeHash: string;
-  createdAt: string;
-  expiresAt: string;
-  attempts: number;
-}
 
 interface PendingRow {
   id: string;
@@ -296,16 +278,6 @@ export class RecipeStore {
         user_id TEXT NOT NULL DEFAULT 'guest',
         payload_json TEXT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS password_resets (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
-        code_hash TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        expires_at TEXT NOT NULL,
-        attempts INTEGER NOT NULL DEFAULT 0,
-        used_at TEXT
-      );
-      CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets (user_id, created_at DESC);
       CREATE TABLE IF NOT EXISTS menus (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL DEFAULT 'guest',
@@ -478,59 +450,6 @@ export class RecipeStore {
 
   deleteSessionsForUser(userId: string): void {
     this.db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(userId);
-  }
-
-  /* --------------------- Восстановление пароля --------------------- */
-
-  createPasswordReset(input: { id: string; userId: string; codeHash: string; createdAt: string; expiresAt: string }): void {
-    // Новый код отменяет все прежние активные коды пользователя.
-    this.db
-      .prepare(`UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL`)
-      .run(input.createdAt, input.userId);
-    this.db
-      .prepare(
-        `INSERT INTO password_resets (id, user_id, code_hash, created_at, expires_at, attempts, used_at)
-         VALUES (?, ?, ?, ?, ?, 0, NULL)`,
-      )
-      .run(input.id, input.userId, input.codeHash, input.createdAt, input.expiresAt);
-  }
-
-  getActivePasswordReset(userId: string, nowIso: string): PasswordResetRecord | null {
-    const row = this.db
-      .prepare(
-        `SELECT id, user_id, code_hash, created_at, expires_at, attempts, used_at
-         FROM password_resets
-         WHERE user_id = ? AND used_at IS NULL AND expires_at > ?
-         ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-      )
-      .get(userId, nowIso) as unknown as PasswordResetRow | undefined;
-    if (!row) return null;
-    return {
-      id: row.id,
-      userId: row.user_id,
-      codeHash: row.code_hash,
-      createdAt: row.created_at,
-      expiresAt: row.expires_at,
-      attempts: row.attempts,
-    };
-  }
-
-  incrementPasswordResetAttempts(id: string): number {
-    const row = this.db
-      .prepare(`UPDATE password_resets SET attempts = attempts + 1 WHERE id = ? RETURNING attempts`)
-      .get(id) as unknown as { attempts: number } | undefined;
-    return row?.attempts ?? 0;
-  }
-
-  consumePasswordReset(id: string, nowIso: string): boolean {
-    const result = this.db
-      .prepare(`UPDATE password_resets SET used_at = ? WHERE id = ? AND used_at IS NULL`)
-      .run(nowIso, id);
-    return Number(result.changes) > 0;
-  }
-
-  updateUserPassword(userId: string, passwordHash: string): void {
-    this.db.prepare(`UPDATE users SET password_hash = ? WHERE id = ?`).run(passwordHash, userId);
   }
 
   /* --------------------------- Меню на неделю --------------------------- */

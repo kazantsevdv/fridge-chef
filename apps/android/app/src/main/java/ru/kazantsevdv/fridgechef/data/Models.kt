@@ -322,25 +322,6 @@ data class LogoutResponse(
     val ok: Boolean = true,
 )
 
-@Serializable
-data class ForgotPasswordRequest(
-    val email: String,
-)
-
-@Serializable
-data class ForgotPasswordResponse(
-    val ok: Boolean = true,
-    val delivery: String,
-    val demoCode: String? = null,
-)
-
-@Serializable
-data class ResetPasswordRequest(
-    val email: String,
-    val code: String,
-    val password: String,
-)
 
 const val PASSWORD_MIN_LENGTH = 8
 const val PASSWORD_MAX_LENGTH = 100
-const val RESET_CODE_LENGTH = 6

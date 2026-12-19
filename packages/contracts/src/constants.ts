@@ -67,10 +67,6 @@ export const AUTH_LIMITS = {
   nameMaxLength: 60,
   emailMaxLength: 254,
   sessionTtlDays: 30,
-  /** Восстановление пароля по коду из письма. */
-  resetCodeLength: 6,
-  resetTtlMinutes: 15,
-  resetMaxAttempts: 5,
   /** Сколько единиц лимита списывает попытка входа/регистрации. */
   rateLimitMax: 30,
   rateLimitWindowMs: 10 * 60_000,

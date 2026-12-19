@@ -19,7 +19,6 @@ import ru.kazantsevdv.fridgechef.data.AuthResponse
 import ru.kazantsevdv.fridgechef.data.DEFAULT_LIMITS
 import ru.kazantsevdv.fridgechef.data.DEFAULT_TIME_OPTIONS
 import ru.kazantsevdv.fridgechef.data.Favorite
-import ru.kazantsevdv.fridgechef.data.ForgotPasswordRequest
 import ru.kazantsevdv.fridgechef.data.FridgeApi
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeByQueryRequest
 import ru.kazantsevdv.fridgechef.data.GenerateRecipeRequest
@@ -29,10 +28,8 @@ import ru.kazantsevdv.fridgechef.data.LoginRequest
 import ru.kazantsevdv.fridgechef.data.MetaResponse
 import ru.kazantsevdv.fridgechef.data.PASSWORD_MIN_LENGTH
 import ru.kazantsevdv.fridgechef.data.PendingAction
-import ru.kazantsevdv.fridgechef.data.RESET_CODE_LENGTH
 import ru.kazantsevdv.fridgechef.data.Recipe
 import ru.kazantsevdv.fridgechef.data.RegisterRequest
-import ru.kazantsevdv.fridgechef.data.ResetPasswordRequest
 import ru.kazantsevdv.fridgechef.data.SessionStore
 import ru.kazantsevdv.fridgechef.data.SharedPreferencesSessionStore
 import ru.kazantsevdv.fridgechef.data.ShoppingItem
@@ -46,12 +43,8 @@ data class AuthFormState(
     val email: String = "",
     val password: String = "",
     val name: String = "",
-    val code: String = "",
-    val newPassword: String = "",
     val busy: Boolean = false,
     val error: String? = null,
-    val info: String? = null,
-    val demoCode: String? = null,
 )
 
 data class UiState(
@@ -628,7 +621,7 @@ class AppViewModel @JvmOverloads constructor(
     }
 
     fun setAuthMode(mode: String) {
-        _state.update { it.copy(auth = it.auth.copy(mode = mode, error = null, info = null, demoCode = null, code = "")) }
+        _state.update { it.copy(auth = it.auth.copy(mode = mode, error = null)) }
     }
 
     fun onAuthEmailChange(value: String) {
@@ -641,15 +634,6 @@ class AppViewModel @JvmOverloads constructor(
 
     fun onAuthNameChange(value: String) {
         _state.update { it.copy(auth = it.auth.copy(name = value.take(60))) }
-    }
-
-    fun onAuthCodeChange(value: String) {
-        val digits = value.filter { it.isDigit() }.take(RESET_CODE_LENGTH)
-        _state.update { it.copy(auth = it.auth.copy(code = digits, error = null)) }
-    }
-
-    fun onAuthNewPasswordChange(value: String) {
-        _state.update { it.copy(auth = it.auth.copy(newPassword = value.take(100), error = null)) }
     }
 
     fun submitAuth() {
@@ -669,17 +653,6 @@ class AppViewModel @JvmOverloads constructor(
                 setAuthError("Введите пароль.")
                 return
             }
-            "forgot" -> Unit
-            "reset" -> {
-                if (!Regex("^\\d{$RESET_CODE_LENGTH}$").matches(auth.code)) {
-                    setAuthError("Введите $RESET_CODE_LENGTH-значный код из письма.")
-                    return
-                }
-                if (auth.newPassword.length < PASSWORD_MIN_LENGTH) {
-                    setAuthError("Новый пароль должен быть не короче $PASSWORD_MIN_LENGTH символов.")
-                    return
-                }
-            }
             else -> return
         }
         _state.update { it.copy(auth = it.auth.copy(busy = true, error = null)) }
@@ -688,31 +661,6 @@ class AppViewModel @JvmOverloads constructor(
                 when (auth.mode) {
                     "register" -> applySession(api.register(RegisterRequest(email, auth.password, auth.name.trim())))
                     "login" -> applySession(api.login(LoginRequest(email, auth.password)))
-                    "forgot" -> {
-                        val response = api.forgotPassword(ForgotPasswordRequest(email))
-                        val info = when {
-                            response.delivery == "demo" && response.demoCode != null ->
-                                "Почта на сервере не настроена (демо-режим): код — ${response.demoCode}. Он подставлен ниже и действует 15 минут."
-                            response.delivery == "email" ->
-                                "Если такой email зарегистрирован, мы отправили на него письмо с кодом. Проверьте почту."
-                            else -> "Почта не настроена: код записан в лог сервера."
-                        }
-                        _state.update {
-                            it.copy(
-                                auth = it.auth.copy(
-                                    busy = false,
-                                    mode = "reset",
-                                    password = "",
-                                    code = response.demoCode ?: "",
-                                    newPassword = "",
-                                    info = info,
-                                    demoCode = response.demoCode,
-                                    error = null,
-                                ),
-                            )
-                        }
-                    }
-                    "reset" -> applySession(api.resetPassword(ResetPasswordRequest(email, auth.code, auth.newPassword)))
                 }
             } catch (error: CancellationException) {
                 throw error
