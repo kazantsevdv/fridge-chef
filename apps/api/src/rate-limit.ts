@@ -28,11 +28,16 @@ export class RateLimiter {
     }
     if (bucket.count + cost > this.max) {
       const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+      const windowMinutes = Math.max(1, Math.round(this.windowMs / 60_000));
       throw new ApiError(
         429,
         'RATE_LIMITED',
-        `Слишком много запросов. Попробуйте снова через ${retryAfterSeconds} с.`,
-        { 'retry-after': String(retryAfterSeconds) },
+        `Лимит запросов исчерпан: ${bucket.count} из ${this.max} за ${windowMinutes} мин. Попробуйте снова через ${retryAfterSeconds} с — или подберите рецепт вручную в каталоге без AI.`,
+        {
+          'retry-after': String(retryAfterSeconds),
+          'x-ratelimit-limit': String(this.max),
+          'x-ratelimit-reset': String(Math.ceil(bucket.resetAt / 1000)),
+        },
       );
     }
     bucket.count += cost;

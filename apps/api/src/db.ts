@@ -264,7 +264,84 @@ export class RecipeStore {
         message TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_api_errors_created_at ON api_errors (created_at DESC);
+      CREATE TABLE IF NOT EXISTS response_cache (
+        key TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        hits INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS cache_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        result TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_cache_events_created_at ON cache_events (created_at DESC);
     `);
+  }
+
+  /* --------------------------- Кэш ответов --------------------------- */
+
+  getCacheEntry(key: string, nowIso: string): string | null {
+    const row = this.db
+      .prepare(`SELECT payload_json FROM response_cache WHERE key = ? AND expires_at > ?`)
+      .get(key, nowIso) as unknown as { payload_json: string } | undefined;
+    if (!row) return null;
+    this.db.prepare(`UPDATE response_cache SET hits = hits + 1 WHERE key = ?`).run(key);
+    return row.payload_json;
+  }
+
+  setCacheEntry(input: {
+    key: string;
+    kind: string;
+    payloadJson: string;
+    createdAt: string;
+    expiresAt: string;
+  }): void {
+    this.db
+      .prepare(
+        `INSERT INTO response_cache (key, kind, payload_json, created_at, expires_at, hits)
+         VALUES (?, ?, ?, ?, ?, 0)
+         ON CONFLICT(key) DO UPDATE SET
+           kind = excluded.kind,
+           payload_json = excluded.payload_json,
+           created_at = excluded.created_at,
+           expires_at = excluded.expires_at,
+           hits = 0`,
+      )
+      .run(input.key, input.kind, input.payloadJson, input.createdAt, input.expiresAt);
+  }
+
+  saveCacheEvent(createdAt: string, kind: string, result: string): void {
+    this.db
+      .prepare(`INSERT INTO cache_events (created_at, kind, result) VALUES (?, ?, ?)`)
+      .run(createdAt, kind, result);
+  }
+
+  listCacheEventsInRange(
+    fromIso: string,
+    toIso: string,
+  ): Array<{ createdAt: string; kind: string; result: string }> {
+    const rows = this.db
+      .prepare(
+        `SELECT created_at, kind, result FROM cache_events
+         WHERE created_at >= ? AND created_at <= ? ORDER BY created_at ASC, id ASC`,
+      )
+      .all(fromIso, toIso) as unknown as Array<{ created_at: string; kind: string; result: string }>;
+    return rows.map((row) => ({ createdAt: row.created_at, kind: row.kind, result: row.result }));
+  }
+
+  /** Суммарный расход на LLM за период (по строкам llm_requests). */
+  getLlmCostInRange(fromIso: string, toIso: string): number {
+    const row = this.db
+      .prepare(
+        `SELECT COALESCE(SUM(cost_usd), 0) AS total FROM llm_requests
+         WHERE created_at >= ? AND created_at <= ?`,
+      )
+      .get(fromIso, toIso) as unknown as { total: number } | undefined;
+    return Number(row?.total ?? 0);
   }
 
   /** Сколько обращений к LLM было за конкретный день UTC (для дневного бюджета). */

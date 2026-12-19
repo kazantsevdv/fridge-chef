@@ -3,6 +3,10 @@ export interface LlmJsonRequest {
   user: string;
   temperature: number;
   maxTokens: number;
+  /** Переопределение модели для конкретного вызова (маршрутизация на дешёвую модель). */
+  model?: string;
+  /** Отключение «размышлений» модели для простых операций (быстрее и дешевле). */
+  thinking?: 'disabled' | 'enabled';
 }
 
 export interface LlmJsonResponse {
@@ -37,6 +41,8 @@ export interface LlmChatRequest {
   toolChoice?: 'auto' | 'none';
   temperature: number;
   maxTokens: number;
+  model?: string;
+  thinking?: 'disabled' | 'enabled';
 }
 
 export interface LlmChatResponse {
@@ -169,13 +175,14 @@ export class DeepSeekProvider implements LlmProvider {
           accept: 'application/json',
         },
         body: JSON.stringify({
-          model: this.options.model,
+          model: request.model?.trim() || this.options.model,
           messages: [
             { role: 'system', content: request.system },
             { role: 'user', content: request.user },
           ],
           temperature: request.temperature,
           max_tokens: request.maxTokens,
+          ...(request.thinking ? { thinking: { type: request.thinking } } : {}),
           response_format: { type: 'json_object' },
           stream: false,
         }),
@@ -244,7 +251,7 @@ export class DeepSeekProvider implements LlmProvider {
           accept: 'application/json',
         },
         body: JSON.stringify({
-          model: this.options.model,
+          model: request.model?.trim() || this.options.model,
           messages: toApiMessages(request.messages),
           ...(useTools
             ? {
@@ -261,6 +268,7 @@ export class DeepSeekProvider implements LlmProvider {
             : {}),
           temperature: request.temperature,
           max_tokens: request.maxTokens,
+          ...(request.thinking ? { thinking: { type: request.thinking } } : {}),
           stream: false,
         }),
         signal,

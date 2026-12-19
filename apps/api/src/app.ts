@@ -23,8 +23,11 @@ import {
   type MetaResponse,
   type ShoppingListResponse,
 } from '@fridge-chef/contracts';
+import { DailyCostBudgetProvider } from './ai/budget.js';
 import { RecipeService } from './ai/recipe-service.js';
 import type { LlmProvider } from './ai/provider.js';
+import { QueuedProvider, ResilientProvider } from './ai/resilience.js';
+import { ModelRoutingProvider } from './ai/routing.js';
 import { AssistantService } from './assistant/service.js';
 import type { Catalog } from './catalog.js';
 import { resolveMonitoringConfig, type AppConfig } from './config.js';
@@ -95,17 +98,58 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     appVersion: config.appVersion,
     aiDailyLimit: config.aiDailyLimit,
   });
-  const observedProvider = new InstrumentedProvider(
-    new FaultInjectingProvider(provider, faults),
-    metrics,
+  const cacheConfig = {
+    enabled: config.cache?.enabled ?? true,
+    ttlMs: config.cache?.ttlMs ?? 24 * 60 * 60_000,
+  };
+  const queueConfig = {
+    maxConcurrent: config.queue?.maxConcurrent ?? 4,
+    maxQueue: config.queue?.maxQueue ?? 100,
+    waitTimeoutMs: config.queue?.waitTimeoutMs ?? 15_000,
+  };
+  const routedProvider = config.deepseek.cheapModel
+    ? new ModelRoutingProvider(
+        provider,
+        config.deepseek.cheapModel,
+        config.deepseek.cheapOperations ?? monitoringConfig.cheapOperations,
+      )
+    : provider;
+  const faultedProvider = new FaultInjectingProvider(routedProvider, faults);
+  const costGuardedProvider = new DailyCostBudgetProvider(
+    faultedProvider,
     store,
-    monitoringConfig,
+    monitoringConfig.dailyBudgetUsd,
   );
+  const resilientProvider = new ResilientProvider(costGuardedProvider, {
+    timeoutMs: config.deepseek.timeoutMs,
+    maxRetries: config.deepseek.maxRetries ?? 0,
+    retryBackoffMs: config.deepseek.retryBackoffMs ?? 200,
+    onRetry: (operation, reason) => metrics.observeRetry(operation, reason),
+  });
+  const queuedProvider = new QueuedProvider(resilientProvider, {
+    ...queueConfig,
+    onState: (active, waiting) => metrics.setQueueState(active, waiting),
+    onRejected: (reason) => metrics.observeQueueRejected(reason),
+  });
+  const observedProvider = new InstrumentedProvider(queuedProvider, metrics, store, monitoringConfig);
 
   const rateLimiter = deps.rateLimiter ?? new RateLimiter(config.aiRateLimit.max, config.aiRateLimit.windowMs);
   const apiRateLimiter =
     deps.apiRateLimiter ?? new RateLimiter(config.apiRateLimit.max, config.apiRateLimit.windowMs);
-  const service = new RecipeService({ catalog, store, provider: observedProvider });
+  const service = new RecipeService({
+    catalog,
+    store,
+    provider: observedProvider,
+    cache: cacheConfig,
+    onCacheEvent: (kind, result) => {
+      metrics.observeCacheEvent(kind, result);
+      try {
+        store.saveCacheEvent(new Date().toISOString(), kind, result);
+      } catch {
+        // Метрики кэша не должны ломать основной запрос.
+      }
+    },
+  });
   const rag = new KnowledgeBase(catalog);
   const assistant = new AssistantService({ catalog, store, rag, provider: observedProvider });
   const startedAt = new Date().toISOString();

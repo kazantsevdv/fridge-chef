@@ -100,6 +100,72 @@ export class Catalog {
     return null;
   }
 
+  /**
+   * Детерминированно находит упоминания продуктов в свободной фразе (для работы без LLM):
+   * точные алиасы, многословные названия и грубый стеммер для падежей.
+   */
+  findIngredientMentions(text: string, limit = 15): Array<{ id: string; name: string }> {
+    const tokens = normalizeIngredientText(text)
+      .split(' ')
+      .filter((token) => token.length >= 3);
+    if (tokens.length === 0) return [];
+    const found: Array<{ id: string; name: string }> = [];
+    const seen = new Set<string>();
+    const noiseWords = new Set([
+      'суп', 'салат', 'соус', 'каша', 'десерт', 'закуска', 'напиток', 'выпечка', 'блюдо',
+      'завтрак', 'обед', 'ужин', 'перекус',
+    ]);
+    const add = (id: string, token?: string): void => {
+      if (token && noiseWords.has(token)) return;
+      if (seen.has(id) || found.length >= limit) return;
+      const entry = this.entriesById.get(id);
+      if (!entry || entry.pantry) return;
+      seen.add(id);
+      const name = entry.name ? `${entry.name[0]!.toLowerCase()}${entry.name.slice(1)}` : id;
+      found.push({ id, name });
+    };
+
+    let index = 0;
+    while (index < tokens.length && found.length < limit) {
+      let matchedLength = 0;
+      for (let length = Math.min(3, tokens.length - index); length >= 2; length -= 1) {
+        const phrase = tokens.slice(index, index + length).join(' ');
+        const id = this.aliasToId.get(phrase);
+        if (id) {
+          add(id, phrase);
+          matchedLength = length;
+          break;
+        }
+      }
+      if (matchedLength > 0) {
+        index += matchedLength;
+        continue;
+      }
+      const token = tokens[index]!;
+      const direct = this.aliasToId.get(token);
+      if (direct) {
+        add(direct, token);
+      } else if (!noiseWords.has(token)) {
+        const stem = stemRu(token);
+        if (stem.length >= 4) {
+          const stemmed = this.stemToIds.get(stem);
+          if (stemmed && stemmed.size === 1) add([...stemmed][0]!, token);
+          else if (stemmed && stemmed.size > 1) {
+            // Неоднозначный стем — берём только если среди кандидатов есть точное слово с тем же началом.
+            const exactPrefix = [...stemmed].filter((id) => {
+              const entry = this.entriesById.get(id);
+              if (!entry) return false;
+              return normalizeIngredientText(entry.name).startsWith(stem);
+            });
+            if (exactPrefix.length === 1) add(exactPrefix[0]!, token);
+          }
+        }
+      }
+      index += 1;
+    }
+    return found;
+  }
+
   isPantry(name: string): boolean {
     const normalized = normalizeIngredientText(name);
     const id = this.resolveIngredientId(name);

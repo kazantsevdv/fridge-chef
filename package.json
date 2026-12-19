@@ -19,6 +19,7 @@
     "test": "npm run build:libs && npm run test -w @fridge-chef/contracts && npm run test -w @fridge-chef/api-client && npm run test -w @fridge-chef/api && npm run test:monitoring",
     "test:monitoring": "node --test tools/monitoring/*.test.mjs",
     "monitor:agent": "node tools/monitoring/agent.mjs",
+    "load:test": "node tools/load/load-test.mjs",
     "catalog:fetch": "tsx tools/catalog/fetch-pages.ts",
     "catalog:extract": "tsx tools/catalog/extract.ts",
     "catalog:dictionary": "tsx tools/catalog/build-dictionary.ts",

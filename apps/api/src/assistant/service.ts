@@ -124,6 +124,13 @@ function mapProviderError(error: unknown): ApiError | null {
       'Дневной лимит обращений к AI исчерпан. Попробуйте завтра — каталог, избранное и список покупок остаются доступны.',
     );
   }
+  if (error instanceof Error && error.name === 'LlmOverloadedError') {
+    return new ApiError(
+      503,
+      'AI_OVERLOADED',
+      'Сервис сейчас перегружен. Попробуйте ещё раз через несколько секунд.',
+    );
+  }
   if (error instanceof LlmUnavailableError) {
     return new ApiError(502, 'AI_UNAVAILABLE', 'AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.');
   }

@@ -10,7 +10,12 @@ export interface MonitoringConfig {
   /** Цена за 1M входных/выходных токенов модели, USD (настраивается под тариф). */
   inputPricePerMillionUsd: number;
   outputPricePerMillionUsd: number;
-  /** Дневной бюджет расходов на модель, USD. */
+  /** Дешёвая модель для простых операций и её тариф (USD за 1M токенов). */
+  cheapModel: string;
+  cheapOperations: string[];
+  cheapInputPricePerMillionUsd: number;
+  cheapOutputPricePerMillionUsd: number;
+  /** Дневной бюджет расходов на модель, USD (0 — не ограничивать). */
   dailyBudgetUsd: number;
   /** Порог доли ошибок LLM за окно алерта (0..1). */
   errorRateThreshold: number;
@@ -35,7 +40,14 @@ export interface AppConfig {
     apiKey: string;
     baseUrl: string;
     model: string;
+    /** Более дешёвая модель для простых операций (пусто — не переключать). */
+    cheapModel?: string;
+    /** Операции, которые идут на дешёвую модель (по умолчанию select, parse_query). */
+    cheapOperations?: string[];
     timeoutMs: number;
+    /** Количество повторных попыток при таймауте/сетевой ошибке/5xx (0 — без повторов). */
+    maxRetries?: number;
+    retryBackoffMs?: number;
   };
   /** Лимит AI-эндпоинтов на IP (POST /recipes = 1, POST /recipes/query = 2 единицы). */
   aiRateLimit: {
@@ -49,6 +61,17 @@ export interface AppConfig {
   };
   /** Глобальный дневной лимит обращений к LLM (0 — без лимита). */
   aiDailyLimit: number;
+  /** Кэш повторяющихся ответов (по умолчанию включён). */
+  cache?: {
+    enabled: boolean;
+    ttlMs: number;
+  };
+  /** Очередь обращений к модели при одновременных запросах. */
+  queue?: {
+    maxConcurrent: number;
+    maxQueue: number;
+    waitTimeoutMs: number;
+  };
   /** Настройки мониторинга; в тестах можно не задавать — подставятся значения по умолчанию. */
   monitoring?: Partial<MonitoringConfig>;
 }
@@ -58,6 +81,10 @@ export const DEFAULT_MONITORING_CONFIG: Omit<MonitoringConfig, 'reportsDir'> = {
   prometheusTimeoutMs: 3000,
   inputPricePerMillionUsd: 0.27,
   outputPricePerMillionUsd: 1.1,
+  cheapModel: 'deepseek-flash',
+  cheapOperations: ['select', 'parse_query'],
+  cheapInputPricePerMillionUsd: 0.27,
+  cheapOutputPricePerMillionUsd: 1.1,
   dailyBudgetUsd: 5,
   errorRateThreshold: 0.2,
   minRequestsForErrorAlert: 3,
@@ -73,6 +100,9 @@ export function resolveMonitoringConfig(
   const partial = config.monitoring ?? {};
   const priceInput = parseNonNegativeNumber(env.LLM_PRICE_INPUT_PER_1M_USD, undefined);
   const priceOutput = parseNonNegativeNumber(env.LLM_PRICE_OUTPUT_PER_1M_USD, undefined);
+  const cheapPriceInput = parseNonNegativeNumber(env.LLM_CHEAP_PRICE_INPUT_PER_1M_USD, undefined);
+  const cheapPriceOutput = parseNonNegativeNumber(env.LLM_CHEAP_PRICE_OUTPUT_PER_1M_USD, undefined);
+  const envCheapOperations = env.DEEPSEEK_CHEAP_OPERATIONS?.trim();
   return {
     prometheusUrl: (partial.prometheusUrl ?? env.PROMETHEUS_URL ?? DEFAULT_MONITORING_CONFIG.prometheusUrl)
       .trim()
@@ -83,6 +113,22 @@ export function resolveMonitoringConfig(
       partial.inputPricePerMillionUsd ?? priceInput ?? DEFAULT_MONITORING_CONFIG.inputPricePerMillionUsd,
     outputPricePerMillionUsd:
       partial.outputPricePerMillionUsd ?? priceOutput ?? DEFAULT_MONITORING_CONFIG.outputPricePerMillionUsd,
+    cheapModel:
+      partial.cheapModel ??
+      env.DEEPSEEK_CHEAP_MODEL?.trim() ??
+      DEFAULT_MONITORING_CONFIG.cheapModel,
+    cheapOperations: partial.cheapOperations ??
+      (envCheapOperations
+        ? envCheapOperations.split(',').map((item) => item.trim()).filter(Boolean)
+        : DEFAULT_MONITORING_CONFIG.cheapOperations),
+    cheapInputPricePerMillionUsd:
+      partial.cheapInputPricePerMillionUsd ??
+      cheapPriceInput ??
+      DEFAULT_MONITORING_CONFIG.cheapInputPricePerMillionUsd,
+    cheapOutputPricePerMillionUsd:
+      partial.cheapOutputPricePerMillionUsd ??
+      cheapPriceOutput ??
+      DEFAULT_MONITORING_CONFIG.cheapOutputPricePerMillionUsd,
     dailyBudgetUsd: partial.dailyBudgetUsd ?? DEFAULT_MONITORING_CONFIG.dailyBudgetUsd,
     errorRateThreshold: partial.errorRateThreshold ?? DEFAULT_MONITORING_CONFIG.errorRateThreshold,
     minRequestsForErrorAlert:
@@ -132,6 +178,20 @@ function parseNonNegativeNumber(value: string | undefined, fallback: number | un
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
+function parseBool(value: string | undefined, fallback: boolean): boolean {
+  if (value === undefined || value.trim() === '') return fallback;
+  const normalized = value.trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
+  if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
+  return fallback;
+}
+
+function parseList(value: string | undefined): string[] | undefined {
+  if (value === undefined) return undefined;
+  const items = value.split(',').map((item) => item.trim()).filter(Boolean);
+  return items.length > 0 ? items : undefined;
+}
+
 function pickExistingDir(explicit: string | undefined, candidates: string[], fallback: string): string {
   if (explicit) return resolve(explicit);
   for (const candidate of candidates) {
@@ -164,7 +224,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
       apiKey: (env.DEEPSEEK_API_KEY ?? '').trim(),
       baseUrl: (env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com').replace(/\/+$/, ''),
       model: env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat',
-      timeoutMs: parsePositiveInt(env.AI_TIMEOUT_MS, 60_000),
+      cheapModel: env.DEEPSEEK_CHEAP_MODEL?.trim() || 'deepseek-flash',
+      cheapOperations: parseList(env.DEEPSEEK_CHEAP_OPERATIONS) ?? ['select', 'parse_query'],
+      timeoutMs: parsePositiveInt(env.AI_TIMEOUT_MS, 20_000),
+      maxRetries: parseNonNegativeInt(env.AI_MAX_RETRIES, 2),
+      retryBackoffMs: parseNonNegativeInt(env.AI_RETRY_BACKOFF_MS, 300),
     },
     aiRateLimit: {
       max: parsePositiveInt(env.AI_RATE_LIMIT_MAX ?? env.RATE_LIMIT_MAX, 12),
@@ -175,7 +239,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
       windowMs: parsePositiveInt(env.API_RATE_LIMIT_WINDOW_MS, 60_000),
     },
     aiDailyLimit: parseNonNegativeInt(env.AI_DAILY_LIMIT, 300),
+    cache: {
+      enabled: parseBool(env.AI_CACHE_ENABLED, true),
+      ttlMs: parsePositiveInt(env.AI_CACHE_TTL_MS, 24 * 60 * 60_000),
+    },
+    queue: {
+      maxConcurrent: parsePositiveInt(env.AI_MAX_CONCURRENCY, 4),
+      maxQueue: parseNonNegativeInt(env.AI_QUEUE_MAX, 100),
+      waitTimeoutMs: parsePositiveInt(env.AI_QUEUE_TIMEOUT_MS, 15_000),
+    },
     monitoring: {
+      cheapModel: env.DEEPSEEK_CHEAP_MODEL?.trim() || DEFAULT_MONITORING_CONFIG.cheapModel,
+      cheapOperations: parseList(env.DEEPSEEK_CHEAP_OPERATIONS) ?? [...DEFAULT_MONITORING_CONFIG.cheapOperations],
+      cheapInputPricePerMillionUsd:
+        parseNonNegativeNumber(env.LLM_CHEAP_PRICE_INPUT_PER_1M_USD, undefined) ??
+        DEFAULT_MONITORING_CONFIG.cheapInputPricePerMillionUsd,
+      cheapOutputPricePerMillionUsd:
+        parseNonNegativeNumber(env.LLM_CHEAP_PRICE_OUTPUT_PER_1M_USD, undefined) ??
+        DEFAULT_MONITORING_CONFIG.cheapOutputPricePerMillionUsd,
       prometheusUrl: env.PROMETHEUS_URL?.trim() || DEFAULT_MONITORING_CONFIG.prometheusUrl,
       prometheusTimeoutMs: parsePositiveInt(env.PROMETHEUS_TIMEOUT_MS, DEFAULT_MONITORING_CONFIG.prometheusTimeoutMs),
       reportsDir: env.MONITORING_REPORTS_DIR?.trim() || resolve(dataDir, 'reports'),

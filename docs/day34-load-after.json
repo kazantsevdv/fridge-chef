@@ -1,0 +1,305 @@
+{
+  "generatedAt": "2026-12-19T12:51:11.953Z",
+  "baseUrl": "http://127.0.0.1:18080",
+  "health": {
+    "status": "ok",
+    "version": "dev",
+    "catalogSize": 1301,
+    "catalogVersion": "2026-12-14.1301",
+    "time": "2026-12-19T12:50:35.658Z"
+  },
+  "scenarios": [
+    {
+      "name": "sequential_20_unique",
+      "elapsedMs": 30741,
+      "metricsDelta": {
+        "llmRequests": 23,
+        "llmErrors": 0,
+        "promptTokens": 19771,
+        "completionTokens": 4291,
+        "totalTokens": 24062,
+        "costUsd": 0.01005827,
+        "apiErrors": 0,
+        "cacheHits": 0,
+        "cacheMisses": 20,
+        "cacheCoalesced": 0
+      },
+      "total": 20,
+      "ok": 20,
+      "failed": 0,
+      "statuses": {
+        "201": 20
+      },
+      "latencyMs": {
+        "avg": 1537.1,
+        "p50": 960,
+        "p95": 3326.4,
+        "max": 3562
+      },
+      "sample": [
+        {
+          "status": 201,
+          "title": "Сыр в тесте",
+          "source": "catalog"
+        },
+        {
+          "status": 201,
+          "title": "Салат из моркови и свежей капусты",
+          "source": "catalog"
+        },
+        {
+          "status": 201,
+          "title": "Пилав",
+          "source": "catalog"
+        }
+      ]
+    },
+    {
+      "name": "sequential_20_repeat",
+      "elapsedMs": 15,
+      "metricsDelta": {
+        "llmRequests": 0,
+        "llmErrors": 0,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0,
+        "costUsd": 0,
+        "apiErrors": 0,
+        "cacheHits": 20,
+        "cacheMisses": 0,
+        "cacheCoalesced": 0
+      },
+      "total": 20,
+      "ok": 20,
+      "failed": 0,
+      "statuses": {
+        "201": 20
+      },
+      "latencyMs": {
+        "avg": 0.8,
+        "p50": 1,
+        "p95": 1,
+        "max": 1
+      }
+    },
+    {
+      "name": "parallel_20_mixed",
+      "elapsedMs": 2501,
+      "metricsDelta": {
+        "llmRequests": 10,
+        "llmErrors": 0,
+        "promptTokens": 11733,
+        "completionTokens": 482,
+        "totalTokens": 12215,
+        "costUsd": 0.00369811,
+        "apiErrors": 0,
+        "cacheHits": 0,
+        "cacheMisses": 10,
+        "cacheCoalesced": 10
+      },
+      "total": 20,
+      "ok": 20,
+      "failed": 0,
+      "statuses": {
+        "201": 20
+      },
+      "latencyMs": {
+        "avg": 1410.1,
+        "p50": 1457,
+        "p95": 2499,
+        "max": 2499
+      }
+    },
+    {
+      "name": "offline_model_fault",
+      "elapsedMs": 3021,
+      "metricsDelta": {
+        "llmRequests": 5,
+        "llmErrors": 5,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0,
+        "costUsd": 0,
+        "apiErrors": 2,
+        "cacheHits": 0,
+        "cacheMisses": 4,
+        "cacheCoalesced": 0
+      },
+      "checks": [
+        {
+          "kind": "recipe_with_candidates",
+          "status": 201,
+          "source": "catalog",
+          "aiUsed": false,
+          "title": "Сыр в тесте"
+        },
+        {
+          "kind": "phrase_query",
+          "status": 201,
+          "source": "catalog",
+          "aiUsed": false,
+          "title": "Лук жареный",
+          "parsed": {
+            "ingredients": [
+              "курица",
+              "картофель",
+              "лук"
+            ],
+            "timeMinutes": 30,
+            "servings": 2,
+            "note": "без духовки, суп"
+          }
+        },
+        {
+          "kind": "recipe_without_candidates",
+          "status": 502,
+          "error": {
+            "code": "AI_UNAVAILABLE",
+            "message": "AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.",
+            "requestId": "req_3c47d0d014fd472f"
+          }
+        },
+        {
+          "kind": "assistant_chat",
+          "status": 502,
+          "error": {
+            "code": "AI_UNAVAILABLE",
+            "message": "AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.",
+            "requestId": "req_3a89c4b64b4b46fb"
+          }
+        }
+      ]
+    }
+  ],
+  "finalSummary": {
+    "requests": {
+      "total": 38,
+      "success": 33,
+      "errors": 5,
+      "errorRate": 0.1316,
+      "retries": 0
+    },
+    "tokens": {
+      "prompt": 31504,
+      "completion": 4773,
+      "total": 36277
+    },
+    "cost": {
+      "totalUsd": 0.01375638,
+      "avgPerRequestUsd": 0.00036201
+    },
+    "latency": {
+      "avgMs": 1255.2,
+      "p50Ms": 856.5,
+      "p95Ms": 2576.6,
+      "p99Ms": 3047.5,
+      "maxMs": 3312
+    },
+    "errorsByType": {
+      "unavailable": 5
+    },
+    "byOperation": [
+      {
+        "operation": "select",
+        "requests": 28,
+        "errors": 2,
+        "retries": 0,
+        "tokens": 29959,
+        "costUsd": 0.00913058,
+        "avgLatencyMs": 1019.2,
+        "p95LatencyMs": 1992.8
+      },
+      {
+        "operation": "generate",
+        "requests": 8,
+        "errors": 1,
+        "retries": 0,
+        "tokens": 6318,
+        "costUsd": 0.0046258,
+        "avgLatencyMs": 2244.8,
+        "p95LatencyMs": 3061.7
+      },
+      {
+        "operation": "parse_query",
+        "requests": 1,
+        "errors": 1,
+        "retries": 0,
+        "tokens": 0,
+        "costUsd": 0,
+        "avgLatencyMs": 602,
+        "p95LatencyMs": 602
+      },
+      {
+        "operation": "assistant_step",
+        "requests": 1,
+        "errors": 1,
+        "retries": 0,
+        "tokens": 0,
+        "costUsd": 0,
+        "avgLatencyMs": 601,
+        "p95LatencyMs": 601
+      }
+    ],
+    "byModel": [
+      {
+        "model": "deepseek-flash",
+        "requests": 33,
+        "errors": 0,
+        "costUsd": 0.01375638,
+        "tokens": 36277
+      },
+      {
+        "model": "unknown",
+        "requests": 5,
+        "errors": 5,
+        "costUsd": 0,
+        "tokens": 0
+      }
+    ],
+    "budget": {
+      "day": "2026-12-19",
+      "calls": 33,
+      "callLimit": 300,
+      "callsUtilization": 0.11,
+      "callsExceeded": false,
+      "costUsd": 0.01375638,
+      "dailyBudgetUsd": 5,
+      "costUtilization": 0.0028,
+      "costExceeded": false
+    },
+    "cache": {
+      "hits": 20,
+      "misses": 34,
+      "coalesced": 10,
+      "servedWithoutLlm": 30,
+      "hitRate": 0.4688,
+      "byKind": [
+        {
+          "kind": "generate",
+          "hits": 20,
+          "misses": 33,
+          "coalesced": 10
+        },
+        {
+          "kind": "parse_query",
+          "hits": 0,
+          "misses": 1,
+          "coalesced": 0
+        }
+      ]
+    },
+    "apiErrors": {
+      "total": 2,
+      "serverErrors": 2,
+      "byCode": {
+        "AI_UNAVAILABLE": 2
+      }
+    },
+    "prometheus": {
+      "configured": false,
+      "reachable": false,
+      "apiTargetUp": null,
+      "error": null
+    }
+  }
+}

@@ -29,6 +29,10 @@ export class MetricsRegistry {
   readonly apiRequestsTotal: Counter<'method' | 'route' | 'status'>;
   readonly apiRequestDurationSeconds: Histogram<'method' | 'route' | 'status'>;
   readonly apiErrorsTotal: Counter<'code' | 'status'>;
+  readonly cacheEventsTotal: Counter<'kind' | 'result'>;
+  readonly llmQueueRejectedTotal: Counter<'reason'>;
+  readonly llmInflight: Gauge;
+  readonly llmQueueWaiting: Gauge;
   readonly dailyCalls: Gauge<'limit'>;
   readonly dailyCostUsd: Gauge;
   readonly serviceInfo: Gauge<'version'>;
@@ -90,6 +94,28 @@ export class MetricsRegistry {
       name: 'fridge_api_errors_total',
       help: 'Ошибочные ответы API по коду ошибки и HTTP-статусу',
       labelNames: ['code', 'status'],
+      registers: [this.registry],
+    });
+    this.cacheEventsTotal = new Counter({
+      name: 'fridge_cache_events_total',
+      help: 'События кэша ответов: попадания, промахи и склейка одновременных запросов',
+      labelNames: ['kind', 'result'],
+      registers: [this.registry],
+    });
+    this.llmQueueRejectedTotal = new Counter({
+      name: 'fridge_llm_queue_rejected_total',
+      help: 'Запросы к модели, отклонённые очередью (переполнение или таймаут ожидания)',
+      labelNames: ['reason'],
+      registers: [this.registry],
+    });
+    this.llmInflight = new Gauge({
+      name: 'fridge_llm_inflight',
+      help: 'Текущее число обращений к модели в работе',
+      registers: [this.registry],
+    });
+    this.llmQueueWaiting = new Gauge({
+      name: 'fridge_llm_queue_waiting',
+      help: 'Текущее число запросов, ожидающих очередь к модели',
       registers: [this.registry],
     });
     this.dailyCalls = new Gauge({
@@ -160,6 +186,19 @@ export class MetricsRegistry {
 
   observeToolCall(tool: string, status: string): void {
     this.assistantToolCallsTotal.inc({ tool, status });
+  }
+
+  observeCacheEvent(kind: string, result: 'hit' | 'miss' | 'coalesced'): void {
+    this.cacheEventsTotal.inc({ kind, result });
+  }
+
+  setQueueState(active: number, waiting: number): void {
+    this.llmInflight.set(active);
+    this.llmQueueWaiting.set(waiting);
+  }
+
+  observeQueueRejected(reason: 'queue_full' | 'queue_timeout'): void {
+    this.llmQueueRejectedTotal.inc({ reason });
   }
 
   observeApiRequest(input: ApiRequestMetricLabels & { durationSeconds: number }): void {

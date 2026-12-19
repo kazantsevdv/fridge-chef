@@ -580,13 +580,38 @@ test('POST /recipes/query: ремонтный ретрай разбора фра
   }
 });
 
-test('POST /recipes/query: AI недоступен на разборе → 502 AI_UNAVAILABLE', async () => {
+test('POST /recipes/query: AI недоступен → детерминированный разбор и рецепт из каталога', async () => {
+  const ctx = setup([
+    { error: new LlmUnavailableError('down') },
+    { error: new LlmUnavailableError('down') },
+  ]);
+  try {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/recipes/query',
+      payload: { query: 'Хочу суп на час, есть курица и картофель' },
+    });
+    assert.equal(response.statusCode, 201);
+    const body = RecipeQueryResponseSchema.parse(response.json());
+    assert.deepEqual(body.parsed.ingredients, ['курица', 'картофель']);
+    assert.equal(body.parsed.timeMinutes, 60);
+    assert.equal(body.parsed.servings, 2);
+    assert.equal(body.recipe.source, 'catalog');
+    assert.equal(body.recipe.catalog?.id, 'wb-soup');
+    assert.equal(body.recipe.meta.aiUsed, false);
+    assert.equal(ctx.store.count(), 1);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /recipes/query: AI недоступен и фраза без продуктов → 502 AI_UNAVAILABLE', async () => {
   const ctx = setup([{ error: new LlmUnavailableError('down') }]);
   try {
     const response = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/recipes/query',
-      payload: { query: 'Хочу суп, есть курица и картофель' },
+      payload: { query: 'Хочу что-нибудь вкусное' },
     });
     assert.equal(response.statusCode, 502);
     assert.equal(ErrorResponseSchema.parse(response.json()).error.code, 'AI_UNAVAILABLE');

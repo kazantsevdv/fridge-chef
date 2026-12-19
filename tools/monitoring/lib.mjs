@@ -119,6 +119,12 @@ export function buildSummaryReport(summary) {
   lines.push(
     `Задержка ответа: avg ${formatMs(latency.avgMs)}, p50 ${formatMs(latency.p50Ms)}, p95 ${formatMs(latency.p95Ms)}, p99 ${formatMs(latency.p99Ms)}, max ${formatMs(latency.maxMs)}`,
   );
+  if (summary.cache) {
+    const cache = summary.cache;
+    lines.push(
+      `Кэш ответов: попаданий ${cache.hits ?? 0}, склеено одновременных ${cache.coalesced ?? 0}, промахов ${cache.misses ?? 0}, доля без LLM ${formatPercent(cache.hitRate ?? 0)}`,
+    );
+  }
 
   const ops = summary.byOperation || [];
   if (ops.length > 0) {
@@ -361,6 +367,11 @@ export function answerQuestion(question, summary, alerts = null) {
         ? `Самые дорогие запросы: ${expensive.slice(0, 3).map(describeRequest).join('; ')}.`
         : 'Самых дорогих запросов нет (за период не было обращений к модели).',
     );
+    if (summary.cache) {
+      lines.push(
+        `Кэш: попаданий ${summary.cache.hits ?? 0}, склеено ${summary.cache.coalesced ?? 0}, промахов ${summary.cache.misses ?? 0}, без вызова LLM ${formatPercent(summary.cache.hitRate ?? 0)}.`,
+      );
+    }
   }
 
   if (wantsLatency) {

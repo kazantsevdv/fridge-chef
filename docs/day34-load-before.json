@@ -1,0 +1,273 @@
+{
+  "generatedAt": "2026-12-19T12:48:44.177Z",
+  "baseUrl": "http://127.0.0.1:18082",
+  "health": {
+    "status": "ok",
+    "version": "dev",
+    "catalogSize": 1301,
+    "catalogVersion": "2026-12-14.1301",
+    "time": "2026-12-19T12:47:16.013Z"
+  },
+  "scenarios": [
+    {
+      "name": "sequential_20_unique",
+      "elapsedMs": 40528,
+      "metricsDelta": {
+        "llmRequests": 26,
+        "llmErrors": 0,
+        "promptTokens": 42768,
+        "completionTokens": 6294,
+        "totalTokens": 49062,
+        "costUsd": 0.01847076,
+        "apiErrors": 0,
+        "cacheHits": 0,
+        "cacheMisses": 0
+      },
+      "total": 20,
+      "ok": 20,
+      "failed": 0,
+      "statuses": {
+        "201": 20
+      },
+      "latencyMs": {
+        "avg": 2026.4,
+        "p50": 1719,
+        "p95": 3728.2,
+        "max": 4036
+      },
+      "sample": [
+        {
+          "status": 201,
+          "title": "Сыр в тесте",
+          "source": "catalog"
+        },
+        {
+          "status": 201,
+          "title": "Салат из моркови и свежей капусты",
+          "source": "catalog"
+        },
+        {
+          "status": 201,
+          "title": "Плов с курицей и морковью",
+          "source": "generated"
+        }
+      ]
+    },
+    {
+      "name": "sequential_20_repeat",
+      "elapsedMs": 42993,
+      "metricsDelta": {
+        "llmRequests": 26,
+        "llmErrors": 0,
+        "promptTokens": 42768,
+        "completionTokens": 6721,
+        "totalTokens": 49489,
+        "costUsd": 0.01894046,
+        "apiErrors": 0,
+        "cacheHits": 0,
+        "cacheMisses": 0
+      },
+      "total": 20,
+      "ok": 20,
+      "failed": 0,
+      "statuses": {
+        "201": 20
+      },
+      "latencyMs": {
+        "avg": 2149.7,
+        "p50": 1861.5,
+        "p95": 3768.2,
+        "max": 3790
+      }
+    },
+    {
+      "name": "parallel_20_mixed",
+      "elapsedMs": 4617,
+      "metricsDelta": {
+        "llmRequests": 26,
+        "llmErrors": 0,
+        "promptTokens": 55252,
+        "completionTokens": 4274,
+        "totalTokens": 59526,
+        "costUsd": 0.01961944,
+        "apiErrors": 0,
+        "cacheHits": 0,
+        "cacheMisses": 0
+      },
+      "total": 20,
+      "ok": 20,
+      "failed": 0,
+      "statuses": {
+        "201": 20
+      },
+      "latencyMs": {
+        "avg": 1880.4,
+        "p50": 1031.5,
+        "p95": 4038.3,
+        "max": 4614
+      }
+    },
+    {
+      "name": "offline_model_fault",
+      "elapsedMs": 9,
+      "metricsDelta": {
+        "llmRequests": 4,
+        "llmErrors": 4,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0,
+        "costUsd": 0,
+        "apiErrors": 3,
+        "cacheHits": 0,
+        "cacheMisses": 0
+      },
+      "checks": [
+        {
+          "kind": "recipe_with_candidates",
+          "status": 201,
+          "source": "catalog",
+          "aiUsed": false,
+          "title": "Сыр в тесте"
+        },
+        {
+          "kind": "phrase_query",
+          "status": 502,
+          "error": {
+            "code": "AI_UNAVAILABLE",
+            "message": "AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.",
+            "requestId": "req_8f1248ebb8fd44ad"
+          }
+        },
+        {
+          "kind": "recipe_without_candidates",
+          "status": 502,
+          "error": {
+            "code": "AI_UNAVAILABLE",
+            "message": "AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.",
+            "requestId": "req_713b27e95b0845b9"
+          }
+        },
+        {
+          "kind": "assistant_chat",
+          "status": 502,
+          "error": {
+            "code": "AI_UNAVAILABLE",
+            "message": "AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.",
+            "requestId": "req_270185559d1d4449"
+          }
+        }
+      ]
+    }
+  ],
+  "finalSummary": {
+    "requests": {
+      "total": 82,
+      "success": 78,
+      "errors": 4,
+      "errorRate": 0.0488,
+      "retries": 0
+    },
+    "tokens": {
+      "prompt": 140788,
+      "completion": 17289,
+      "total": 158077
+    },
+    "cost": {
+      "totalUsd": 0.05703066,
+      "avgPerRequestUsd": 0.0006955
+    },
+    "latency": {
+      "avgMs": 1472.6,
+      "p50Ms": 1023,
+      "p95Ms": 2938.8,
+      "p99Ms": 3550.3,
+      "maxMs": 3765
+    },
+    "errorsByType": {
+      "unavailable": 4
+    },
+    "byOperation": [
+      {
+        "operation": "select",
+        "requests": 53,
+        "errors": 1,
+        "retries": 0,
+        "tokens": 129650,
+        "costUsd": 0.03717512,
+        "avgLatencyMs": 930.1,
+        "p95LatencyMs": 1220.2
+      },
+      {
+        "operation": "generate",
+        "requests": 27,
+        "errors": 1,
+        "retries": 0,
+        "tokens": 28427,
+        "costUsd": 0.01985554,
+        "avgLatencyMs": 2646.5,
+        "p95LatencyMs": 3406.7
+      },
+      {
+        "operation": "parse_query",
+        "requests": 1,
+        "errors": 1,
+        "retries": 0,
+        "tokens": 0,
+        "costUsd": 0,
+        "avgLatencyMs": 0,
+        "p95LatencyMs": 0
+      },
+      {
+        "operation": "assistant_step",
+        "requests": 1,
+        "errors": 1,
+        "retries": 0,
+        "tokens": 0,
+        "costUsd": 0,
+        "avgLatencyMs": 0,
+        "p95LatencyMs": 0
+      }
+    ],
+    "byModel": [
+      {
+        "model": "deepseek-flash",
+        "requests": 78,
+        "errors": 0,
+        "costUsd": 0.05703066,
+        "tokens": 158077
+      },
+      {
+        "model": "unknown",
+        "requests": 4,
+        "errors": 4,
+        "costUsd": 0,
+        "tokens": 0
+      }
+    ],
+    "budget": {
+      "day": "2026-12-19",
+      "calls": 78,
+      "callLimit": 300,
+      "callsUtilization": 0.26,
+      "callsExceeded": false,
+      "costUsd": 0.05703066,
+      "dailyBudgetUsd": 5,
+      "costUtilization": 0.0114,
+      "costExceeded": false
+    },
+    "cache": null,
+    "apiErrors": {
+      "total": 3,
+      "serverErrors": 3,
+      "byCode": {
+        "AI_UNAVAILABLE": 3
+      }
+    },
+    "prometheus": {
+      "configured": false,
+      "reachable": false,
+      "apiTargetUp": null,
+      "error": null
+    }
+  }
+}

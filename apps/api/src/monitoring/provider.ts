@@ -15,6 +15,7 @@ function classifyLlmError(error: unknown): string {
   const name = error instanceof Error ? error.name : '';
   const message = error instanceof Error ? error.message : '';
   if (name === 'LlmBudgetExceededError') return 'budget_exceeded';
+  if (name === 'LlmOverloadedError') return 'overloaded';
   if (name === 'LlmInvalidOutputError') return 'invalid_output';
   if (name === 'LlmUnavailableError') {
     if (/HTTP \d+/i.test(message)) return 'provider_http';
@@ -42,17 +43,27 @@ export class InstrumentedProvider implements LlmProvider {
     private readonly store: RecipeStore,
     private readonly pricing: Pick<
       MonitoringConfig,
-      'inputPricePerMillionUsd' | 'outputPricePerMillionUsd'
+      | 'inputPricePerMillionUsd'
+      | 'outputPricePerMillionUsd'
+      | 'cheapModel'
+      | 'cheapOperations'
+      | 'cheapInputPricePerMillionUsd'
+      | 'cheapOutputPricePerMillionUsd'
     >,
   ) {
     this.name = inner.name;
   }
 
-  private price(promptTokens: number, completionTokens: number): number {
-    return (
-      (promptTokens / 1_000_000) * this.pricing.inputPricePerMillionUsd +
-      (completionTokens / 1_000_000) * this.pricing.outputPricePerMillionUsd
-    );
+  private price(operation: string, promptTokens: number, completionTokens: number): number {
+    const cheapOps = this.pricing.cheapOperations ?? [];
+    const isCheap = cheapOps.includes(operation);
+    const input = isCheap
+      ? this.pricing.cheapInputPricePerMillionUsd ?? this.pricing.inputPricePerMillionUsd
+      : this.pricing.inputPricePerMillionUsd;
+    const output = isCheap
+      ? this.pricing.cheapOutputPricePerMillionUsd ?? this.pricing.outputPricePerMillionUsd
+      : this.pricing.outputPricePerMillionUsd;
+    return (promptTokens / 1_000_000) * input + (completionTokens / 1_000_000) * output;
   }
 
   private async observe<T extends { model?: string; usage?: { promptTokens: number; completionTokens: number } | null }>(
@@ -108,7 +119,7 @@ export class InstrumentedProvider implements LlmProvider {
     const model = response.model?.trim() || 'unknown';
     const promptTokens = Math.max(0, Math.round(response.usage?.promptTokens ?? 0));
     const completionTokens = Math.max(0, Math.round(response.usage?.completionTokens ?? 0));
-    const costUsd = this.price(promptTokens, completionTokens);
+    const costUsd = this.price(op, promptTokens, completionTokens);
 
     const validationError = validate ? validate((response as { data?: unknown }).data) : null;
     if (validationError) {

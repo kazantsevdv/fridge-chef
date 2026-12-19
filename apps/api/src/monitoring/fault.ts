@@ -70,24 +70,36 @@ export class FaultInjectingProvider implements LlmProvider {
     this.name = inner.name;
   }
 
-  private async applyFault(): Promise<void> {
+  private async applyFault(options?: LlmCallOptions): Promise<void> {
     const active = this.faults.active();
     if (!active) return;
     if (active.mode === 'fail_llm') {
       throw new LlmUnavailableError('Инъекция сбоя: модель недоступна');
     }
     if (active.mode === 'slow_llm') {
-      await new Promise((resolve) => setTimeout(resolve, active.delayMs));
+      const signal = options?.signal;
+      if (signal?.aborted) throw new LlmUnavailableError('Модель не ответила вовремя');
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          signal?.removeEventListener('abort', onAbort);
+          resolve();
+        }, active.delayMs);
+        const onAbort = (): void => {
+          clearTimeout(timer);
+          reject(new LlmUnavailableError('Модель не ответила вовремя'));
+        };
+        signal?.addEventListener('abort', onAbort, { once: true });
+      });
     }
   }
 
   async completeJson(request: LlmJsonRequest, options?: LlmCallOptions): Promise<LlmJsonResponse> {
-    await this.applyFault();
+    await this.applyFault(options);
     return this.inner.completeJson(request, options);
   }
 
   async completeChat(request: LlmChatRequest, options?: LlmCallOptions): Promise<LlmChatResponse> {
-    await this.applyFault();
+    await this.applyFault(options);
     return this.inner.completeChat(request, options);
   }
 }

@@ -274,6 +274,36 @@ export class MonitoringService {
       costExceeded: costBudget > 0 && dailyCostUsd >= costBudget,
     };
 
+    const cacheEvents = this.deps.store.listCacheEventsInRange(period.from, period.to);
+    const cacheByKind = new Map<string, { kind: string; hits: number; misses: number; coalesced: number }>();
+    let cacheHits = 0;
+    let cacheMisses = 0;
+    let cacheCoalesced = 0;
+    for (const event of cacheEvents) {
+      const entry = cacheByKind.get(event.kind) ?? { kind: event.kind, hits: 0, misses: 0, coalesced: 0 };
+      if (event.result === 'hit') {
+        entry.hits += 1;
+        cacheHits += 1;
+      } else if (event.result === 'miss') {
+        entry.misses += 1;
+        cacheMisses += 1;
+      } else if (event.result === 'coalesced') {
+        entry.coalesced += 1;
+        cacheCoalesced += 1;
+      }
+      cacheByKind.set(event.kind, entry);
+    }
+    const cacheServed = cacheHits + cacheCoalesced;
+    const cacheTotal = cacheServed + cacheMisses;
+    const cache = {
+      hits: cacheHits,
+      misses: cacheMisses,
+      coalesced: cacheCoalesced,
+      servedWithoutLlm: cacheServed,
+      hitRate: cacheTotal > 0 ? round(cacheServed / cacheTotal, 4) : 0,
+      byKind: [...cacheByKind.values()].sort((a, b) => a.kind.localeCompare(b.kind)),
+    };
+
     const prometheus = await this.prometheusStatus();
 
     return {
@@ -308,10 +338,15 @@ export class MonitoringService {
           })),
       },
       budget,
+      cache,
       pricing: {
         currency: 'USD',
         inputPricePerMillionUsd: this.deps.config.inputPricePerMillionUsd,
         outputPricePerMillionUsd: this.deps.config.outputPricePerMillionUsd,
+        cheapModel: this.deps.config.cheapModel,
+        cheapOperations: this.deps.config.cheapOperations,
+        cheapInputPricePerMillionUsd: this.deps.config.cheapInputPricePerMillionUsd,
+        cheapOutputPricePerMillionUsd: this.deps.config.cheapOutputPricePerMillionUsd,
       },
       prometheus,
       source: prometheus.reachable ? 'sqlite+prometheus' : 'sqlite',

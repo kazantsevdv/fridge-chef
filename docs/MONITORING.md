@@ -33,11 +33,14 @@
 | Стоимость | `fridge_llm_cost_usd_total{operation,model}` | `cost.totalUsd`, `topExpensive`, `budget.costUsd` (цена за 1M токенов настраивается `LLM_PRICE_INPUT_PER_1M_USD` / `LLM_PRICE_OUTPUT_PER_1M_USD`, по умолчанию $0.27 / $1.10) |
 | Время ответа | `fridge_llm_request_duration_seconds` (histogram, перцентили в Grafana) | `latency.avg/p50/p95/p99/max`, `topSlowest`, длительность каждого запроса |
 | Ошибки | `fridge_llm_requests_total{status="error",error_type}` | `requests.errors`, `requests.errorRate`, `errorsByType`, `recentErrors` |
-| Тип ошибки | `error_type`: `unavailable`, `provider_http`, `timeout`, `network`, `invalid_output`, `budget_exceeded`, `internal` | то же |
+| Тип ошибки | `error_type`: `unavailable`, `provider_http`, `timeout`, `network`, `overloaded`, `invalid_output`, `budget_exceeded`, `internal` | то же |
 | Повторные запросы | `fridge_llm_retries_total{operation,reason="repair"}` | `requests.retries`, `attempt > 1` у строки запроса |
 | Инструменты помощника | `fridge_assistant_tool_calls_total{tool,status}` | `tools.items[]` (вызовы и ошибки по каждому инструменту) |
 | HTTP-ошибки API | `fridge_api_errors_total{code,status}`, `fridge_api_requests_total{method,route,status}` | `apiErrors.byCode`, `apiErrors.recent`, `apiErrors.serverErrors` |
 | Дневной бюджет | `fridge_ai_daily_calls{limit}`, `fridge_ai_daily_cost_usd` | `budget` (вызовы/лимит, расход/бюджет, превышение) |
+| Кэш ответов | `fridge_cache_events_total{kind,result="hit\|miss\|coalesced"}` | `cache` (попадания, промахи, склейка, hitRate, по видам) |
+| Очередь к модели | `fridge_llm_inflight`, `fridge_llm_queue_waiting`, `fridge_llm_queue_rejected_total{reason}` | — (счётчики в `/metrics`) |
+| Повторы провайдера (таймаут/сеть/5xx) | `fridge_llm_retries_total{operation,reason="timeout\|network\|provider_http\|repair"}` | `requests.retries` учитывает ремонтные повторы |
 
 Метрики отдаются на `GET /metrics` внутри Docker-сети (наружу Caddy этот путь не проксирует). Prometheus скрапит `api:8080/metrics` каждые 10 секунд, хранит 15 дней в volume `prometheus_data`.
 

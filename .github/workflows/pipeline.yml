@@ -130,8 +130,19 @@ jobs:
           APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
           DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
           DEEPSEEK_BASE_URL: ${{ vars.DEEPSEEK_BASE_URL }}
+          DEEPSEEK_CHEAP_MODEL: ${{ vars.DEEPSEEK_CHEAP_MODEL }}
+          DEEPSEEK_CHEAP_OPERATIONS: ${{ vars.DEEPSEEK_CHEAP_OPERATIONS }}
+          AI_TIMEOUT_MS: ${{ vars.AI_TIMEOUT_MS }}
+          AI_MAX_RETRIES: ${{ vars.AI_MAX_RETRIES }}
+          AI_CACHE_ENABLED: ${{ vars.AI_CACHE_ENABLED }}
+          AI_CACHE_TTL_MS: ${{ vars.AI_CACHE_TTL_MS }}
+          AI_MAX_CONCURRENCY: ${{ vars.AI_MAX_CONCURRENCY }}
+          AI_QUEUE_MAX: ${{ vars.AI_QUEUE_MAX }}
+          AI_QUEUE_TIMEOUT_MS: ${{ vars.AI_QUEUE_TIMEOUT_MS }}
           LLM_PRICE_INPUT_PER_1M_USD: ${{ vars.LLM_PRICE_INPUT_PER_1M_USD }}
           LLM_PRICE_OUTPUT_PER_1M_USD: ${{ vars.LLM_PRICE_OUTPUT_PER_1M_USD }}
+          LLM_CHEAP_PRICE_INPUT_PER_1M_USD: ${{ vars.LLM_CHEAP_PRICE_INPUT_PER_1M_USD }}
+          LLM_CHEAP_PRICE_OUTPUT_PER_1M_USD: ${{ vars.LLM_CHEAP_PRICE_OUTPUT_PER_1M_USD }}
           DAILY_BUDGET_USD: ${{ vars.DAILY_BUDGET_USD }}
           ALERT_ERROR_RATE_THRESHOLD: ${{ vars.ALERT_ERROR_RATE_THRESHOLD }}
           ALERT_MIN_REQUESTS: ${{ vars.ALERT_MIN_REQUESTS }}
@@ -156,12 +167,23 @@ jobs:
             printf 'APP_DOMAIN=%s\n' "$APP_DOMAIN"
             printf 'DEEPSEEK_MODEL=%s\n' "${DEEPSEEK_MODEL:-deepseek-chat}"
             printf 'DEEPSEEK_BASE_URL=%s\n' "${DEEPSEEK_BASE_URL:-https://api.deepseek.com}"
+            printf 'DEEPSEEK_CHEAP_MODEL=%s\n' "${DEEPSEEK_CHEAP_MODEL:-deepseek-flash}"
+            printf 'DEEPSEEK_CHEAP_OPERATIONS=%s\n' "${DEEPSEEK_CHEAP_OPERATIONS:-select,parse_query}"
             printf 'IMAGE_TAG=%s\n' "$GITHUB_SHA"
             printf 'HTTP_PORT=80\n'
             printf 'HTTPS_PORT=443\n'
             printf 'PROMETHEUS_URL=http://prometheus:9090\n'
+            printf 'AI_TIMEOUT_MS=%s\n' "${AI_TIMEOUT_MS:-20000}"
+            printf 'AI_MAX_RETRIES=%s\n' "${AI_MAX_RETRIES:-2}"
+            printf 'AI_CACHE_ENABLED=%s\n' "${AI_CACHE_ENABLED:-true}"
+            printf 'AI_CACHE_TTL_MS=%s\n' "${AI_CACHE_TTL_MS:-86400000}"
+            printf 'AI_MAX_CONCURRENCY=%s\n' "${AI_MAX_CONCURRENCY:-4}"
+            printf 'AI_QUEUE_MAX=%s\n' "${AI_QUEUE_MAX:-100}"
+            printf 'AI_QUEUE_TIMEOUT_MS=%s\n' "${AI_QUEUE_TIMEOUT_MS:-15000}"
             printf 'LLM_PRICE_INPUT_PER_1M_USD=%s\n' "${LLM_PRICE_INPUT_PER_1M_USD:-0.27}"
             printf 'LLM_PRICE_OUTPUT_PER_1M_USD=%s\n' "${LLM_PRICE_OUTPUT_PER_1M_USD:-1.10}"
+            printf 'LLM_CHEAP_PRICE_INPUT_PER_1M_USD=%s\n' "${LLM_CHEAP_PRICE_INPUT_PER_1M_USD:-0.14}"
+            printf 'LLM_CHEAP_PRICE_OUTPUT_PER_1M_USD=%s\n' "${LLM_CHEAP_PRICE_OUTPUT_PER_1M_USD:-0.28}"
             printf 'DAILY_BUDGET_USD=%s\n' "${DAILY_BUDGET_USD:-5}"
             printf 'ALERT_ERROR_RATE_THRESHOLD=%s\n' "${ALERT_ERROR_RATE_THRESHOLD:-0.2}"
             printf 'ALERT_MIN_REQUESTS=%s\n' "${ALERT_MIN_REQUESTS:-3}"

@@ -26,6 +26,7 @@ import { ApiError } from '../errors.js';
 import { LlmBudgetExceededError } from './budget.js';
 import {
   GENERATE_PROMPT_VERSION,
+  PARSE_QUERY_PROMPT_VERSION,
   SELECT_PROMPT_VERSION,
   buildGenerationPrompt,
   buildQueryParsePrompt,
@@ -33,10 +34,18 @@ import {
 } from './prompts.js';
 import { LlmInvalidOutputError, LlmUnavailableError, type LlmProvider } from './provider.js';
 
+export interface RecipeServiceCacheOptions {
+  enabled?: boolean;
+  ttlMs?: number;
+}
+
 export interface RecipeServiceDeps {
   catalog: Catalog;
   store: RecipeStore;
   provider: LlmProvider;
+  cache?: RecipeServiceCacheOptions;
+  onCacheEvent?: (kind: 'generate' | 'parse_query', result: 'hit' | 'miss' | 'coalesced') => void;
+  now?: () => Date;
 }
 
 export interface GenerateRecipeArgs {
@@ -61,6 +70,11 @@ type BuiltRecipe = Omit<Recipe, 'id' | 'meta'> & {
   model: string | null;
   promptVersion: string | null;
 };
+
+interface BuiltResult {
+  built: BuiltRecipe;
+  cacheable: boolean;
+}
 
 type SelectionOutcome =
   | {
@@ -118,6 +132,76 @@ function normalizeParsedQuery(draft: QueryParseDraft): ParsedQuery {
   const note = (draft.note ?? '').replace(/\s+/g, ' ').trim().slice(0, LIMITS.noteMaxLength);
 
   return ParsedQuerySchema.parse({ ingredients, timeMinutes, servings, note });
+}
+
+function nearestTimeOption(raw: number): number {
+  return TIME_OPTIONS.reduce<number>(
+    (best, option) => (Math.abs(option - raw) < Math.abs(best - raw) ? option : best),
+    TIME_OPTIONS[0],
+  );
+}
+
+/**
+ * Запасной детерминированный разбор фразы без LLM: нужен, когда модель недоступна,
+ * чтобы пользователь всё равно получил рецепт из каталога, а не пустой ответ.
+ */
+export function parseQueryDeterministically(query: string, catalog: Catalog): ParsedQuery | null {
+  const mentions = catalog.findIngredientMentions(query, LIMITS.ingredientsMax);
+  if (mentions.length === 0) return null;
+  const text = normalizeIngredientText(query);
+
+  let timeMinutes = 30;
+  const minutesMatch = /(\d+)\s*(?:минут\p{L}*|мин\b)/u.exec(text);
+  if (minutesMatch) {
+    timeMinutes = nearestTimeOption(Number(minutesMatch[1]));
+  } else if (/полчас/.test(text)) {
+    timeMinutes = 30;
+  } else if (/(?:^|\s)(?:за\s+)?час(?:\s|$|\p{L})/u.test(text) || /один час|1 час/.test(text)) {
+    timeMinutes = 60;
+  } else if (/быстр|скорую руку|побыстр/.test(text)) {
+    timeMinutes = 15;
+  }
+
+  let servings = 2;
+  const servingsDigits = /(\d+)\s*(?:порци\p{L}*|порц\b|персон\p{L}*|человек\p{L}*)/u.exec(text);
+  if (servingsDigits) {
+    servings = Number(servingsDigits[1]);
+  } else if (/на\s+(двоих|две)/.test(text)) {
+    servings = 2;
+  } else if (/на\s+троих|на\s+три/.test(text)) {
+    servings = 3;
+  } else if (/на\s+четверых|на\s+четыре/.test(text)) {
+    servings = 4;
+  } else if (/на\s+пятерых|на\s+пять/.test(text)) {
+    servings = 5;
+  } else if (/на\s+одного|на\s+одну/.test(text)) {
+    servings = 1;
+  }
+  servings = Math.min(LIMITS.servingsMax, Math.max(LIMITS.servingsMin, Math.round(servings)));
+
+  const noteParts: string[] = [];
+  const notePatterns: Array<[RegExp, string]> = [
+    [/без духовки/, 'без духовки'],
+    [/суп/, 'суп'],
+    [/салат/, 'салат'],
+    [/завтрак/, 'завтрак'],
+    [/ужин/, 'ужин'],
+    [/вегетариан/, 'вегетарианское'],
+    [/остр/, 'острое'],
+    [/сладк|десерт/, 'десерт'],
+    [/быстр/, 'быстро'],
+  ];
+  for (const [pattern, label] of notePatterns) {
+    if (pattern.test(text) && !noteParts.includes(label)) noteParts.push(label);
+  }
+  const note = noteParts.join(', ').slice(0, LIMITS.noteMaxLength);
+
+  return ParsedQuerySchema.parse({
+    ingredients: mentions.map((item) => item.name),
+    timeMinutes,
+    servings,
+    note,
+  });
 }
 
 function summarizeZodError(error: ZodError): string {
@@ -310,47 +394,96 @@ function validateDraftAgainstRequest(
   return null;
 }
 
+function isOverloaded(error: unknown): boolean {
+  return error instanceof Error && error.name === 'LlmOverloadedError';
+}
+
 export class RecipeService {
-  constructor(private readonly deps: RecipeServiceDeps) {}
+  private readonly cacheEnabled: boolean;
+  private readonly cacheTtlMs: number;
+  private readonly now: () => Date;
+  private readonly inflightGenerate = new Map<string, Promise<BuiltRecipe>>();
+  private readonly inflightParse = new Map<string, Promise<ParsedQuery>>();
+
+  constructor(private readonly deps: RecipeServiceDeps) {
+    this.cacheEnabled = deps.cache?.enabled ?? true;
+    this.cacheTtlMs = deps.cache?.ttlMs ?? 24 * 60 * 60_000;
+    this.now = deps.now ?? (() => new Date());
+  }
+
+  private emitCache(kind: 'generate' | 'parse_query', result: 'hit' | 'miss' | 'coalesced'): void {
+    this.deps.onCacheEvent?.(kind, result);
+  }
+
+  private generateCacheKey(inputHash: string): string {
+    return createHash('sha256')
+      .update(
+        JSON.stringify({
+          kind: 'generate',
+          inputHash,
+          catalogVersion: this.deps.catalog.version,
+          selectVersion: SELECT_PROMPT_VERSION,
+          generateVersion: GENERATE_PROMPT_VERSION,
+        }),
+      )
+      .digest('hex');
+  }
+
+  private parseCacheKey(query: string): string {
+    const normalized = query.replace(/\s+/g, ' ').trim().toLowerCase();
+    return createHash('sha256')
+      .update(JSON.stringify({ kind: 'parse_query', query: normalized, promptVersion: PARSE_QUERY_PROMPT_VERSION }))
+      .digest('hex');
+  }
+
+  private getCached(key: string): string | null {
+    if (!this.cacheEnabled || !(this.cacheTtlMs > 0)) return null;
+    return this.deps.store.getCacheEntry(key, this.now().toISOString());
+  }
+
+  private setCached(kind: string, key: string, payload: unknown): void {
+    if (!this.cacheEnabled || !(this.cacheTtlMs > 0)) return;
+    const createdAt = this.now();
+    this.deps.store.setCacheEntry({
+      key,
+      kind,
+      payloadJson: JSON.stringify(payload),
+      createdAt: createdAt.toISOString(),
+      expiresAt: new Date(createdAt.getTime() + this.cacheTtlMs).toISOString(),
+    });
+  }
+
+  private materialize(
+    built: BuiltRecipe,
+    inputHash: string,
+    client: ClientKind,
+    requestId: string,
+    startedAt: number,
+  ): Recipe {
+    const { aiUsed, model, promptVersion, ...fields } = built;
+    const recipe: Recipe = {
+      id: `rcp_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+      ...fields,
+      meta: {
+        requestId,
+        client,
+        aiUsed,
+        model,
+        promptVersion,
+        inputHash,
+        createdAt: this.now().toISOString(),
+        latencyMs: Math.max(0, Date.now() - startedAt),
+      },
+    };
+    RecipeSchema.parse(recipe);
+    this.deps.store.save(recipe);
+    return recipe;
+  }
 
   /** Разбирает фразу «хочу то-то, у меня есть то-то» и сразу запускает обычный гибридный подбор. */
   async generateByQuery(args: GenerateByQueryArgs): Promise<RecipeQueryResponse> {
     const startedAt = Date.now();
-    const prompt = buildQueryParsePrompt(args.query);
-
-    let draft: QueryParseDraft;
-    try {
-      const result = await callWithRepair({
-        provider: this.deps.provider,
-        system: prompt.system,
-        user: prompt.user,
-        schema: QueryParseDraftSchema,
-        temperature: 0.1,
-        maxTokens: 500,
-        signal: args.signal,
-        operation: 'parse_query',
-        requestId: args.requestId,
-        client: args.client,
-      });
-      draft = result.data;
-    } catch (error) {
-      if (error instanceof LlmBudgetExceededError) {
-        throw new ApiError(
-          429,
-          'AI_BUDGET_EXCEEDED',
-          'Дневной лимит обращений к AI исчерпан. Попробуйте завтра — каталог и история остаются доступны.',
-        );
-      }
-      if (error instanceof LlmUnavailableError) {
-        throw new ApiError(502, 'AI_UNAVAILABLE', 'AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.');
-      }
-      if (error instanceof LlmInvalidOutputError) {
-        throw new ApiError(502, 'AI_INVALID_OUTPUT', 'AI не смог разобрать описание запроса. Попробуйте переформулировать.');
-      }
-      throw error;
-    }
-
-    const parsed = normalizeParsedQuery(draft);
+    const parsed = await this.resolveParsedQuery(args.query, args.requestId, args.client, args.signal);
     const recipe = await this.generate({
       request: {
         ingredients: parsed.ingredients,
@@ -368,16 +501,139 @@ export class RecipeService {
     return { recipe, parsed };
   }
 
+  private async resolveParsedQuery(
+    query: string,
+    requestId: string,
+    client: ClientKind,
+    signal?: AbortSignal,
+  ): Promise<ParsedQuery> {
+    const key = this.parseCacheKey(query);
+    const cached = this.getCached(key);
+    if (cached) {
+      this.emitCache('parse_query', 'hit');
+      try {
+        return ParsedQuerySchema.parse(JSON.parse(cached));
+      } catch {
+        // Повреждённую запись кэша игнорируем и разбираем заново.
+      }
+    }
+    const existing = this.inflightParse.get(key);
+    if (existing) {
+      if (this.cacheEnabled) this.emitCache('parse_query', 'coalesced');
+      return existing;
+    }
+    if (this.cacheEnabled) this.emitCache('parse_query', 'miss');
+
+    const promise = (async (): Promise<ParsedQuery> => {
+      const prompt = buildQueryParsePrompt(query);
+      let parsed: ParsedQuery | null = null;
+      let fromLlm = false;
+      try {
+        const result = await callWithRepair({
+          provider: this.deps.provider,
+          system: prompt.system,
+          user: prompt.user,
+          schema: QueryParseDraftSchema,
+          temperature: 0.1,
+          maxTokens: 500,
+          signal,
+          operation: 'parse_query',
+          requestId,
+          client,
+        });
+        parsed = normalizeParsedQuery(result.data);
+        fromLlm = true;
+      } catch (error) {
+        if (error instanceof LlmBudgetExceededError) {
+          throw new ApiError(
+            429,
+            'AI_BUDGET_EXCEEDED',
+            'Дневной лимит обращений к AI исчерпан. Попробуйте завтра — каталог и история остаются доступны.',
+          );
+        }
+        if (error instanceof LlmUnavailableError || error instanceof LlmInvalidOutputError) {
+          const fallback = parseQueryDeterministically(query, this.deps.catalog);
+          if (!fallback) {
+            if (isOverloaded(error)) {
+              throw new ApiError(
+                503,
+                'AI_OVERLOADED',
+                'Сервис сейчас перегружен. Попробуйте ещё раз через несколько секунд.',
+              );
+            }
+            if (error instanceof LlmInvalidOutputError) {
+              throw new ApiError(502, 'AI_INVALID_OUTPUT', 'AI не смог разобрать описание запроса. Попробуйте переформулировать.');
+            }
+            throw new ApiError(502, 'AI_UNAVAILABLE', 'AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.');
+          }
+          parsed = fallback;
+        } else {
+          throw error;
+        }
+      }
+      if (fromLlm) this.setCached('parse_query', key, parsed);
+      return parsed;
+    })().finally(() => this.inflightParse.delete(key));
+
+    this.inflightParse.set(key, promise);
+    return promise;
+  }
+
   async generate(args: GenerateRecipeArgs): Promise<Recipe> {
     const startedAt = args.startedAt ?? Date.now();
     const { request, client, requestId, signal } = args;
-    const { catalog, store, provider } = this.deps;
-
     const inputHash = computeInputHash(request);
+    const built = await this.resolveBuilt(request, inputHash, requestId, client, signal);
+    return this.materialize(built, inputHash, client, requestId, startedAt);
+  }
+
+  private async resolveBuilt(
+    request: GenerateRecipeRequest,
+    inputHash: string,
+    requestId: string,
+    client: ClientKind,
+    signal?: AbortSignal,
+  ): Promise<BuiltRecipe> {
+    const key = this.generateCacheKey(inputHash);
+    const cached = this.getCached(key);
+    if (cached) {
+      this.emitCache('generate', 'hit');
+      try {
+        return JSON.parse(cached) as BuiltRecipe;
+      } catch {
+        // Повреждённая запись — строим заново.
+      }
+    }
+    const existing = this.inflightGenerate.get(key);
+    if (existing) {
+      if (this.cacheEnabled) this.emitCache('generate', 'coalesced');
+      return existing;
+    }
+    if (this.cacheEnabled) this.emitCache('generate', 'miss');
+
+    const promise = this.buildRecipe(request, requestId, client, signal)
+      .then(({ built, cacheable }) => {
+        if (cacheable) this.setCached('generate', key, built);
+        return built;
+      })
+      .finally(() => this.inflightGenerate.delete(key));
+
+    this.inflightGenerate.set(key, promise);
+    return promise;
+  }
+
+  private async buildRecipe(
+    request: GenerateRecipeRequest,
+    requestId: string,
+    client: ClientKind,
+    signal?: AbortSignal,
+  ): Promise<BuiltResult> {
+    const { catalog, provider } = this.deps;
     const canonical = catalog.canonicalizeIngredients(request.ingredients);
     const candidates = catalog.retrieve(request);
 
     let built: BuiltRecipe | null = null;
+    let cacheable = false;
 
     if (candidates.length > 0) {
       const outcome = await this.select(candidates, request, requestId, client, signal);
@@ -391,6 +647,7 @@ export class RecipeService {
           outcome.model,
           outcome.promptVersion,
         );
+        cacheable = true;
       } else if (outcome.kind === 'degraded') {
         built = buildCatalogRecipe(
           request,
@@ -421,6 +678,7 @@ export class RecipeService {
           client,
         });
         built = buildGeneratedRecipe(result.data, canonical, catalog, result.model);
+        cacheable = true;
       } catch (error) {
         if (error instanceof LlmUnavailableError || error instanceof LlmInvalidOutputError) {
           const top = candidates[0];
@@ -440,6 +698,12 @@ export class RecipeService {
               'AI_BUDGET_EXCEEDED',
               'Дневной лимит обращений к AI исчерпан. Попробуйте завтра — каталог и история остаются доступны.',
             );
+          } else if (isOverloaded(error)) {
+            throw new ApiError(
+              503,
+              'AI_OVERLOADED',
+              'Сервис сейчас перегружен. Попробуйте ещё раз через несколько секунд.',
+            );
           } else if (error instanceof LlmUnavailableError) {
             throw new ApiError(502, 'AI_UNAVAILABLE', 'AI-сервис сейчас недоступен. Попробуйте ещё раз чуть позже.');
           } else {
@@ -451,25 +715,7 @@ export class RecipeService {
       }
     }
 
-    const { aiUsed, model, promptVersion, ...fields } = built;
-    const recipe: Recipe = {
-      id: `rcp_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
-      ...fields,
-      meta: {
-        requestId,
-        client,
-        aiUsed,
-        model,
-        promptVersion,
-        inputHash,
-        createdAt: new Date().toISOString(),
-        latencyMs: Math.max(0, Date.now() - startedAt),
-      },
-    };
-
-    RecipeSchema.parse(recipe);
-    store.save(recipe);
-    return recipe;
+    return { built: built!, cacheable };
   }
 
   private async select(
