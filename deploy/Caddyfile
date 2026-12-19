@@ -22,10 +22,16 @@
 		file_server
 	}
 
+	# Заголовки безопасности для веба (CSP не навязываем Grafana и API).
+	@web not path /grafana/* /api/*
+	header @web Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header @web Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+
 	header {
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 	}
 }

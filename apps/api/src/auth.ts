@@ -39,6 +39,12 @@ export function verifyPassword(password: string, stored: string): boolean {
   }
 }
 
+/**
+ * Хеш-заглушка для выравнивания времени ответа при входе с несуществующим email:
+ * scrypt выполняется в обоих случаях, поэтому по задержке нельзя понять, есть ли аккаунт.
+ */
+export const DUMMY_PASSWORD_HASH = hashPassword(randomBytes(32).toString('base64url'));
+
 export function newSessionToken(): string {
   return randomBytes(32).toString('base64url');
 }

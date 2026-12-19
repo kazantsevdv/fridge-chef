@@ -320,6 +320,26 @@ test('регистрация, вход, профиль, выход: cookie и Be
     assert.equal(wrongLogin.statusCode, 401);
     assert.equal(ErrorResponseSchema.parse(wrongLogin.json()).error.code, 'INVALID_CREDENTIALS');
 
+    // Несуществующий email отвечает той же ошибкой (и тоже прогоняет scrypt по хешу-заглушке).
+    const unknownLogin = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { email: 'nobody@example.com', password: 'wrong-password' },
+    });
+    assert.equal(unknownLogin.statusCode, 401);
+    assert.equal(ErrorResponseSchema.parse(unknownLogin.json()).error.code, 'INVALID_CREDENTIALS');
+
+    // Cookie за HTTPS-прокси получает флаг Secure, а ответы API — Cache-Control: no-store.
+    const secureLogin = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      headers: { 'x-forwarded-proto': 'https' },
+      payload: { email: 'alice@example.com', password: 'password123' },
+    });
+    assert.equal(secureLogin.statusCode, 200);
+    assert.match(String(secureLogin.headers['set-cookie']), /; Secure/);
+    assert.equal(secureLogin.headers['cache-control'], 'no-store');
+
     const login = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',

@@ -44,6 +44,7 @@ import { QueuedProvider, ResilientProvider } from './ai/resilience.js';
 import { ModelRoutingProvider } from './ai/routing.js';
 import { AssistantService } from './assistant/service.js';
 import {
+  DUMMY_PASSWORD_HASH,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
   bearerToken,
@@ -226,6 +227,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     reply.header(REQUEST_ID_HEADER, request.id);
     requestStart.set(request, process.hrtime.bigint());
     const path = request.url.split('?')[0];
+    if (path?.startsWith('/api/')) {
+      // В ответах API есть личные данные и токены — запрещаем кэширование браузером и прокси.
+      reply.header('cache-control', 'no-store');
+    }
     if (path?.startsWith('/api/') && path !== `${API_PREFIX}/health`) {
       apiRateLimiter.check(request.ip);
     }
@@ -473,7 +478,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       throw new ApiError(400, 'VALIDATION_ERROR', 'Укажите корректные email и пароль.');
     }
     const record = store.getUserByEmail(parsed.data.email);
-    const valid = record ? verifyPassword(parsed.data.password, record.passwordHash) : false;
+    // Проверяем пароль всегда (для неизвестного email — по хешу-заглушке), чтобы не раскрывать наличие аккаунта по времени.
+    const valid = verifyPassword(parsed.data.password, record?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!record || !valid) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Неверный email или пароль.');
     }

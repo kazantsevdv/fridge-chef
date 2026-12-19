@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   LlmUnavailableError,
   type LlmCallOptions,
@@ -31,7 +32,11 @@ export class FaultController {
   }
 
   checkToken(candidate: string | undefined): boolean {
-    return this.enabled && typeof candidate === 'string' && candidate === this.token;
+    if (!this.enabled || typeof candidate !== 'string') return false;
+    // Сравниваем хеши фиксированной длины за постоянное время, чтобы не дать подобрать токен по таймингу.
+    const actual = createHash('sha256').update(candidate).digest();
+    const expected = createHash('sha256').update(this.token).digest();
+    return timingSafeEqual(actual, expected);
   }
 
   set(options: { mode: FaultMode; delayMs?: number; durationSeconds?: number }): FaultState {

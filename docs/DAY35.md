@@ -150,3 +150,12 @@ curl -sS -X POST http://127.0.0.1:8080/api/v1/menus \
 - В smoke-тест деплоя добавлены проверки `GET /auth/me` (гость → `{"user":null}`) и `POST /menus` (детерминированное меню, `aiUsed: false`), а также AI-smoke прежнего дня.
 - Проверено на живом стенде после пуша: `https://84-243-180-54.sslip.io/api/v1/health` → `version` = SHA коммита (каталог 1301), `/auth/me` → `{"user":null}`, `POST /menus` для гостя вернул 2 блюда и корзину с `aiUsed: false`, а в бандле веба присутствуют «Меню на неделю» и «Мы используем cookie».
 - Release-APK с боевым адресом API (`https://84-243-180-54.sslip.io/api/v1`) собран локально: `fridge-chef-day35-release.apk` рядом с демо-роликом (`/home/den/temp/ai/day35/`). В нём доступны вход, регистрация и личные данные; меню на неделю пока только в вебе.
+
+## Проверка безопасности
+
+- Логин с неизвестным email выполняет scrypt по хешу-заглушке (`DUMMY_PASSWORD_HASH`) и отвечает тем же `401 INVALID_CREDENTIALS`, что и с неверным паролем — время ответа не раскрывает наличие аккаунта.
+- `FaultController.checkToken` сравнивает SHA-256 токена через `timingSafeEqual`.
+- Все ответы `/api/*` отдают `Cache-Control: no-store`.
+- Caddy: для веба (кроме `/grafana/*` и `/api/*`) добавлены строгий `Content-Security-Policy` и `Permissions-Policy`; для всех ответов — `Strict-Transport-Security`; прежние `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` сохранены. Конфиг проверен `caddy validate`.
+- Проверено по исходникам: SQL только через подготовленные выражения; IDOR-проверки владельца во всех личных маршрутах и инструментах; cookies `HttpOnly` + `SameSite=Lax` + `Secure` за HTTPS (покрыто тестом с `X-Forwarded-Proto: https`); CORS-заголовков нет (cross-origin чтение запрещено браузером); секреты не в git/докер-контексте/APK; `npm audit --omit=dev` — 0 уязвимостей; Android: `allowBackup=false`, cleartext только для `10.0.2.2`/`localhost`, единственное разрешение — `INTERNET`.
+- Остаточные риски для демо-стенда: публичные `/api/v1/monitoring/*` и анонимный Grafana Viewer (метрики без пользовательских данных); общий гостевой режим; нет подтверждения email и восстановления пароля; лимитеры in-memory; `trustProxy: true` рассчитан на то, что API доступен только из Docker-сети.
