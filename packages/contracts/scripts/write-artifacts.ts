@@ -9,12 +9,20 @@ import {
   AssistantChatResponseSchema,
   AssistantConfirmRequestSchema,
   AssistantConversationResponseSchema,
+  AuthResponseSchema,
   ErrorResponseSchema,
   FavoritesResponseSchema,
+  GenerateMenuRequestSchema,
   GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
   HealthResponseSchema,
   LIMITS,
+  LoginRequestSchema,
+  LogoutResponseSchema,
+  MeResponseSchema,
+  MenuListResponseSchema,
+  MenuSchema,
+  MenuToShoppingListResponseSchema,
   MetaResponseSchema,
   PANTRY_ASSUMPTION_TEXT,
   ParsedQuerySchema,
@@ -22,12 +30,16 @@ import {
   RecipeListResponseSchema,
   RecipeQueryResponseSchema,
   RecipeSchema,
+  RegisterRequestSchema,
   ShoppingListResponseSchema,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
   type AssistantChatResponse,
+  type AuthResponse,
   type ErrorResponse,
   type HealthResponse,
+  type MeResponse,
+  type Menu,
   type MetaResponse,
   type Recipe,
   type RecipeListResponse,
@@ -248,6 +260,97 @@ const assistantChat: AssistantChatResponse = {
   latencyMs: 2140,
 };
 
+
+const authMe: MeResponse = {
+  user: {
+    id: 'usr_fixture_user',
+    email: 'alice@example.com',
+    name: 'Алиса',
+    createdAt: '2026-12-19T09:00:00.000Z',
+  },
+};
+
+const authResponse: AuthResponse = {
+  user: authMe.user!,
+  token: 'fixture-session-token-not-a-real-secret-0000000000',
+  expiresAt: '2027-01-18T09:00:00.000Z',
+};
+
+const weeklyMenu: Menu = {
+  id: 'menu_fixture_week',
+  days: [
+    {
+      day: 1,
+      catalogId: 'wb-1234',
+      title: 'Омлет с помидорами и сыром',
+      description: 'Быстрый завтрак из яиц, помидоров и сыра.',
+      category: 'Завтраки',
+      timeMinutes: 20,
+      servings: 2,
+      ingredients: [
+        { id: 'egg', name: 'Яйцо', amountText: '4 шт.', have: true, pantry: false },
+        { id: 'tomato', name: 'Помидоры', amountText: '2 шт.', have: true, pantry: false },
+        { id: 'cheese', name: 'Сыр', amountText: '80 г', have: false, pantry: false },
+        { id: 'salt', name: 'Соль', amountText: 'по вкусу', have: true, pantry: true },
+      ],
+      steps: ['Взбейте яйца с солью.', 'Обжарьте помидоры и залейте яйцами, посыпьте сыром.'],
+      kbjuPerServing: { kcal: 320, protein: 21, fat: 23, carbs: 6 },
+      tip: 'Не пережаривайте омлет.',
+      sourceName: 'Викиучебник',
+      sourceUrl: 'https://ru.wikibooks.org/wiki/Рецепт:Омлет_с_помидорами_и_сыром',
+      license: 'CC BY-SA 4.0',
+      revision: 267890,
+      reason: 'В меню: дома есть 2 из 3 продуктов, готовится за 20 мин.',
+      missing: ['Сыр — 80 г'],
+    },
+    {
+      day: 2,
+      catalogId: 'wb-2001',
+      title: 'Картофельный суп с курицей',
+      description: 'Сытный домашний суп из курицы, картофеля и лука.',
+      category: 'Супы',
+      timeMinutes: 30,
+      servings: 2,
+      ingredients: [
+        { id: 'chicken', name: 'Курица', amountText: '200 г', have: true, pantry: false },
+        { id: 'potato', name: 'Картофель', amountText: '2 шт.', have: true, pantry: false },
+        { id: 'onion', name: 'Лук', amountText: '1 шт.', have: false, pantry: false },
+        { id: 'water', name: 'Вода', amountText: '1,5 л', have: true, pantry: true },
+      ],
+      steps: ['Сварите курицу.', 'Добавьте картофель и лук, варите 20 минут.'],
+      kbjuPerServing: { kcal: 240, protein: 22, fat: 10, carbs: 16 },
+      tip: 'Подавайте с зеленью.',
+      sourceName: 'Викиучебник',
+      sourceUrl: 'https://ru.wikibooks.org/wiki/Рецепт:Картофельный_суп_с_курицей',
+      license: 'CC BY-SA 4.0',
+      revision: 270001,
+      reason: 'В меню: дома есть 2 из 3 продуктов, готовится за 30 мин.',
+      missing: ['Лук — 1 шт.'],
+    },
+  ],
+  basket: [
+    { ingredientId: 'cheese', name: 'Сыр', amountText: '80 г', days: [1] },
+    { ingredientId: 'onion', name: 'Лук', amountText: '1 шт.', days: [2] },
+  ],
+  stats: {
+    days: 2,
+    haveUsed: 3,
+    haveTotal: 3,
+    basketCount: 2,
+    repeatedProducts: 0,
+    totalMinutes: 50,
+  },
+  meta: {
+    requestId: 'req_fixture_menu',
+    client: 'web',
+    inputHash: INPUT_HASH,
+    createdAt: '2026-12-19T10:00:00.000Z',
+    latencyMs: 14,
+    catalogVersion: '2026.12.14',
+    aiUsed: false,
+  },
+};
+
 function writeJson(name: string, value: unknown): void {
   writeFileSync(resolve(FIXTURES_DIR, name), `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
@@ -262,6 +365,14 @@ export function buildFixtures(): void {
   HealthResponseSchema.parse(healthResponse);
   MetaResponseSchema.parse(metaResponse);
   AssistantChatResponseSchema.parse(assistantChat);
+  MeResponseSchema.parse(authMe);
+  AuthResponseSchema.parse(authResponse);
+  MenuSchema.parse(weeklyMenu);
+  MenuListResponseSchema.parse({
+    items: [weeklyMenu],
+    total: 1,
+    catalogSize: 1000,
+  });
 
   mkdirSync(FIXTURES_DIR, { recursive: true });
   writeJson('recipe-catalog.json', catalogRecipe);
@@ -272,6 +383,8 @@ export function buildFixtures(): void {
   writeJson('health.json', healthResponse);
   writeJson('meta.json', metaResponse);
   writeJson('assistant-chat.json', assistantChat);
+  writeJson('auth-me.json', authMe);
+  writeJson('menu.json', weeklyMenu);
 }
 
 type JsonSchema = Record<string, unknown>;
@@ -325,10 +438,72 @@ export function buildOpenApi(): Record<string, unknown> {
           },
         },
       },
+      '/auth/register': {
+        post: {
+          operationId: 'registerUser',
+          summary: 'Регистрация: создаёт аккаунт, сессию (HttpOnly-cookie) и возвращает Bearer-токен',
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/RegisterRequest' } } },
+          },
+          responses: {
+            '201': {
+              description: 'Аккаунт создан, сессия активна',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } } },
+            },
+            '400': { description: 'Ошибка валидации', content: errorContent },
+            '409': { description: 'Email уже зарегистрирован', content: errorContent },
+            '429': { description: 'Слишком много попыток', content: errorContent },
+          },
+        },
+      },
+      '/auth/login': {
+        post: {
+          operationId: 'loginUser',
+          summary: 'Вход по email и паролю: новая сессия (cookie и Bearer-токен)',
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } } },
+          },
+          responses: {
+            '200': {
+              description: 'Вход выполнен',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } } },
+            },
+            '400': { description: 'Ошибка валидации', content: errorContent },
+            '401': { description: 'Неверный email или пароль', content: errorContent },
+            '429': { description: 'Слишком много попыток', content: errorContent },
+          },
+        },
+      },
+      '/auth/logout': {
+        post: {
+          operationId: 'logoutUser',
+          summary: 'Выход: завершает текущую сессию и очищает cookie',
+          responses: {
+            '200': {
+              description: 'Сессия завершена',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/LogoutResponse' } } },
+            },
+          },
+        },
+      },
+      '/auth/me': {
+        get: {
+          operationId: 'getMe',
+          summary: 'Текущий пользователь (user=null — гостевой режим)',
+          responses: {
+            '200': {
+              description: 'Профиль или гость',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/MeResponse' } } },
+            },
+          },
+        },
+      },
       '/recipes': {
         get: {
           operationId: 'listRecipes',
-          summary: 'История подобранных и сгенерированных рецептов (общая для всех устройств)',
+          summary: 'История рецептов пользователя (с Bearer/cookie — личная, без входа — гостевая)',
           parameters: [
             {
               name: 'limit',
@@ -470,7 +645,7 @@ export function buildOpenApi(): Record<string, unknown> {
       '/favorites': {
         get: {
           operationId: 'listFavorites',
-          summary: 'Избранные рецепты (общие для веба и Android)',
+          summary: 'Избранные рецепты пользователя (личные с аккаунтом, гостевые без входа)',
           responses: {
             '200': {
               description: 'Избранное',
@@ -482,12 +657,79 @@ export function buildOpenApi(): Record<string, unknown> {
       '/shopping-list': {
         get: {
           operationId: 'getShoppingList',
-          summary: 'Список покупок (общий для веба и Android)',
+          summary: 'Список покупок пользователя (личный с аккаунтом, гостевой без входа)',
           responses: {
             '200': {
               description: 'Список покупок',
               content: { 'application/json': { schema: { $ref: '#/components/schemas/ShoppingListResponse' } } },
             },
+          },
+        },
+      },
+      '/menus': {
+        get: {
+          operationId: 'listMenus',
+          summary: 'Сохранённые меню на неделю пользователя (или гостевые без входа)',
+          parameters: [
+            {
+              name: 'limit',
+              in: 'query',
+              required: false,
+              schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 },
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'История меню',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/MenuListResponse' } } },
+            },
+            '400': { description: 'Неверный запрос', content: errorContent },
+          },
+        },
+        post: {
+          operationId: 'generateMenu',
+          summary: 'Составить меню на несколько дней: детерминированный подбор без LLM и агрегированная корзина',
+          description:
+            'Сервис выбирает блюда из каталога так, чтобы продукты переиспользовались между днями, складывает количества недостающих продуктов с объединением единиц (г/кг, мл/л) и сохраняет меню в историю пользователя.',
+          requestBody: {
+            required: false,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/GenerateMenuRequest' } } },
+          },
+          responses: {
+            '201': {
+              description: 'Меню и корзина',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/Menu' } } },
+            },
+            '400': { description: 'Ошибка валидации', content: errorContent },
+            '422': { description: 'Под условия не нашлось ни одного блюда', content: errorContent },
+          },
+        },
+      },
+      '/menus/{id}': {
+        get: {
+          operationId: 'getMenu',
+          summary: 'Сохранённое меню по id',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': {
+              description: 'Меню',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/Menu' } } },
+            },
+            '404': { description: 'Меню не найдено', content: errorContent },
+          },
+        },
+      },
+      '/menus/{id}/shopping-list': {
+        post: {
+          operationId: 'addMenuToShoppingList',
+          summary: 'Добавить агрегированную корзину меню в список покупок (без дублей открытых позиций)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': {
+              description: 'Что добавлено и что уже было в списке',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/MenuToShoppingListResponse' } } },
+            },
+            '404': { description: 'Меню не найдено', content: errorContent },
           },
         },
       },
@@ -510,6 +752,15 @@ export function buildOpenApi(): Record<string, unknown> {
         PendingAction: component(PendingActionSchema, 'output'),
         FavoritesResponse: component(FavoritesResponseSchema, 'output'),
         ShoppingListResponse: component(ShoppingListResponseSchema, 'output'),
+        RegisterRequest: component(RegisterRequestSchema, 'input'),
+        LoginRequest: component(LoginRequestSchema, 'input'),
+        AuthResponse: component(AuthResponseSchema, 'output'),
+        LogoutResponse: component(LogoutResponseSchema, 'output'),
+        MeResponse: component(MeResponseSchema, 'output'),
+        GenerateMenuRequest: component(GenerateMenuRequestSchema, 'input'),
+        Menu: component(MenuSchema, 'output'),
+        MenuListResponse: component(MenuListResponseSchema, 'output'),
+        MenuToShoppingListResponse: component(MenuToShoppingListResponseSchema, 'output'),
       },
     },
   };

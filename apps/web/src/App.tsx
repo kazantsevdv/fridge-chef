@@ -8,20 +8,27 @@ import {
   type HealthResponse,
   type MetaResponse,
   type Recipe,
+  type User,
 } from '@fridge-chef/contracts';
 import { api, describeError } from './api';
 import {
   ArrowRightIcon,
   BasketIcon,
   BookIcon,
+  CalendarIcon,
   ChefHatIcon,
   CloseIcon,
   PlusIcon,
   RefreshIcon,
   SparklesIcon,
+  UserIcon,
 } from './components/Icons';
 import { AssistantPanel } from './components/AssistantPanel';
+import { AuthDialog } from './components/AuthDialog';
+import { CookieBanner } from './components/CookieBanner';
+import { MenuPanel } from './components/MenuPanel';
 import { RecipeEmpty, RecipeLoading, RecipeView, SourceBadgeMini } from './components/RecipeCard';
+import { readCookieConsent, saveCookieConsent, type CookieConsent } from './lib/consent';
 import { clientLabel, formatDateTime, plural } from './lib/format';
 
 type BaseRequest = Omit<GenerateRecipeRequestInput, 'excludeCatalogIds'>;
@@ -55,9 +62,14 @@ function fallbackMeta(): MetaResponse {
 }
 
 export default function App() {
-  const [mode, setMode] = useState<'chef' | 'assistant'>('chef');
+  const [mode, setMode] = useState<'chef' | 'menu' | 'assistant'>('chef');
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [cookieConsent, setCookieConsent] = useState<CookieConsent | null>(() => readCookieConsent());
 
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [ingredientInput, setIngredientInput] = useState('');
@@ -109,24 +121,88 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const [metaResponse, healthResponse, historyResponse] = await Promise.all([
+        const [metaResponse, healthResponse, meResponse] = await Promise.all([
           api.meta(),
           api.health(),
-          api.listRecipes(LIMITS.historyLimitDefault),
+          api.me(),
         ]);
         if (cancelled) return;
         setMeta(metaResponse);
         setHealth(healthResponse);
-        setHistory(historyResponse.items);
-        setHistoryTotal(historyResponse.total);
+        setUser(meResponse.user);
       } catch (loadError) {
         if (!cancelled) setError(`Не удалось загрузить данные сервиса. ${describeError(loadError)}`);
+      } finally {
+        if (!cancelled) setAuthReady(true);
       }
     })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // При смене пользователя (вход/выход) сбрасываем личные результаты и перечитываем историю.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!authReady) return;
+    let cancelled = false;
+    setRecipe(null);
+    setResultOrigin('live');
+    setActiveHistoryId(null);
+    setExcludeIds([]);
+    setLastRequest(null);
+    setError(null);
+    setQueryError(null);
+    setHistory([]);
+    setHistoryTotal(0);
+    setHistoryLoading(true);
+    api
+      .listRecipes(LIMITS.historyLimitDefault)
+      .then((response) => {
+        if (cancelled) return;
+        setHistory(response.items);
+        setHistoryTotal(response.total);
+      })
+      .catch(() => {
+        // История обновится при следующем действии или по кнопке «Обновить».
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, authReady]);
+
+  const handleAuthed = (authed: User) => {
+    setUser(authed);
+    setAuthOpen(false);
+  };
+
+  const acceptCookies = () => {
+    saveCookieConsent('accepted');
+    setCookieConsent('accepted');
+  };
+
+  const declineCookies = () => {
+    saveCookieConsent('declined');
+    setCookieConsent('declined');
+  };
+
+  const handleLogout = async () => {
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    try {
+      await api.logout();
+    } catch {
+      // Даже если сервер недоступен, локально выходим из аккаунта.
+    } finally {
+      setUser(null);
+      setAuthOpen(false);
+      setLogoutBusy(false);
+    }
+  };
 
   const suggestionPool = effectiveMeta.suggestedIngredients;
   const remainingSuggestions = useMemo(
@@ -355,6 +431,32 @@ export default function App() {
               API {health.version}
             </span>
           )}
+          {user ? (
+            <>
+              <span className="pill pill--user" title={`Вы вошли как ${user.email}`}>
+                <UserIcon width={14} height={14} />
+                <span className="pill__long">{user.name}</span>
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--pill"
+                onClick={() => void handleLogout()}
+                disabled={logoutBusy}
+              >
+                Выйти
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="pill pill--guest" title="Гостевой режим: данные общие для всех">
+                <UserIcon width={14} height={14} />
+                <span className="pill__long">Гость</span>
+              </span>
+              <button type="button" className="btn btn--primary btn--pill" onClick={() => setAuthOpen(true)}>
+                Войти
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -366,8 +468,8 @@ export default function App() {
           </h1>
           <p className="hero__lead">
             Напишите одной фразой, что хотите приготовить и что есть дома, — или отметьте продукты вручную.
-            Сервис выберет рецепт из открытого каталога или придумает новый. Один и тот же API работает в вебе
-            и в Android-приложении.
+            Сервис выберет рецепт из открытого каталога, придумает новый или составит меню на неделю с общей
+            корзиной. Войдите, чтобы история, избранное, покупки и меню были личными.
           </p>
         </section>
 
@@ -384,6 +486,16 @@ export default function App() {
           <button
             type="button"
             role="tab"
+            aria-selected={mode === 'menu'}
+            className={`mode-tab${mode === 'menu' ? ' is-active' : ''}`}
+            onClick={() => setMode('menu')}
+          >
+            <CalendarIcon width={18} height={18} /> Меню на неделю
+            <span className="mode-tab__badge">план · корзина · без AI</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={mode === 'assistant'}
             className={`mode-tab${mode === 'assistant' ? ' is-active' : ''}`}
             onClick={() => setMode('assistant')}
@@ -394,7 +506,14 @@ export default function App() {
         </div>
 
         {mode === 'assistant' ? (
-          <AssistantPanel />
+          <AssistantPanel key={user?.id ?? 'guest'} user={user} />
+        ) : mode === 'menu' ? (
+          <MenuPanel
+            key={user?.id ?? 'guest'}
+            suggestedIngredients={effectiveMeta.suggestedIngredients}
+            timeOptions={effectiveMeta.timeOptions}
+            user={user}
+          />
         ) : (
           <>
         <form className="query-card" onSubmit={handleQuerySubmit} aria-label="Поиск рецепта по описанию">
@@ -653,7 +772,10 @@ export default function App() {
                 <div>
                   <h2>История подборов</h2>
                   <p>
-                    Общая для веба и телефона · {historyTotal} {plural(historyTotal, ['запись', 'записи', 'записей'])}
+                    {user
+                      ? `Личная история аккаунта ${user.name} (веб и Android)`
+                      : 'Гостевая история — видна всем. Войдите, чтобы хранить личную'}{' '}
+                    · {historyTotal} {plural(historyTotal, ['запись', 'записи', 'записей'])}
                   </p>
                 </div>
                 <button
@@ -669,7 +791,9 @@ export default function App() {
 
               {history.length === 0 ? (
                 <p className="history__empty">
-                  Пока пусто. Первый подобранный рецепт появится здесь и будет виден на всех устройствах.
+                  {user
+                    ? 'Пока пусто. Первый подобранный рецепт появится здесь и будет виден только вам — в вебе и Android.'
+                    : 'Пока пусто. В гостевом режиме история общая; войдите, чтобы она была личной.'}
                 </p>
               ) : (
                 <>
@@ -715,6 +839,19 @@ export default function App() {
           </>
         )}
       </main>
+
+      {cookieConsent === null && (
+        <CookieBanner onAccept={acceptCookies} onDecline={declineCookies} />
+      )}
+
+      {authOpen && (
+        <AuthDialog
+          onClose={() => setAuthOpen(false)}
+          onAuthed={handleAuthed}
+          consentAccepted={cookieConsent === 'accepted'}
+          onAcceptConsent={acceptCookies}
+        />
+      )}
     </div>
   );
 }

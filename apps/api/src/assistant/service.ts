@@ -52,6 +52,8 @@ export interface AssistantChatArgs {
   client: ClientKind;
   requestId: string;
   signal?: AbortSignal;
+  /** Владелец диалога и личных данных: id пользователя или 'guest'. */
+  ownerId?: string;
 }
 
 export interface AssistantConfirmArgs {
@@ -59,6 +61,7 @@ export interface AssistantConfirmArgs {
   approve: boolean;
   client: ClientKind;
   requestId: string;
+  ownerId?: string;
 }
 
 const MAX_TOOL_RESULT_CHARS = 14_000;
@@ -143,13 +146,14 @@ function mapProviderError(error: unknown): ApiError | null {
 export class AssistantService {
   constructor(private readonly deps: AssistantServiceDeps) {}
 
-  private toolContext(client: ClientKind, requestId: string): ToolContext {
+  private toolContext(client: ClientKind, requestId: string, ownerId: string): ToolContext {
     return {
       catalog: this.deps.catalog,
       store: this.deps.store,
       rag: this.deps.rag,
       client,
       requestId,
+      ownerId,
     };
   }
 
@@ -158,9 +162,10 @@ export class AssistantService {
     const now = new Date();
     const startedIso = now.toISOString();
     const { store, rag, provider } = this.deps;
+    const ownerId = args.ownerId ?? 'guest';
 
     const existingRecord = args.conversationId ? store.getConversation(args.conversationId) : null;
-    if (args.conversationId && !existingRecord) {
+    if (args.conversationId && (!existingRecord || existingRecord.userId !== ownerId)) {
       throw new ApiError(404, 'CONVERSATION_NOT_FOUND', 'Диалог не найден. Начните новый диалог.');
     }
     const persisted = existingRecord
@@ -183,7 +188,7 @@ export class AssistantService {
       },
     ];
 
-    const context = this.toolContext(args.client, args.requestId);
+    const context = this.toolContext(args.client, args.requestId, ownerId);
     const ragPassages = rag.retrieve(args.message, 5);
     const systemPrompt = buildAssistantSystemPrompt(formatRagContext(ragPassages), startedIso);
 
@@ -321,7 +326,7 @@ export class AssistantService {
               createdAt: new Date().toISOString(),
               resolvedAt: null,
             };
-            store.createPendingAction(action, args.client);
+            store.createPendingAction(action, args.client, ownerId);
             pendingAction = action;
             trace.push({
               id: call.id,
@@ -414,6 +419,7 @@ export class AssistantService {
       createdAt,
       updatedAt: finishedIso,
       client: args.client,
+      userId: ownerId,
       payloadJson: JSON.stringify({ version: 1, llmMessages, uiMessages } satisfies PersistedConversation),
     });
 
@@ -434,8 +440,9 @@ export class AssistantService {
   async confirm(args: AssistantConfirmArgs): Promise<AssistantChatResponse> {
     const startedAt = Date.now();
     const { store } = this.deps;
+    const ownerId = args.ownerId ?? 'guest';
     const action = store.getPendingAction(args.confirmationId);
-    if (!action) {
+    if (!action || store.getPendingActionOwner(action.id) !== ownerId) {
       throw new ApiError(404, 'CONFIRMATION_NOT_FOUND', 'Запрос на подтверждение не найден.');
     }
     if (action.status !== 'pending') {
@@ -443,7 +450,7 @@ export class AssistantService {
     }
     const createdMs = Date.parse(action.createdAt);
     if (Number.isFinite(createdMs) && Date.now() - createdMs > ASSISTANT_LIMITS.confirmationTtlMs) {
-      store.resolvePendingAction(action.id, 'cancelled', { reason: 'expired' }, new Date().toISOString());
+      store.resolvePendingAction(action.id, 'cancelled', { reason: 'expired' }, new Date().toISOString(), ownerId);
       throw new ApiError(
         409,
         'CONFIRMATION_EXPIRED',
@@ -452,11 +459,11 @@ export class AssistantService {
     }
 
     const record = store.getConversation(action.conversationId);
-    if (!record) {
+    if (!record || record.userId !== ownerId) {
       throw new ApiError(404, 'CONVERSATION_NOT_FOUND', 'Диалог не найден.');
     }
     const persisted = parseConversation(record.payloadJson);
-    const context = this.toolContext(args.client, args.requestId);
+    const context = this.toolContext(args.client, args.requestId, ownerId);
     const nowIso = new Date().toISOString();
 
     let traceEntry: AssistantToolTrace;
@@ -464,7 +471,7 @@ export class AssistantService {
     let uiContent: string;
 
     if (!args.approve) {
-      const resolved = store.resolvePendingAction(action.id, 'cancelled', { cancelledBy: args.client }, nowIso);
+      const resolved = store.resolvePendingAction(action.id, 'cancelled', { cancelledBy: args.client }, nowIso, ownerId);
       if (!resolved) {
         throw new ApiError(409, 'CONFIRMATION_ALREADY_RESOLVED', 'Это действие уже обработано.');
       }
@@ -483,7 +490,7 @@ export class AssistantService {
           throw new ToolError('UNKNOWN_TOOL', `Инструмент «${action.tool}» не поддерживает изменение данных.`);
         }
         const execution = executeMutationTool(action.tool, action.args, context);
-        store.resolvePendingAction(action.id, 'confirmed', execution.result, nowIso);
+        store.resolvePendingAction(action.id, 'confirmed', execution.result, nowIso, ownerId);
         traceEntry = {
           id: newId('confirm'),
           name: action.tool,
@@ -497,7 +504,7 @@ export class AssistantService {
         const code = error instanceof ToolError ? error.code : 'TOOL_FAILED';
         const message =
           error instanceof ToolError ? error.message : 'Внутренняя ошибка при выполнении действия.';
-        store.resolvePendingAction(action.id, 'failed', { code, message }, nowIso);
+        store.resolvePendingAction(action.id, 'failed', { code, message }, nowIso, ownerId);
         traceEntry = {
           id: newId('confirm'),
           name: action.tool,
@@ -537,6 +544,7 @@ export class AssistantService {
       createdAt: record.createdAt,
       updatedAt: finishedIso,
       client: args.client,
+      userId: ownerId,
       payloadJson: JSON.stringify({ version: 1, llmMessages, uiMessages } satisfies PersistedConversation),
     });
 
@@ -554,9 +562,9 @@ export class AssistantService {
     };
   }
 
-  getConversation(id: string): AssistantConversationResponse {
+  getConversation(id: string, ownerId = 'guest'): AssistantConversationResponse {
     const record = this.deps.store.getConversation(id);
-    if (!record) {
+    if (!record || record.userId !== ownerId) {
       throw new ApiError(404, 'CONVERSATION_NOT_FOUND', 'Диалог не найден.');
     }
     const persisted = parseConversation(record.payloadJson);
@@ -568,7 +576,7 @@ export class AssistantService {
     return {
       conversationId: id,
       messages,
-      pendingConfirmation: this.deps.store.getLatestPendingAction(id),
+      pendingConfirmation: this.deps.store.getLatestPendingAction(id, ownerId),
     };
   }
 }

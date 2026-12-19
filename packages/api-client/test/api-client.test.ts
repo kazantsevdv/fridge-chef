@@ -137,3 +137,47 @@ test('chatWithAssistant и confirmAssistantAction: шлют X-Client и разб
     approve: true,
   });
 });
+
+test('аккаунт и меню: Bearer-токен, cookie-режим и новые эндпоинты', async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const responses: unknown[] = [
+    fixture('auth-me.json'),
+    fixture('menu.json'),
+    fixture('menu.json'),
+  ];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(responses.shift()), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  const client = createApiClient({
+    baseUrl: 'https://fridge.example.com/api/v1',
+    client: 'android',
+    fetch: fakeFetch,
+    authToken: 'tok_123',
+    credentials: 'include',
+  });
+
+  const me = await client.me();
+  assert.equal(me.user?.name, 'Алиса');
+  assert.equal(calls[0]!.url, 'https://fridge.example.com/api/v1/auth/me');
+  const headers = calls[0]!.init.headers as Record<string, string>;
+  assert.equal(headers.authorization, 'Bearer tok_123');
+  assert.equal(calls[0]!.init.credentials, 'include');
+
+  const menu = await client.generateMenu({ ingredients: ['яйца', 'помидоры'], days: 3, note: 'без духовки' });
+  assert.equal(menu.id, 'menu_fixture_week');
+  assert.equal(calls[1]!.url, 'https://fridge.example.com/api/v1/menus');
+  assert.equal((calls[1]!.init.headers as Record<string, string>).authorization, 'Bearer tok_123');
+  assert.deepEqual(JSON.parse(String(calls[1]!.init.body)), {
+    ingredients: ['яйца', 'помидоры'],
+    days: 3,
+    note: 'без духовки',
+  });
+
+  const another = await client.generateMenu({ days: 2 });
+  assert.equal(another.days.length, 2);
+  assert.equal(calls.length, 3);
+});

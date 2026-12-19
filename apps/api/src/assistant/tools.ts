@@ -27,6 +27,8 @@ export interface ToolContext {
   rag: KnowledgeBase;
   client: ClientKind;
   requestId: string;
+  /** Владелец личных данных: id пользователя или 'guest'. */
+  ownerId?: string;
 }
 
 export interface ToolExecutionResult {
@@ -292,7 +294,7 @@ interface ResolvedRecipe {
   full: Record<string, unknown>;
 }
 
-function resolveRecipe(catalog: Catalog, store: RecipeStore, recipeIdRaw: string): ResolvedRecipe {
+function resolveRecipe(catalog: Catalog, store: RecipeStore, recipeIdRaw: string, ownerId = 'guest'): ResolvedRecipe {
   const recipeId = recipeIdRaw.trim();
   if (!recipeId) {
     throw new ToolError('INVALID_ARGUMENTS', 'Укажите recipeId рецепта.');
@@ -332,7 +334,7 @@ function resolveRecipe(catalog: Catalog, store: RecipeStore, recipeIdRaw: string
       },
     };
   }
-  const historyRecipe = store.get(recipeId);
+  const historyRecipe = store.get(recipeId, ownerId);
   if (historyRecipe) {
     return {
       kind: 'history',
@@ -544,7 +546,7 @@ function runCountRecipes(rawArgs: Record<string, unknown>, ctx: ToolContext): To
 
 function runGetRecipe(rawArgs: Record<string, unknown>, ctx: ToolContext): ToolExecutionResult {
   const args = parseArgs(z.object({ recipeId: z.string().trim().min(1).max(80) }), rawArgs, 'get_recipe');
-  const recipe = resolveRecipe(ctx.catalog, ctx.store, args.recipeId);
+  const recipe = resolveRecipe(ctx.catalog, ctx.store, args.recipeId, ctx.ownerId);
   return {
     result: recipe.full,
     summary: `Рецепт «${recipe.title}» (${recipe.id}): ${recipe.timeMinutes} мин, ингредиентов: ${recipe.ingredients.length}`,
@@ -553,8 +555,8 @@ function runGetRecipe(rawArgs: Record<string, unknown>, ctx: ToolContext): ToolE
 
 function runListFavorites(rawArgs: Record<string, unknown>, ctx: ToolContext): ToolExecutionResult {
   const args = parseArgs(z.object({ limit: z.number().int().min(1).max(50).optional().default(20) }), rawArgs, 'list_favorites');
-  const items = ctx.store.listFavorites(args.limit);
-  const total = ctx.store.countFavorites();
+  const items = ctx.store.listFavorites(args.limit, ctx.ownerId);
+  const total = ctx.store.countFavorites(ctx.ownerId);
   const result = { total, items };
   const summary =
     total === 0 ? 'В избранном пока пусто' : `В избранном ${total}: ${listSummary(items)}`;
@@ -567,8 +569,8 @@ function runGetShoppingList(rawArgs: Record<string, unknown>, ctx: ToolContext):
     rawArgs,
     'get_shopping_list',
   );
-  const items = ctx.store.listShoppingItems(args.includeDone);
-  const openCount = ctx.store.listShoppingItems(false).length;
+  const items = ctx.store.listShoppingItems(args.includeDone, ctx.ownerId);
+  const openCount = ctx.store.listShoppingItems(false, ctx.ownerId).length;
   const result = {
     total: items.length,
     openCount,
@@ -652,6 +654,7 @@ function buildShoppingEntries(
   catalog: Catalog,
   store: RecipeStore,
   args: z.infer<typeof AddToShoppingListArgsSchema>,
+  ownerId = 'guest',
 ): { entries: ShoppingEntry[]; source: ResolvedRecipe | null } {
   let source: ResolvedRecipe | null = null;
   const entries: ShoppingEntry[] = [];
@@ -664,7 +667,7 @@ function buildShoppingEntries(
   };
 
   if (args.recipeId) {
-    source = resolveRecipe(catalog, store, args.recipeId);
+    source = resolveRecipe(catalog, store, args.recipeId, ownerId);
     for (const ingredient of source.ingredients) {
       if (!ingredient.pantry) push(ingredient.name, ingredient.amount);
     }
@@ -689,7 +692,7 @@ function previewMutation(
 ): MutationPreview {
   if (name === 'save_favorite') {
     const args = parseArgs(SaveFavoriteArgsSchema, rawArgs, name);
-    const recipe = resolveRecipe(ctx.catalog, ctx.store, args.recipeId);
+    const recipe = resolveRecipe(ctx.catalog, ctx.store, args.recipeId, ctx.ownerId);
     return {
       args: { recipeId: recipe.id },
       title: 'Добавить в избранное',
@@ -710,7 +713,7 @@ function previewMutation(
         'Укажите recipeId (рецепт, из которого взять продукты) или items (список продуктов с названиями).',
       );
     }
-    const { entries, source } = buildShoppingEntries(ctx.catalog, ctx.store, args);
+    const { entries, source } = buildShoppingEntries(ctx.catalog, ctx.store, args, ctx.ownerId);
     const shown = entries.slice(0, 12).map((entry) => `— ${entry.name}${entry.amount ? `: ${entry.amount}` : ''}`);
     if (entries.length > 12) shown.push(`… и ещё ${entries.length - 12}`);
     return {
@@ -739,7 +742,7 @@ function previewMutation(
       'Укажите, что изменить в пункте списка покупок: done (куплено), name или amount.',
     );
   }
-  const item = ctx.store.getShoppingItem(args.itemId);
+  const item = ctx.store.getShoppingItem(args.itemId, ctx.ownerId);
   if (!item) {
     throw new ToolError(
       'SHOPPING_ITEM_NOT_FOUND',
@@ -792,15 +795,18 @@ function executeMutation(
 
   if (name === 'save_favorite') {
     const args = parseArgs(SaveFavoriteArgsSchema, rawArgs, name);
-    const recipe = resolveRecipe(ctx.catalog, ctx.store, args.recipeId);
-    const { favorite, created } = ctx.store.addFavorite({
-      recipeId: recipe.id,
-      kind: recipe.kind,
-      title: recipe.title,
-      timeMinutes: recipe.timeMinutes,
-      category: recipe.category,
-      savedAt: now,
-    });
+    const recipe = resolveRecipe(ctx.catalog, ctx.store, args.recipeId, ctx.ownerId);
+    const { favorite, created } = ctx.store.addFavorite(
+      {
+        recipeId: recipe.id,
+        kind: recipe.kind,
+        title: recipe.title,
+        timeMinutes: recipe.timeMinutes,
+        category: recipe.category,
+        savedAt: now,
+      },
+      ctx.ownerId,
+    );
     return {
       result: { favorite, alreadySaved: !created },
       summary: created
@@ -814,9 +820,9 @@ function executeMutation(
 
   if (name === 'add_to_shopping_list') {
     const args = parseArgs(AddToShoppingListArgsSchema, rawArgs, name);
-    const { entries, source } = buildShoppingEntries(ctx.catalog, ctx.store, args);
+    const { entries, source } = buildShoppingEntries(ctx.catalog, ctx.store, args, ctx.ownerId);
     const openNames = new Set(
-      ctx.store.listShoppingItems(false).map((item) => normalizeIngredientText(item.name)),
+      ctx.store.listShoppingItems(false, ctx.ownerId).map((item) => normalizeIngredientText(item.name)),
     );
     const added: Array<{ id: string; name: string; amount: string }> = [];
     const skipped: string[] = [];
@@ -835,7 +841,7 @@ function executeMutation(
         sourceTitle: source?.title ?? null,
         client: ctx.client,
         createdAt: now,
-      });
+      }, ctx.ownerId);
       added.push({ id: saved.id, name: saved.name, amount: saved.amount });
     }
     const addedLabel = `${added.length} ${pluralRu(added.length, ['продукт', 'продукта', 'продуктов'])}`;
@@ -872,6 +878,7 @@ function executeMutation(
       ...(args.amount !== undefined ? { amount: args.amount } : {}),
     },
     now,
+    ctx.ownerId,
   );
   if (!updated) {
     throw new ToolError(

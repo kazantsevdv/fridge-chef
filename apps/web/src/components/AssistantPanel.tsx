@@ -6,11 +6,14 @@ import {
   type Favorite,
   type PendingAction,
   type ShoppingItem,
+  type User,
 } from '@fridge-chef/contracts';
 import { api, describeError } from '../api';
 import { BasketIcon, BookIcon, CheckIcon, CloseIcon, RefreshIcon, SparklesIcon } from './Icons';
 
-const STORAGE_KEY = 'fridge-chef.assistant.conversationId';
+function storageKey(user: User | null): string {
+  return `fridge-chef.assistant.conversationId${user ? `:${user.id}` : ''}`;
+}
 
 const QUICK_PROMPTS = [
   'Найди рецепт сырников до 30 минут и сохрани первый в избранное',
@@ -41,9 +44,9 @@ const TRACE_STATUS_LABELS: Record<AssistantToolTrace['status'], string> = {
   cancelled: 'отменено',
 };
 
-function readStoredConversation(): string | null {
+function readStoredConversation(user: User | null): string | null {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(storageKey(user));
   } catch {
     return null;
   }
@@ -135,9 +138,9 @@ function ToolTraceList({ calls }: { calls: AssistantToolTrace[] }) {
   );
 }
 
-export function AssistantPanel() {
+export function AssistantPanel({ user }: { user: User | null }) {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
-  const [conversationId, setConversationId] = useState<string | null>(() => readStoredConversation());
+  const [conversationId, setConversationId] = useState<string | null>(() => readStoredConversation(user));
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [loadingConversation, setLoadingConversation] = useState(false);
@@ -177,8 +180,9 @@ export function AssistantPanel() {
     void refreshSidebar();
   }, [refreshSidebar]);
 
+  const userId = user?.id ?? null;
   useEffect(() => {
-    const stored = readStoredConversation();
+    const stored = readStoredConversation(user);
     if (!stored) return;
     let cancelled = false;
     setLoadingConversation(true);
@@ -191,7 +195,7 @@ export function AssistantPanel() {
       .catch(() => {
         if (cancelled) return;
         try {
-          window.localStorage.removeItem(STORAGE_KEY);
+          window.localStorage.removeItem(storageKey(user));
         } catch {
           // localStorage может быть недоступен — просто начинаем новый диалог.
         }
@@ -203,7 +207,9 @@ export function AssistantPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // Диалог перечитывается при смене пользователя (компонент также перемонтируется по key).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   useEffect(() => {
     const node = listRef.current;
@@ -213,8 +219,8 @@ export function AssistantPanel() {
   const persistConversation = (id: string | null) => {
     setConversationId(id);
     try {
-      if (id) window.localStorage.setItem(STORAGE_KEY, id);
-      else window.localStorage.removeItem(STORAGE_KEY);
+      if (id) window.localStorage.setItem(storageKey(user), id);
+      else window.localStorage.removeItem(storageKey(user));
     } catch {
       // Без localStorage диалог просто не восстановится после перезагрузки.
     }
@@ -339,6 +345,12 @@ export function AssistantPanel() {
           </button>
         </div>
 
+        {!user && (
+          <p className="guest-hint">
+            Гостевой режим: диалоги, избранное и список покупок общие для всех. Войдите, чтобы они стали личными.
+          </p>
+        )}
+
         <div className="assistant-quick" aria-label="Примеры запросов">
           {QUICK_PROMPTS.map((prompt) => (
             <button
@@ -458,7 +470,10 @@ export function AssistantPanel() {
         </p>
       </section>
 
-      <aside className="assistant-side" aria-label="Общие данные сервиса">
+      <aside
+        className="assistant-side"
+        aria-label={user ? 'Личные данные аккаунта' : 'Общие данные гостевого режима'}
+      >
         <section className="panel assistant-side__card">
           <div className="assistant-side__head">
             <h3>
@@ -515,7 +530,11 @@ export function AssistantPanel() {
               ))}
             </ul>
           )}
-          <p className="assistant-side__note">Общие для веба и Android. Меняются только через подтверждение.</p>
+          <p className="assistant-side__note">
+            {user
+              ? 'Личные для вашего аккаунта. Меняются только через подтверждение.'
+              : 'Гостевые — видны всем. Войдите, чтобы хранить личные. Меняются только через подтверждение.'}
+          </p>
         </section>
       </aside>
     </div>

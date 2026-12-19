@@ -1,0 +1,156 @@
+{
+  "id": "menu_fixture_week",
+  "days": [
+    {
+      "day": 1,
+      "catalogId": "wb-1234",
+      "title": "Омлет с помидорами и сыром",
+      "description": "Быстрый завтрак из яиц, помидоров и сыра.",
+      "category": "Завтраки",
+      "timeMinutes": 20,
+      "servings": 2,
+      "ingredients": [
+        {
+          "id": "egg",
+          "name": "Яйцо",
+          "amountText": "4 шт.",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "id": "tomato",
+          "name": "Помидоры",
+          "amountText": "2 шт.",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "id": "cheese",
+          "name": "Сыр",
+          "amountText": "80 г",
+          "have": false,
+          "pantry": false
+        },
+        {
+          "id": "salt",
+          "name": "Соль",
+          "amountText": "по вкусу",
+          "have": true,
+          "pantry": true
+        }
+      ],
+      "steps": [
+        "Взбейте яйца с солью.",
+        "Обжарьте помидоры и залейте яйцами, посыпьте сыром."
+      ],
+      "kbjuPerServing": {
+        "kcal": 320,
+        "protein": 21,
+        "fat": 23,
+        "carbs": 6
+      },
+      "tip": "Не пережаривайте омлет.",
+      "sourceName": "Викиучебник",
+      "sourceUrl": "https://ru.wikibooks.org/wiki/Рецепт:Омлет_с_помидорами_и_сыром",
+      "license": "CC BY-SA 4.0",
+      "revision": 267890,
+      "reason": "В меню: дома есть 2 из 3 продуктов, готовится за 20 мин.",
+      "missing": [
+        "Сыр — 80 г"
+      ]
+    },
+    {
+      "day": 2,
+      "catalogId": "wb-2001",
+      "title": "Картофельный суп с курицей",
+      "description": "Сытный домашний суп из курицы, картофеля и лука.",
+      "category": "Супы",
+      "timeMinutes": 30,
+      "servings": 2,
+      "ingredients": [
+        {
+          "id": "chicken",
+          "name": "Курица",
+          "amountText": "200 г",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "id": "potato",
+          "name": "Картофель",
+          "amountText": "2 шт.",
+          "have": true,
+          "pantry": false
+        },
+        {
+          "id": "onion",
+          "name": "Лук",
+          "amountText": "1 шт.",
+          "have": false,
+          "pantry": false
+        },
+        {
+          "id": "water",
+          "name": "Вода",
+          "amountText": "1,5 л",
+          "have": true,
+          "pantry": true
+        }
+      ],
+      "steps": [
+        "Сварите курицу.",
+        "Добавьте картофель и лук, варите 20 минут."
+      ],
+      "kbjuPerServing": {
+        "kcal": 240,
+        "protein": 22,
+        "fat": 10,
+        "carbs": 16
+      },
+      "tip": "Подавайте с зеленью.",
+      "sourceName": "Викиучебник",
+      "sourceUrl": "https://ru.wikibooks.org/wiki/Рецепт:Картофельный_суп_с_курицей",
+      "license": "CC BY-SA 4.0",
+      "revision": 270001,
+      "reason": "В меню: дома есть 2 из 3 продуктов, готовится за 30 мин.",
+      "missing": [
+        "Лук — 1 шт."
+      ]
+    }
+  ],
+  "basket": [
+    {
+      "ingredientId": "cheese",
+      "name": "Сыр",
+      "amountText": "80 г",
+      "days": [
+        1
+      ]
+    },
+    {
+      "ingredientId": "onion",
+      "name": "Лук",
+      "amountText": "1 шт.",
+      "days": [
+        2
+      ]
+    }
+  ],
+  "stats": {
+    "days": 2,
+    "haveUsed": 3,
+    "haveTotal": 3,
+    "basketCount": 2,
+    "repeatedProducts": 0,
+    "totalMinutes": 50
+  },
+  "meta": {
+    "requestId": "req_fixture_menu",
+    "client": "web",
+    "inputHash": "3f6c2a0f5b1d4e7a9c8b0d2e4f6a8c0b1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f01",
+    "createdAt": "2026-12-19T10:00:00.000Z",
+    "latencyMs": 14,
+    "catalogVersion": "2026.12.14",
+    "aiUsed": false
+  }
+}

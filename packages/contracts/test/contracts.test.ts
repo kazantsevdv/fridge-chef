@@ -21,6 +21,13 @@ import {
   RecipeQueryResponseSchema,
   RecipeSchema,
   ShoppingListResponseSchema,
+  GenerateMenuRequestSchema,
+  LoginRequestSchema,
+  MeResponseSchema,
+  MenuListResponseSchema,
+  MenuSchema,
+  MenuToShoppingListResponseSchema,
+  RegisterRequestSchema,
 } from '../src/index.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -228,5 +235,97 @@ test('каталог и словарь ингредиентов: базовые 
     ingredients: [
       { id: 'potato', name: 'Картофель', aliases: ['картошка', 'картофелина'], pantry: false, category: 'Овощи' },
     ],
+  });
+});
+
+test('аккаунты: нормализация email, пароль и профиль', () => {
+  const register = RegisterRequestSchema.parse({
+    email: '  Alice@Example.COM ',
+    password: 'password123',
+  });
+  assert.equal(register.email, 'alice@example.com');
+  assert.equal(register.name, '');
+
+  const withName = RegisterRequestSchema.parse({
+    email: 'bob@example.com',
+    password: 'password123',
+    name: '  Боб  ',
+  });
+  assert.equal(withName.name, 'Боб');
+
+  assert.equal(RegisterRequestSchema.safeParse({ email: 'not-an-email', password: 'password123' }).success, false);
+  assert.equal(RegisterRequestSchema.safeParse({ email: 'a@b.co', password: 'short' }).success, false);
+  assert.equal(
+    RegisterRequestSchema.safeParse({ email: 'a@b.co', password: 'x'.repeat(101) }).success,
+    false,
+  );
+  assert.equal(RegisterRequestSchema.safeParse({ email: 'a@b.co', password: 'password123', name: 'x'.repeat(61) }).success, false);
+
+  const login = LoginRequestSchema.parse({ email: ' ALICE@example.com ', password: 'password123' });
+  assert.equal(login.email, 'alice@example.com');
+  assert.equal(LoginRequestSchema.safeParse({ email: 'alice@example.com', password: '' }).success, false);
+
+  const me = MeResponseSchema.parse(fixture('auth-me.json'));
+  assert.equal(me.user?.email, 'alice@example.com');
+  assert.equal(MeResponseSchema.parse({ user: null }).user, null);
+});
+
+test('меню на неделю: значения по умолчанию, границы и фикстура', () => {
+  const defaults = GenerateMenuRequestSchema.parse({});
+  assert.deepEqual(defaults.ingredients, []);
+  assert.equal(defaults.days, 5);
+  assert.equal(defaults.timeMinutes, 45);
+  assert.equal(defaults.servings, 2);
+  assert.equal(defaults.note, '');
+  assert.deepEqual(defaults.excludeCatalogIds, []);
+
+  assert.equal(GenerateMenuRequestSchema.safeParse({ days: 0 }).success, false);
+  assert.equal(GenerateMenuRequestSchema.safeParse({ days: 8 }).success, false);
+  assert.equal(GenerateMenuRequestSchema.safeParse({ timeMinutes: 5 }).success, false);
+  assert.equal(GenerateMenuRequestSchema.safeParse({ servings: 0 }).success, false);
+  assert.equal(
+    GenerateMenuRequestSchema.safeParse({ ingredients: Array.from({ length: 16 }, (_, i) => `продукт ${i}`) }).success,
+    false,
+  );
+  assert.equal(
+    GenerateMenuRequestSchema.safeParse({ excludeCatalogIds: Array.from({ length: 31 }, (_, i) => `wb-${i}`) }).success,
+    false,
+  );
+
+  const menu = MenuSchema.parse(fixture('menu.json'));
+  assert.equal(menu.days.length, 2);
+  assert.equal(menu.meta.aiUsed, false);
+  assert.equal(menu.basket[0]?.amountText, '80 г');
+  assert.deepEqual(menu.basket[1]?.days, [2]);
+  MenuListResponseSchema.parse({ items: [menu], total: 1, catalogSize: 1000 });
+
+  const invalid = structuredClone(menu) as Record<string, unknown>;
+  (invalid.meta as Record<string, unknown>).aiUsed = true;
+  assert.equal(MenuSchema.safeParse(invalid).success, false);
+
+  const emptyDays = structuredClone(menu) as Record<string, unknown>;
+  emptyDays.days = [];
+  assert.equal(MenuSchema.safeParse(emptyDays).success, false);
+
+  MenuToShoppingListResponseSchema.parse({
+    menuId: menu.id,
+    added: [{ id: 'shop_1', name: 'Сыр', amount: '80 г' }],
+    skipped: ['Лук'],
+    shoppingList: {
+      items: [
+        {
+          id: 'shop_1',
+          name: 'Сыр',
+          amount: '80 г',
+          done: false,
+          sourceRecipeId: menu.id,
+          sourceTitle: 'Меню на 2 дн.',
+          createdAt: '2026-12-19T10:01:00.000Z',
+          updatedAt: '2026-12-19T10:01:00.000Z',
+        },
+      ],
+      total: 1,
+      openCount: 1,
+    },
   });
 });

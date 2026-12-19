@@ -60,6 +60,35 @@ export const SUGGESTED_INGREDIENTS = [
 export const CLIENT_HEADER = 'x-client';
 export const REQUEST_ID_HEADER = 'x-request-id';
 
+/** Аккаунты: регистрация, вход, сессии. */
+export const AUTH_LIMITS = {
+  passwordMinLength: 8,
+  passwordMaxLength: 100,
+  nameMaxLength: 60,
+  emailMaxLength: 254,
+  sessionTtlDays: 30,
+  /** Сколько единиц лимита списывает попытка входа/регистрации. */
+  rateLimitMax: 30,
+  rateLimitWindowMs: 10 * 60_000,
+} as const;
+
+/** Меню на несколько дней: детерминированный подбор без LLM. */
+export const MENU_LIMITS = {
+  daysMin: 1,
+  daysMax: 7,
+  daysDefault: 5,
+  ingredientsMax: LIMITS.ingredientsMax,
+  ingredientMaxLength: LIMITS.ingredientMaxLength,
+  noteMaxLength: LIMITS.noteMaxLength,
+  excludeIdsMax: LIMITS.excludeIdsMax,
+  timeMinMinutes: LIMITS.timeMinMinutes,
+  timeMaxMinutes: LIMITS.timeMaxMinutes,
+  servingsMin: LIMITS.servingsMin,
+  servingsMax: LIMITS.servingsMax,
+  historyLimitDefault: 10,
+  historyLimitMax: 20,
+} as const;
+
 /** Параметры встроенного AI-помощника (агент с инструментами). */
 export const ASSISTANT_LIMITS = {
   messageMinLength: 2,

@@ -59,6 +59,11 @@ export interface AppConfig {
     max: number;
     windowMs: number;
   };
+  /** Лимит попыток регистрации/входа на IP (по умолчанию AUTH_LIMITS). */
+  authRateLimit?: {
+    max: number;
+    windowMs: number;
+  };
   /** Глобальный дневной лимит обращений к LLM (0 — без лимита). */
   aiDailyLimit: number;
   /** Кэш повторяющихся ответов (по умолчанию включён). */
@@ -237,6 +242,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
     apiRateLimit: {
       max: parsePositiveInt(env.API_RATE_LIMIT_MAX, 300),
       windowMs: parsePositiveInt(env.API_RATE_LIMIT_WINDOW_MS, 60_000),
+    },
+    authRateLimit: {
+      max: parsePositiveInt(env.AUTH_RATE_LIMIT_MAX, 30),
+      windowMs: parsePositiveInt(env.AUTH_RATE_LIMIT_WINDOW_MS, 10 * 60_000),
     },
     aiDailyLimit: parseNonNegativeInt(env.AI_DAILY_LIMIT, 300),
     cache: {

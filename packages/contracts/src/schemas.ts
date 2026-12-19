@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ASSISTANT_LIMITS, LIMITS } from './constants.js';
+import { ASSISTANT_LIMITS, AUTH_LIMITS, LIMITS, MENU_LIMITS } from './constants.js';
 
 /* ------------------------------------------------------------------ */
 /* Общие типы                                                          */
@@ -165,6 +165,65 @@ export const ErrorResponseSchema = z.object({
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
 
 /* ------------------------------------------------------------------ */
+/* Аккаунты: регистрация, вход, профиль                                */
+/* ------------------------------------------------------------------ */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Email приводится к нижнему регистру и проверяется простым шаблоном. */
+export const AuthEmailSchema = z
+  .string()
+  .trim()
+  .max(AUTH_LIMITS.emailMaxLength)
+  .transform((value) => value.toLowerCase())
+  .refine((value) => EMAIL_RE.test(value), 'Некорректный email');
+
+export const RegisterRequestSchema = z.object({
+  email: AuthEmailSchema,
+  password: z
+    .string()
+    .min(AUTH_LIMITS.passwordMinLength, `Пароль должен быть не короче ${AUTH_LIMITS.passwordMinLength} символов`)
+    .max(AUTH_LIMITS.passwordMaxLength),
+  name: z.string().trim().max(AUTH_LIMITS.nameMaxLength).optional().default(''),
+});
+export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
+export type RegisterRequestInput = z.input<typeof RegisterRequestSchema>;
+
+export const LoginRequestSchema = z.object({
+  email: AuthEmailSchema,
+  password: z.string().min(1).max(AUTH_LIMITS.passwordMaxLength),
+});
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+export type LoginRequestInput = z.input<typeof LoginRequestSchema>;
+
+export const UserSchema = z.object({
+  id: z.string().min(1),
+  email: z.string().min(1),
+  name: z.string(),
+  createdAt: z.iso.datetime(),
+});
+export type User = z.infer<typeof UserSchema>;
+
+/** Ответ регистрации/входа: профиль, токен для заголовка Authorization и срок сессии. */
+export const AuthResponseSchema = z.object({
+  user: UserSchema,
+  token: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+});
+export type AuthResponse = z.infer<typeof AuthResponseSchema>;
+
+/** Текущий пользователь; user=null — гость (общий гостевой режим). */
+export const MeResponseSchema = z.object({
+  user: UserSchema.nullable(),
+});
+export type MeResponse = z.infer<typeof MeResponseSchema>;
+
+export const LogoutResponseSchema = z.object({
+  ok: z.literal(true),
+});
+export type LogoutResponse = z.infer<typeof LogoutResponseSchema>;
+
+/* ------------------------------------------------------------------ */
 /* AI-помощник внутри продукта: сообщения, инструменты, подтверждения  */
 /* ------------------------------------------------------------------ */
 
@@ -279,6 +338,131 @@ export const ShoppingListResponseSchema = z.object({
   openCount: z.number().int().nonnegative(),
 });
 export type ShoppingListResponse = z.infer<typeof ShoppingListResponseSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Меню на неделю: подбор блюд с переиспользованием продуктов          */
+/* ------------------------------------------------------------------ */
+
+export const GenerateMenuRequestSchema = z.object({
+  ingredients: z
+    .array(z.string().trim().min(1).max(MENU_LIMITS.ingredientMaxLength))
+    .max(MENU_LIMITS.ingredientsMax)
+    .optional()
+    .default([]),
+  days: z.number().int().min(MENU_LIMITS.daysMin).max(MENU_LIMITS.daysMax).optional().default(MENU_LIMITS.daysDefault),
+  timeMinutes: z
+    .number()
+    .int()
+    .min(MENU_LIMITS.timeMinMinutes)
+    .max(MENU_LIMITS.timeMaxMinutes)
+    .optional()
+    .default(45),
+  servings: z
+    .number()
+    .int()
+    .min(MENU_LIMITS.servingsMin)
+    .max(MENU_LIMITS.servingsMax)
+    .optional()
+    .default(2),
+  note: z.string().trim().max(MENU_LIMITS.noteMaxLength).optional().default(''),
+  excludeCatalogIds: z.array(z.string().min(1)).max(MENU_LIMITS.excludeIdsMax).optional().default([]),
+});
+export type GenerateMenuRequest = z.infer<typeof GenerateMenuRequestSchema>;
+export type GenerateMenuRequestInput = z.input<typeof GenerateMenuRequestSchema>;
+
+export const MenuIngredientSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(80),
+  amountText: z.string().min(1).max(80),
+  have: z.boolean(),
+  pantry: z.boolean(),
+});
+export type MenuIngredient = z.infer<typeof MenuIngredientSchema>;
+
+export const MenuRecipeSchema = z.object({
+  day: z.number().int().positive(),
+  catalogId: z.string().min(1),
+  title: z.string().min(1).max(120),
+  description: z.string().max(600).nullable(),
+  category: z.string().min(1).max(60),
+  timeMinutes: z.number().int().positive(),
+  servings: z.number().int().positive(),
+  ingredients: z.array(MenuIngredientSchema).min(1),
+  steps: z.array(z.string().min(1)).min(1),
+  kbjuPerServing: KbjuSchema.nullable(),
+  tip: z.string().max(600).nullable(),
+  sourceName: z.string().min(1),
+  sourceUrl: z.url(),
+  license: z.string().min(1),
+  revision: z.number().int().nullable(),
+  /** Короткое объяснение, почему блюдо попало в меню. */
+  reason: z.string().min(1).max(400),
+  /** Небазовые продукты, которых нет дома (их нужно докупить для этого блюда). */
+  missing: z.array(z.string().min(1)).max(30),
+});
+export type MenuRecipe = z.infer<typeof MenuRecipeSchema>;
+
+/** Строка корзины: один продукт, суммарно по всем дням, с объединением единиц. */
+export const MenuBasketItemSchema = z.object({
+  ingredientId: z.string().min(1),
+  name: z.string().min(1).max(80),
+  amountText: z.string().min(1).max(80),
+  days: z.array(z.number().int().positive()),
+});
+export type MenuBasketItem = z.infer<typeof MenuBasketItemSchema>;
+
+export const MenuStatsSchema = z.object({
+  days: z.number().int().positive(),
+  haveUsed: z.number().int().nonnegative(),
+  haveTotal: z.number().int().nonnegative(),
+  basketCount: z.number().int().nonnegative(),
+  /** Сколько продуктов (не базовых) встречаются в двух и более блюдах меню. */
+  repeatedProducts: z.number().int().nonnegative(),
+  totalMinutes: z.number().int().nonnegative(),
+});
+export type MenuStats = z.infer<typeof MenuStatsSchema>;
+
+export const MenuMetaSchema = z.object({
+  requestId: z.string().min(1),
+  client: ClientKindSchema,
+  inputHash: z.string().min(16),
+  createdAt: z.iso.datetime(),
+  latencyMs: z.number().int().nonnegative(),
+  catalogVersion: z.string().min(1),
+  aiUsed: z.literal(false),
+});
+export type MenuMeta = z.infer<typeof MenuMetaSchema>;
+
+export const MenuSchema = z.object({
+  id: z.string().min(1),
+  days: z.array(MenuRecipeSchema).min(1).max(MENU_LIMITS.daysMax),
+  basket: z.array(MenuBasketItemSchema),
+  stats: MenuStatsSchema,
+  meta: MenuMetaSchema,
+});
+export type Menu = z.infer<typeof MenuSchema>;
+
+export const MenuListResponseSchema = z.object({
+  items: z.array(MenuSchema),
+  total: z.number().int().nonnegative(),
+  catalogSize: z.number().int().nonnegative(),
+});
+export type MenuListResponse = z.infer<typeof MenuListResponseSchema>;
+
+export const MenuShoppingItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  amount: z.string(),
+});
+export type MenuShoppingItem = z.infer<typeof MenuShoppingItemSchema>;
+
+export const MenuToShoppingListResponseSchema = z.object({
+  menuId: z.string().min(1),
+  added: z.array(MenuShoppingItemSchema),
+  skipped: z.array(z.string()),
+  shoppingList: ShoppingListResponseSchema,
+});
+export type MenuToShoppingListResponse = z.infer<typeof MenuToShoppingListResponseSchema>;
 
 /* ------------------------------------------------------------------ */
 /* Каталог рецептов (общий контракт для сборщика каталога и API)       */

@@ -7,6 +7,7 @@ export const api = createApiClient({
   client: 'web',
   timeoutMs: 15_000,
   generationTimeoutMs: 120_000,
+  credentials: 'include',
 });
 
 export function describeError(error: unknown): string {

@@ -53,6 +53,8 @@ export interface GenerateRecipeArgs {
   client: ClientKind;
   requestId: string;
   signal?: AbortSignal;
+  /** Владелец рецепта в истории: id пользователя или 'guest'. */
+  ownerId?: string;
   /** Момент начала обработки запроса (для честной latency, если до этого был разбор фразы). */
   startedAt?: number;
 }
@@ -63,6 +65,7 @@ export interface GenerateByQueryArgs {
   client: ClientKind;
   requestId: string;
   signal?: AbortSignal;
+  ownerId?: string;
 }
 
 type BuiltRecipe = Omit<Recipe, 'id' | 'meta'> & {
@@ -459,6 +462,7 @@ export class RecipeService {
     client: ClientKind,
     requestId: string,
     startedAt: number,
+    ownerId = 'guest',
   ): Recipe {
     const { aiUsed, model, promptVersion, ...fields } = built;
     const recipe: Recipe = {
@@ -476,7 +480,7 @@ export class RecipeService {
       },
     };
     RecipeSchema.parse(recipe);
-    this.deps.store.save(recipe);
+    this.deps.store.save(recipe, ownerId);
     return recipe;
   }
 
@@ -495,6 +499,7 @@ export class RecipeService {
       client: args.client,
       requestId: args.requestId,
       signal: args.signal,
+      ownerId: args.ownerId,
       startedAt,
     });
 
@@ -584,7 +589,7 @@ export class RecipeService {
     const { request, client, requestId, signal } = args;
     const inputHash = computeInputHash(request);
     const built = await this.resolveBuilt(request, inputHash, requestId, client, signal);
-    return this.materialize(built, inputHash, client, requestId, startedAt);
+    return this.materialize(built, inputHash, client, requestId, startedAt, args.ownerId);
   }
 
   private async resolveBuilt(

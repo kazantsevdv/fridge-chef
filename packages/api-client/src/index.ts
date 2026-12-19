@@ -1,10 +1,16 @@
 import {
   AssistantChatResponseSchema,
   AssistantConversationResponseSchema,
+  AuthResponseSchema,
   CLIENT_HEADER,
   ErrorResponseSchema,
   FavoritesResponseSchema,
   HealthResponseSchema,
+  LogoutResponseSchema,
+  MeResponseSchema,
+  MenuListResponseSchema,
+  MenuSchema,
+  MenuToShoppingListResponseSchema,
   MetaResponseSchema,
   RecipeListResponseSchema,
   RecipeQueryResponseSchema,
@@ -14,15 +20,24 @@ import {
   type AssistantChatResponse,
   type AssistantConfirmRequest,
   type AssistantConversationResponse,
+  type AuthResponse,
   type ClientKind,
   type FavoritesResponse,
+  type GenerateMenuRequestInput,
   type GenerateRecipeByQueryRequestInput,
   type GenerateRecipeRequestInput,
   type HealthResponse,
+  type LoginRequestInput,
+  type LogoutResponse,
+  type MeResponse,
+  type Menu,
+  type MenuListResponse,
+  type MenuToShoppingListResponse,
   type MetaResponse,
   type Recipe,
   type RecipeListResponse,
   type RecipeQueryResponse,
+  type RegisterRequestInput,
   type ShoppingListResponse,
 } from '@fridge-chef/contracts';
 
@@ -50,6 +65,10 @@ export interface ApiClientOptions {
   timeoutMs?: number;
   /** Таймаут генерации (там работает LLM), мс. */
   generationTimeoutMs?: number;
+  /** Токен сессии для заголовка Authorization: Bearer (API/Android/тесты). Веб использует cookie. */
+  authToken?: string;
+  /** Режим передачи cookie: вебу для CORS-домена нужен 'include'. */
+  credentials?: 'omit' | 'same-origin' | 'include';
 }
 
 export interface RequestOptions {
@@ -59,6 +78,16 @@ export interface RequestOptions {
 export interface ApiClient {
   health(options?: RequestOptions): Promise<HealthResponse>;
   meta(options?: RequestOptions): Promise<MetaResponse>;
+  register(input: RegisterRequestInput, options?: RequestOptions): Promise<AuthResponse>;
+  login(input: LoginRequestInput, options?: RequestOptions): Promise<AuthResponse>;
+  logout(options?: RequestOptions): Promise<LogoutResponse>;
+  /** Текущий пользователь (user=null — гостевой режим). */
+  me(options?: RequestOptions): Promise<MeResponse>;
+  /** Меню на несколько дней: детерминированный подбор без LLM. */
+  generateMenu(input: GenerateMenuRequestInput, options?: RequestOptions): Promise<Menu>;
+  listMenus(limit?: number, options?: RequestOptions): Promise<MenuListResponse>;
+  getMenu(id: string, options?: RequestOptions): Promise<Menu>;
+  addMenuToShoppingList(menuId: string, options?: RequestOptions): Promise<MenuToShoppingListResponse>;
   generateRecipe(input: GenerateRecipeRequestInput, options?: RequestOptions): Promise<Recipe>;
   /** Фраза «хочу то-то, у меня есть то-то»: сервер сам разберёт её и подберёт рецепт. */
   generateRecipeByQuery(
@@ -108,8 +137,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         headers: {
           accept: 'application/json',
           [CLIENT_HEADER]: client,
+          ...(options.authToken ? { authorization: `Bearer ${options.authToken}` } : {}),
           ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
         },
+        ...(options.credentials ? { credentials: options.credentials } : {}),
         body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
         signal,
       });
@@ -164,6 +195,40 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   return {
     health: (opts) => request('GET', '/health', HealthResponseSchema, { timeoutMs, signal: opts?.signal }),
     meta: (opts) => request('GET', '/meta', MetaResponseSchema, { timeoutMs, signal: opts?.signal }),
+    register: (input, opts) =>
+      request('POST', '/auth/register', AuthResponseSchema, {
+        body: input,
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    login: (input, opts) =>
+      request('POST', '/auth/login', AuthResponseSchema, {
+        body: input,
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    logout: (opts) =>
+      request('POST', '/auth/logout', LogoutResponseSchema, { timeoutMs, signal: opts?.signal }),
+    me: (opts) => request('GET', '/auth/me', MeResponseSchema, { timeoutMs, signal: opts?.signal }),
+    generateMenu: (input, opts) =>
+      request('POST', '/menus', MenuSchema, { body: input, timeoutMs, signal: opts?.signal }),
+    listMenus: (limit, opts) => {
+      const query = limit !== undefined ? `?limit=${encodeURIComponent(String(limit))}` : '';
+      return request('GET', `/menus${query}`, MenuListResponseSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      });
+    },
+    getMenu: (id, opts) =>
+      request('GET', `/menus/${encodeURIComponent(id)}`, MenuSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    addMenuToShoppingList: (menuId, opts) =>
+      request('POST', `/menus/${encodeURIComponent(menuId)}/shopping-list`, MenuToShoppingListResponseSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      }),
     generateRecipe: (input, opts) =>
       request('POST', '/recipes', RecipeSchema, {
         body: input,

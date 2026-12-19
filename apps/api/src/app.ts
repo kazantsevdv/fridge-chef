@@ -1,27 +1,41 @@
 import { randomUUID } from 'node:crypto';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import {
   API_PREFIX,
   APP_NAME,
   ASSISTANT_LIMITS,
+  AUTH_LIMITS,
   AssistantChatRequestSchema,
   AssistantConfirmRequestSchema,
+  AuthResponseSchema,
   CLIENT_HEADER,
   ClientKindSchema,
+  GenerateMenuRequestSchema,
   GenerateRecipeByQueryRequestSchema,
   GenerateRecipeRequestSchema,
   LIMITS,
+  LoginRequestSchema,
+  MENU_LIMITS,
+  MeResponseSchema,
   PANTRY_ASSUMPTION_TEXT,
   REQUEST_ID_HEADER,
+  RegisterRequestSchema,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
+  normalizeIngredientText,
+  type AuthResponse,
   type AssistantConversationResponse,
   type ClientKind,
   type ErrorResponse,
   type FavoritesResponse,
   type HealthResponse,
+  type LogoutResponse,
+  type MeResponse,
+  type MenuListResponse,
+  type MenuToShoppingListResponse,
   type MetaResponse,
   type ShoppingListResponse,
+  type User,
 } from '@fridge-chef/contracts';
 import { DailyCostBudgetProvider } from './ai/budget.js';
 import { RecipeService } from './ai/recipe-service.js';
@@ -29,14 +43,27 @@ import type { LlmProvider } from './ai/provider.js';
 import { QueuedProvider, ResilientProvider } from './ai/resilience.js';
 import { ModelRoutingProvider } from './ai/routing.js';
 import { AssistantService } from './assistant/service.js';
+import {
+  SESSION_COOKIE,
+  SESSION_TTL_SECONDS,
+  bearerToken,
+  clearSessionCookie,
+  hashPassword,
+  hashSessionToken,
+  newSessionToken,
+  parseCookies,
+  sessionCookie,
+  verifyPassword,
+} from './auth.js';
 import type { Catalog } from './catalog.js';
 import { resolveMonitoringConfig, type AppConfig } from './config.js';
-import type { RecipeStore } from './db.js';
+import { GUEST_OWNER_ID, type RecipeStore } from './db.js';
 import { ApiError, humanizeValidation } from './errors.js';
 import { FaultController, FaultInjectingProvider } from './monitoring/fault.js';
 import { MetricsRegistry } from './monitoring/metrics.js';
 import { InstrumentedProvider } from './monitoring/provider.js';
 import { MonitoringService } from './monitoring/service.js';
+import { MenuEmptyError, MenuService, addMenuBasketToShoppingList } from './menu.js';
 import { KnowledgeBase } from './rag.js';
 import { RateLimiter } from './rate-limit.js';
 
@@ -56,6 +83,24 @@ function parseClientHeader(value: string | string[] | undefined): ClientKind {
   const parsed = ClientKindSchema.safeParse(raw?.trim().toLowerCase());
   return parsed.success ? parsed.data : 'api';
 }
+
+interface RequestAuth {
+  ownerId: string;
+  user: User | null;
+  tokenHash: string | null;
+}
+
+function headerString(value: string | string[] | undefined): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return typeof raw === 'string' ? raw : undefined;
+}
+
+function isSecureRequest(request: FastifyRequest): boolean {
+  if (request.protocol === 'https') return true;
+  const forwarded = headerString(request.headers['x-forwarded-proto']);
+  return forwarded?.split(',')[0]?.trim().toLowerCase() === 'https';
+}
+
 
 function errorBody(code: string, message: string, requestId: string): ErrorResponse {
   return { error: { code, message, requestId } };
@@ -136,6 +181,28 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const rateLimiter = deps.rateLimiter ?? new RateLimiter(config.aiRateLimit.max, config.aiRateLimit.windowMs);
   const apiRateLimiter =
     deps.apiRateLimiter ?? new RateLimiter(config.apiRateLimit.max, config.apiRateLimit.windowMs);
+  const authRateLimiter = new RateLimiter(
+    config.authRateLimit?.max ?? AUTH_LIMITS.rateLimitMax,
+    config.authRateLimit?.windowMs ?? AUTH_LIMITS.rateLimitWindowMs,
+  );
+  const menuService = new MenuService({ catalog });
+  const requestAuth = new WeakMap<object, RequestAuth>();
+  const authOf = (request: FastifyRequest): RequestAuth =>
+    requestAuth.get(request) ?? { ownerId: GUEST_OWNER_ID, user: null, tokenHash: null };
+  const issueSession = (request: FastifyRequest, reply: FastifyReply, user: User): AuthResponse => {
+    const token = newSessionToken();
+    const createdAt = new Date();
+    const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_SECONDS * 1000);
+    store.createSession({
+      tokenHash: hashSessionToken(token),
+      userId: user.id,
+      createdAt: createdAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      client: parseClientHeader(request.headers[CLIENT_HEADER]),
+    });
+    reply.header('set-cookie', sessionCookie(token, SESSION_TTL_SECONDS, isSecureRequest(request)));
+    return AuthResponseSchema.parse({ user, token, expiresAt: expiresAt.toISOString() });
+  };
   const service = new RecipeService({
     catalog,
     store,
@@ -162,6 +229,21 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (path?.startsWith('/api/') && path !== `${API_PREFIX}/health`) {
       apiRateLimiter.check(request.ip);
     }
+
+    // Определяем владельца данных: Bearer-токен (API/Android) или HttpOnly-cookie (веб).
+    let auth: RequestAuth = { ownerId: GUEST_OWNER_ID, user: null, tokenHash: null };
+    const token =
+      bearerToken(request.headers.authorization) ??
+      parseCookies(headerString(request.headers.cookie))[SESSION_COOKIE] ??
+      null;
+    if (token) {
+      const tokenHash = hashSessionToken(token);
+      const session = store.getSessionUser(tokenHash, new Date().toISOString());
+      if (session) {
+        auth = { ownerId: session.user.id, user: session.user, tokenHash };
+      }
+    }
+    requestAuth.set(request, auth);
   });
 
   app.addHook('onResponse', async (request, reply) => {
@@ -345,6 +427,82 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     time: new Date().toISOString(),
   }));
 
+  app.post(`${API_PREFIX}/auth/register`, async (request, reply) => {
+    authRateLimiter.check(request.ip, 1);
+    const parsed = RegisterRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      const path = parsed.error.issues[0]?.path.join('.') ?? '';
+      const message =
+        path === 'email'
+          ? 'Поле email: укажите корректный адрес почты (до 254 символов).'
+          : path === 'password'
+            ? `Поле password: пароль от ${AUTH_LIMITS.passwordMinLength} до ${AUTH_LIMITS.passwordMaxLength} символов.`
+            : humanizeValidation(parsed.error);
+      throw new ApiError(400, 'VALIDATION_ERROR', message);
+    }
+    const { email, password } = parsed.data;
+    const taken = () =>
+      new ApiError(
+        409,
+        'EMAIL_TAKEN',
+        'Пользователь с таким email уже зарегистрирован. Войдите или укажите другой email.',
+      );
+    if (store.getUserByEmail(email)) throw taken();
+    const name = parsed.data.name || email.split('@')[0]!.slice(0, AUTH_LIMITS.nameMaxLength);
+    let user: User;
+    try {
+      user = store.createUser({
+        id: `usr_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+        email,
+        name,
+        passwordHash: hashPassword(password),
+        createdAt: new Date().toISOString(),
+      });
+    } catch {
+      throw taken();
+    }
+    const response = issueSession(request, reply, user);
+    request.log.info({ event: 'auth_register', requestId: request.id, userId: user.id }, 'user registered');
+    return reply.code(201).send(response);
+  });
+
+  app.post(`${API_PREFIX}/auth/login`, async (request, reply) => {
+    authRateLimiter.check(request.ip, 1);
+    const parsed = LoginRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Укажите корректные email и пароль.');
+    }
+    const record = store.getUserByEmail(parsed.data.email);
+    const valid = record ? verifyPassword(parsed.data.password, record.passwordHash) : false;
+    if (!record || !valid) {
+      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Неверный email или пароль.');
+    }
+    const response = issueSession(request, reply, record.user);
+    request.log.info({ event: 'auth_login', requestId: request.id, userId: record.user.id }, 'user logged in');
+    return reply.code(200).send(response);
+  });
+
+  app.post(`${API_PREFIX}/auth/logout`, async (request, reply) => {
+    const auth = authOf(request);
+    if (auth.tokenHash) {
+      store.deleteSession(auth.tokenHash);
+    } else {
+      const token =
+        bearerToken(request.headers.authorization) ??
+        parseCookies(headerString(request.headers.cookie))[SESSION_COOKIE] ??
+        null;
+      if (token) store.deleteSession(hashSessionToken(token));
+    }
+    reply.header('set-cookie', clearSessionCookie(isSecureRequest(request)));
+    const response: LogoutResponse = { ok: true };
+    return response;
+  });
+
+  app.get(`${API_PREFIX}/auth/me`, async (request): Promise<MeResponse> => {
+    const response: MeResponse = { user: authOf(request).user };
+    return MeResponseSchema.parse(response);
+  });
+
   app.get(`${API_PREFIX}/meta`, async (): Promise<MetaResponse> => ({
     appName: APP_NAME,
     version: config.appVersion,
@@ -382,8 +540,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       }
       limit = parsed;
     }
-    const items = store.list(limit);
-    return { items, total: store.count(), catalogSize: catalog.size };
+    const { ownerId } = authOf(request);
+    const items = store.list(limit, ownerId);
+    return { items, total: store.count(ownerId), catalogSize: catalog.size };
   });
 
   app.post(`${API_PREFIX}/recipes/query`, async (request, reply) => {
@@ -405,6 +564,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       excludeCatalogIds: parsed.data.excludeCatalogIds,
       client,
       requestId: request.id,
+      ownerId: authOf(request).ownerId,
     });
 
     request.log.info(
@@ -434,7 +594,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.get(`${API_PREFIX}/recipes/:id`, async (request) => {
     const params = request.params as { id?: string };
     const id = typeof params.id === 'string' ? params.id : '';
-    const recipe = id ? store.get(id) : null;
+    const recipe = id ? store.get(id, authOf(request).ownerId) : null;
     if (!recipe) throw new ApiError(404, 'RECIPE_NOT_FOUND', 'Рецепт не найден.');
     return recipe;
   });
@@ -451,6 +611,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       request: parsed.data,
       client,
       requestId: request.id,
+      ownerId: authOf(request).ownerId,
     });
 
     request.log.info(
@@ -492,6 +653,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       conversationId: parsed.data.conversationId,
       client,
       requestId: request.id,
+      ownerId: authOf(request).ownerId,
     });
     monitoring.recordToolCalls(
       request.id,
@@ -529,6 +691,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       approve: parsed.data.approve,
       client,
       requestId: request.id,
+      ownerId: authOf(request).ownerId,
     });
     monitoring.recordToolCalls(
       request.id,
@@ -556,20 +719,98 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const params = request.params as { id?: string };
     const id = typeof params.id === 'string' ? params.id : '';
     if (!id) throw new ApiError(404, 'CONVERSATION_NOT_FOUND', 'Диалог не найден.');
-    return assistant.getConversation(id);
+    return assistant.getConversation(id, authOf(request).ownerId);
   });
 
-  app.get(`${API_PREFIX}/favorites`, async (): Promise<FavoritesResponse> => ({
-    items: store.listFavorites(LIMITS.historyLimitMax),
-    total: store.countFavorites(),
-  }));
+  app.get(`${API_PREFIX}/favorites`, async (request): Promise<FavoritesResponse> => {
+    const { ownerId } = authOf(request);
+    return {
+      items: store.listFavorites(LIMITS.historyLimitMax, ownerId),
+      total: store.countFavorites(ownerId),
+    };
+  });
 
-  app.get(`${API_PREFIX}/shopping-list`, async (): Promise<ShoppingListResponse> => {
-    const items = store.listShoppingItems(true);
+  app.get(`${API_PREFIX}/shopping-list`, async (request): Promise<ShoppingListResponse> => {
+    const items = store.listShoppingItems(true, authOf(request).ownerId);
     return {
       items,
       total: items.length,
       openCount: items.filter((item) => !item.done).length,
+    };
+  });
+
+  /* --------------------------- Меню на неделю --------------------------- */
+
+  app.post(`${API_PREFIX}/menus`, async (request, reply) => {
+    const client = parseClientHeader(request.headers[CLIENT_HEADER]);
+    const parsed = GenerateMenuRequestSchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ApiError(400, 'VALIDATION_ERROR', humanizeValidation(parsed.error));
+    }
+    const { ownerId } = authOf(request);
+    let menu;
+    try {
+      menu = menuService.generate({ request: parsed.data, client, requestId: request.id });
+    } catch (error) {
+      if (error instanceof MenuEmptyError) {
+        throw new ApiError(422, 'MENU_NOT_POSSIBLE', error.message);
+      }
+      throw error;
+    }
+    store.saveMenu(menu, ownerId);
+    request.log.info(
+      {
+        event: 'menu_ready',
+        requestId: request.id,
+        client,
+        ownerId: ownerId === GUEST_OWNER_ID ? 'guest' : 'user',
+        days: menu.stats.days,
+        basketCount: menu.stats.basketCount,
+        repeatedProducts: menu.stats.repeatedProducts,
+        latencyMs: menu.meta.latencyMs,
+      },
+      'weekly menu ready',
+    );
+    return reply.code(201).send(menu);
+  });
+
+  app.get(`${API_PREFIX}/menus`, async (request): Promise<MenuListResponse> => {
+    const query = request.query as Record<string, unknown> | undefined;
+    const limit = parsePositiveLimit(query?.limit, MENU_LIMITS.historyLimitDefault, MENU_LIMITS.historyLimitMax);
+    const { ownerId } = authOf(request);
+    return {
+      items: store.listMenus(limit, ownerId),
+      total: store.countMenus(ownerId),
+      catalogSize: catalog.size,
+    };
+  });
+
+  app.get(`${API_PREFIX}/menus/:id`, async (request) => {
+    const params = request.params as { id?: string };
+    const id = typeof params.id === 'string' ? params.id : '';
+    const menu = id ? store.getMenu(id, authOf(request).ownerId) : null;
+    if (!menu) throw new ApiError(404, 'MENU_NOT_FOUND', 'Меню не найдено.');
+    return menu;
+  });
+
+  app.post(`${API_PREFIX}/menus/:id/shopping-list`, async (request): Promise<MenuToShoppingListResponse> => {
+    const params = request.params as { id?: string };
+    const id = typeof params.id === 'string' ? params.id : '';
+    const { ownerId } = authOf(request);
+    const menu = id ? store.getMenu(id, ownerId) : null;
+    if (!menu) throw new ApiError(404, 'MENU_NOT_FOUND', 'Меню не найдено.');
+    const client = parseClientHeader(request.headers[CLIENT_HEADER]);
+    const { added, skipped } = addMenuBasketToShoppingList(store, menu, ownerId, client, new Date().toISOString());
+    const items = store.listShoppingItems(true, ownerId);
+    return {
+      menuId: menu.id,
+      added,
+      skipped,
+      shoppingList: {
+        items,
+        total: items.length,
+        openCount: items.filter((item) => !item.done).length,
+      },
     };
   });
 

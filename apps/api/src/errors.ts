@@ -24,6 +24,10 @@ export function humanizeValidation(error: ZodError): string {
     servings: 'Поле servings: целое число порций от 1 до 8',
     note: 'Поле note: текст до 200 символов',
     excludeCatalogIds: 'Поле excludeCatalogIds: до 30 идентификаторов рецептов',
+    email: 'Поле email: укажите корректный адрес почты (до 254 символов)',
+    password: 'Поле password: пароль от 8 до 100 символов',
+    name: 'Поле name: имя до 60 символов',
+    days: 'Поле days: целое число дней от 1 до 7',
   };
   if (path && messages[path]) return messages[path]!;
   return `Некорректное поле ${path || 'запроса'}: ${issue.message}`;
