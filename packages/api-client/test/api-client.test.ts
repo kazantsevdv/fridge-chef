@@ -182,3 +182,61 @@ test('аккаунт и меню: Bearer-токен, cookie-режим и нов
   assert.equal(calls.length, 3);
 });
 
+
+test('избранное и список покупок: удаление, очистка и отметка «куплено»', async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const emptyFavorites = { items: [], total: 0 };
+  const shopping = {
+    items: [
+      {
+        id: 'shop_1',
+        name: 'Молоко',
+        amount: '1 л',
+        done: true,
+        sourceRecipeId: null,
+        sourceTitle: null,
+        createdAt: '2026-12-19T10:00:00.000Z',
+        updatedAt: '2026-12-19T10:05:00.000Z',
+      },
+    ],
+    total: 1,
+    openCount: 0,
+  };
+  const responses: unknown[] = [emptyFavorites, emptyFavorites, shopping, shopping, { items: [], total: 0, openCount: 0 }];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(responses.shift()), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  const client = createApiClient({
+    baseUrl: 'https://fridge.example.com/api/v1',
+    client: 'web',
+    fetch: fakeFetch,
+    credentials: 'include',
+  });
+
+  await client.removeFavorite('wb-omelet');
+  assert.equal(calls[0]!.url, 'https://fridge.example.com/api/v1/favorites/wb-omelet');
+  assert.equal(calls[0]!.init.method, 'DELETE');
+
+  await client.clearFavorites();
+  assert.equal(calls[1]!.url, 'https://fridge.example.com/api/v1/favorites');
+  assert.equal(calls[1]!.init.method, 'DELETE');
+
+  const done = await client.setShoppingItemDone('shop_1', { done: true });
+  assert.equal(done.openCount, 0);
+  assert.equal(calls[2]!.url, 'https://fridge.example.com/api/v1/shopping-list/shop_1/done');
+  assert.equal(calls[2]!.init.method, 'POST');
+  assert.deepEqual(JSON.parse(String(calls[2]!.init.body)), { done: true });
+
+  await client.removeShoppingItem('shop_1');
+  assert.equal(calls[3]!.url, 'https://fridge.example.com/api/v1/shopping-list/shop_1');
+  assert.equal(calls[3]!.init.method, 'DELETE');
+
+  const cleared = await client.clearShoppingList();
+  assert.equal(cleared.total, 0);
+  assert.equal(calls[4]!.url, 'https://fridge.example.com/api/v1/shopping-list');
+  assert.equal(calls[4]!.init.method, 'DELETE');
+});

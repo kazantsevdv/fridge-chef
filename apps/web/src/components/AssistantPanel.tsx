@@ -152,6 +152,10 @@ export function AssistantPanel({ user }: { user: User | null }) {
   const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
   const [shoppingOpenCount, setShoppingOpenCount] = useState(0);
   const [sideLoading, setSideLoading] = useState(false);
+  const [favoriteBusyId, setFavoriteBusyId] = useState<string | null>(null);
+  const [favoritesClearing, setFavoritesClearing] = useState(false);
+  const [shoppingBusyId, setShoppingBusyId] = useState<string | null>(null);
+  const [shoppingClearing, setShoppingClearing] = useState(false);
 
   const listRef = useRef<HTMLDivElement>(null);
   const busy = sending || confirmingId !== null;
@@ -312,6 +316,81 @@ export function AssistantPanel({ user }: { user: User | null }) {
       setError(describeError(confirmError));
     } finally {
       setConfirmingId(null);
+    }
+  };
+
+  const removeFavorite = async (recipeId: string) => {
+    if (favoriteBusyId || favoritesClearing) return;
+    setError(null);
+    setFavoriteBusyId(recipeId);
+    try {
+      const response = await api.removeFavorite(recipeId);
+      setFavorites(response.items);
+      setFavoritesTotal(response.total);
+    } catch (removeError) {
+      setError(describeError(removeError));
+    } finally {
+      setFavoriteBusyId(null);
+    }
+  };
+
+  const clearFavorites = async () => {
+    if (favoritesClearing || favoriteBusyId) return;
+    setError(null);
+    setFavoritesClearing(true);
+    try {
+      const response = await api.clearFavorites();
+      setFavorites(response.items);
+      setFavoritesTotal(response.total);
+    } catch (clearError) {
+      setError(describeError(clearError));
+    } finally {
+      setFavoritesClearing(false);
+    }
+  };
+
+  const toggleShoppingItem = async (item: ShoppingItem) => {
+    if (shoppingBusyId || shoppingClearing) return;
+    setError(null);
+    setShoppingBusyId(item.id);
+    try {
+      const response = await api.setShoppingItemDone(item.id, { done: !item.done });
+      setShoppingItems(response.items);
+      setShoppingOpenCount(response.openCount);
+    } catch (toggleError) {
+      setError(describeError(toggleError));
+    } finally {
+      setShoppingBusyId(null);
+    }
+  };
+
+  const removeShoppingItem = async (itemId: string) => {
+    if (shoppingBusyId || shoppingClearing) return;
+    setError(null);
+    setShoppingBusyId(itemId);
+    try {
+      const response = await api.removeShoppingItem(itemId);
+      setShoppingItems(response.items);
+      setShoppingOpenCount(response.openCount);
+    } catch (removeError) {
+      setError(describeError(removeError));
+    } finally {
+      setShoppingBusyId(null);
+    }
+  };
+
+  const clearShoppingList = async () => {
+    if (shoppingClearing || shoppingBusyId) return;
+    setError(null);
+    setShoppingClearing(true);
+    try {
+      const response = await api.clearShoppingList();
+      setShoppingItems(response.items);
+      setShoppingOpenCount(response.openCount);
+    } catch (clearError) {
+      setError(describeError(clearError));
+    } finally {
+      setShoppingClearing(false);
     }
   };
 
@@ -481,15 +560,27 @@ export function AssistantPanel({ user }: { user: User | null }) {
               <BookIcon width={16} height={16} /> Избранное
               <span className="assistant-side__count">{favoritesTotal}</span>
             </h3>
-            <button
-              type="button"
-              className="btn btn--icon btn--tiny"
-              onClick={() => void refreshSidebar()}
-              disabled={sideLoading}
-              aria-label="Обновить избранное и список покупок"
-            >
-              <RefreshIcon width={15} height={15} className={sideLoading ? 'spin' : ''} />
-            </button>
+            <div className="assistant-side__actions">
+              {favorites.length > 0 && (
+                <button
+                  type="button"
+                  className="assistant-side__clear"
+                  onClick={() => void clearFavorites()}
+                  disabled={favoritesClearing || favoriteBusyId !== null}
+                >
+                  {favoritesClearing ? 'Очищаем…' : 'Очистить всё'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn--icon btn--tiny"
+                onClick={() => void refreshSidebar()}
+                disabled={sideLoading}
+                aria-label="Обновить избранное и список покупок"
+              >
+                <RefreshIcon width={15} height={15} className={sideLoading ? 'spin' : ''} />
+              </button>
+            </div>
           </div>
           {favorites.length === 0 ? (
             <p className="assistant-side__empty">Пока пусто — попросите помощника сохранить рецепт.</p>
@@ -497,10 +588,26 @@ export function AssistantPanel({ user }: { user: User | null }) {
             <ul className="assistant-side__list">
               {favorites.map((item) => (
                 <li key={item.recipeId} className="assistant-side__item">
-                  <span className="assistant-side__name">{item.title}</span>
-                  <span className="assistant-side__meta">
-                    {item.timeMinutes} мин{item.category ? ` · ${item.category}` : ''} · {item.recipeId}
-                  </span>
+                  <div className="assistant-side__item-main">
+                    <span className="assistant-side__name">{item.title}</span>
+                    <span className="assistant-side__meta">
+                      {item.timeMinutes} мин{item.category ? ` · ${item.category}` : ''} · {item.recipeId}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="assistant-side__remove"
+                    onClick={() => void removeFavorite(item.recipeId)}
+                    disabled={favoritesClearing || favoriteBusyId === item.recipeId}
+                    aria-label={`Удалить «${item.title}» из избранного`}
+                    title="Удалить из избранного"
+                  >
+                    {favoriteBusyId === item.recipeId ? (
+                      <span className="spinner spinner--dark" aria-hidden="true" />
+                    ) : (
+                      <CloseIcon width={14} height={14} />
+                    )}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -515,26 +622,62 @@ export function AssistantPanel({ user }: { user: User | null }) {
                 {shoppingOpenCount > 0 ? `${shoppingOpenCount} купить` : 'всё куплено'}
               </span>
             </h3>
+            <div className="assistant-side__actions">
+              {shoppingItems.length > 0 && (
+                <button
+                  type="button"
+                  className="assistant-side__clear"
+                  onClick={() => void clearShoppingList()}
+                  disabled={shoppingClearing || shoppingBusyId !== null}
+                >
+                  {shoppingClearing ? 'Очищаем…' : 'Очистить список'}
+                </button>
+              )}
+            </div>
           </div>
           {shoppingItems.length === 0 ? (
-            <p className="assistant-side__empty">Список пуст — попросите помощника добавить продукты.</p>
+            <p className="assistant-side__empty">Список пуст — добавьте продукты из меню или попросите помощника.</p>
           ) : (
             <ul className="assistant-side__list">
               {shoppingItems.map((item) => (
                 <li key={item.id} className={`shopping-item${item.done ? ' is-done' : ''}`}>
-                  <span className="shopping-item__check" aria-hidden="true">
-                    {item.done ? <CheckIcon width={13} height={13} /> : null}
-                  </span>
+                  <button
+                    type="button"
+                    className="shopping-item__check"
+                    onClick={() => void toggleShoppingItem(item)}
+                    disabled={shoppingClearing || shoppingBusyId === item.id}
+                    aria-label={
+                      item.done ? `Вернуть «${item.name}» в список покупок` : `Отметить «${item.name}» купленным`
+                    }
+                    aria-pressed={item.done}
+                    title={item.done ? 'Вернуть в список' : 'Отметить купленным'}
+                  >
+                    {shoppingBusyId === item.id ? (
+                      <span className="spinner spinner--dark" aria-hidden="true" />
+                    ) : item.done ? (
+                      <CheckIcon width={13} height={13} />
+                    ) : null}
+                  </button>
                   <span className="shopping-item__name">{item.name}</span>
                   {item.amount && <span className="shopping-item__amount">{item.amount}</span>}
+                  <button
+                    type="button"
+                    className="shopping-item__remove"
+                    onClick={() => void removeShoppingItem(item.id)}
+                    disabled={shoppingClearing || shoppingBusyId === item.id}
+                    aria-label={`Удалить «${item.name}» из списка покупок`}
+                    title="Удалить из списка"
+                  >
+                    <CloseIcon width={13} height={13} />
+                  </button>
                 </li>
               ))}
             </ul>
           )}
           <p className="assistant-side__note">
             {user
-              ? 'Личные для вашего аккаунта. Меняются только через подтверждение.'
-              : 'Гостевые — только в этом браузере. Войдите, чтобы хранить их в аккаунте. Меняются только через подтверждение.'}
+              ? 'Личные для вашего аккаунта. Отмечайте купленное и удаляйте лишнее здесь или через помощника (с подтверждением).'
+              : 'Гостевые — только в этом браузере. Отмечайте купленное и удаляйте лишнее здесь или через помощника (с подтверждением).'}
           </p>
         </section>
       </aside>

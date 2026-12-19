@@ -15,6 +15,7 @@ import {
   RecipeListResponseSchema,
   RecipeQueryResponseSchema,
   RecipeSchema,
+  ShoppingItemDoneRequestSchema,
   ShoppingListResponseSchema,
   type AssistantChatRequestInput,
   type AssistantChatResponse,
@@ -38,6 +39,7 @@ import {
   type RecipeListResponse,
   type RecipeQueryResponse,
   type RegisterRequestInput,
+  type ShoppingItemDoneRequestInput,
   type ShoppingListResponse,
 } from '@fridge-chef/contracts';
 
@@ -104,7 +106,21 @@ export interface ApiClient {
   confirmAssistantAction(input: AssistantConfirmRequest, options?: RequestOptions): Promise<AssistantChatResponse>;
   getAssistantConversation(id: string, options?: RequestOptions): Promise<AssistantConversationResponse>;
   listFavorites(options?: RequestOptions): Promise<FavoritesResponse>;
+  /** Удалить один рецепт из избранного. */
+  removeFavorite(recipeId: string, options?: RequestOptions): Promise<FavoritesResponse>;
+  /** Очистить всё избранное. */
+  clearFavorites(options?: RequestOptions): Promise<FavoritesResponse>;
   getShoppingList(options?: RequestOptions): Promise<ShoppingListResponse>;
+  /** Отметить пункт списка покупок купленным или вернуть в список. */
+  setShoppingItemDone(
+    itemId: string,
+    input: ShoppingItemDoneRequestInput,
+    options?: RequestOptions,
+  ): Promise<ShoppingListResponse>;
+  /** Удалить один пункт списка покупок. */
+  removeShoppingItem(itemId: string, options?: RequestOptions): Promise<ShoppingListResponse>;
+  /** Очистить список покупок целиком. */
+  clearShoppingList(options?: RequestOptions): Promise<ShoppingListResponse>;
 }
 
 function normalizeBaseUrl(baseUrl: string): string {
@@ -123,7 +139,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const generationTimeoutMs = options.generationTimeoutMs ?? 90_000;
 
   async function request<T>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'DELETE',
     path: string,
     schema: SchemaLike<T>,
     init: { body?: unknown; timeoutMs: number; signal?: AbortSignal },
@@ -275,7 +291,27 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }),
     listFavorites: (opts) =>
       request('GET', '/favorites', FavoritesResponseSchema, { timeoutMs, signal: opts?.signal }),
+    removeFavorite: (recipeId, opts) =>
+      request('DELETE', `/favorites/${encodeURIComponent(recipeId)}`, FavoritesResponseSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    clearFavorites: (opts) =>
+      request('DELETE', '/favorites', FavoritesResponseSchema, { timeoutMs, signal: opts?.signal }),
     getShoppingList: (opts) =>
       request('GET', '/shopping-list', ShoppingListResponseSchema, { timeoutMs, signal: opts?.signal }),
+    setShoppingItemDone: (itemId, input, opts) =>
+      request('POST', `/shopping-list/${encodeURIComponent(itemId)}/done`, ShoppingListResponseSchema, {
+        body: input,
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    removeShoppingItem: (itemId, opts) =>
+      request('DELETE', `/shopping-list/${encodeURIComponent(itemId)}`, ShoppingListResponseSchema, {
+        timeoutMs,
+        signal: opts?.signal,
+      }),
+    clearShoppingList: (opts) =>
+      request('DELETE', '/shopping-list', ShoppingListResponseSchema, { timeoutMs, signal: opts?.signal }),
   };
 }

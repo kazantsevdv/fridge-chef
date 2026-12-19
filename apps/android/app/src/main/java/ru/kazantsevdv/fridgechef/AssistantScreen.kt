@@ -174,9 +174,21 @@ internal fun AssistantTab(state: UiState, viewModel: AppViewModel) {
         }
         item(key = "assistant-input") { AssistantInputCard(state = state, viewModel = viewModel) }
         item(key = "assistant-favorites") {
-            AssistantFavoritesCard(state = state, onRefresh = viewModel::refreshAssistantSidebar)
+            AssistantFavoritesCard(
+                state = state,
+                onRefresh = viewModel::refreshAssistantSidebar,
+                onRemove = viewModel::removeFavorite,
+                onClear = viewModel::clearFavorites,
+            )
         }
-        item(key = "assistant-shopping") { AssistantShoppingCard(state = state) }
+        item(key = "assistant-shopping") {
+            AssistantShoppingCard(
+                state = state,
+                onToggle = viewModel::toggleShoppingItem,
+                onRemove = { item -> viewModel.removeShoppingItem(item.id) },
+                onClear = viewModel::clearShoppingList,
+            )
+        }
     }
 }
 
@@ -665,7 +677,12 @@ private fun AssistantErrorAlert(message: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun AssistantFavoritesCard(state: UiState, onRefresh: () -> Unit) {
+private fun AssistantFavoritesCard(
+    state: UiState,
+    onRefresh: () -> Unit,
+    onRemove: (String) -> Unit,
+    onClear: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -700,6 +717,21 @@ private fun AssistantFavoritesCard(state: UiState, onRefresh: () -> Unit) {
                         color = FcColors.AccentDeep,
                     )
                 }
+                if (state.assistantFavorites.isNotEmpty()) {
+                    Surface(
+                        onClick = onClear,
+                        enabled = !state.assistantSideLoading,
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.Transparent,
+                    ) {
+                        Text(
+                            "Очистить",
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = FcColors.Danger,
+                        )
+                    }
+                }
                 Surface(
                     onClick = onRefresh,
                     enabled = !state.assistantSideLoading,
@@ -733,18 +765,38 @@ private fun AssistantFavoritesCard(state: UiState, onRefresh: () -> Unit) {
                 )
             } else {
                 state.assistantFavorites.forEach { favorite ->
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            favorite.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = FcColors.Ink,
-                        )
-                        val meta = buildString {
-                            append("${favorite.timeMinutes} мин")
-                            favorite.category?.let { append(" · $it") }
-                            append(" · ${favorite.recipeId}")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
+                        ) {
+                            Text(
+                                favorite.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = FcColors.Ink,
+                            )
+                            val meta = buildString {
+                                append("${favorite.timeMinutes} мин")
+                                favorite.category?.let { append(" · $it") }
+                                append(" · ${favorite.recipeId}")
+                            }
+                            Text(meta, style = MaterialTheme.typography.bodySmall, color = FcColors.Muted)
                         }
-                        Text(meta, style = MaterialTheme.typography.bodySmall, color = FcColors.Muted)
+                        IconButton(
+                            onClick = { onRemove(favorite.recipeId) },
+                            modifier = Modifier.size(28.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "Удалить из избранного",
+                                tint = FcColors.Muted,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -753,7 +805,12 @@ private fun AssistantFavoritesCard(state: UiState, onRefresh: () -> Unit) {
 }
 
 @Composable
-private fun AssistantShoppingCard(state: UiState) {
+private fun AssistantShoppingCard(
+    state: UiState,
+    onToggle: (ShoppingItem) -> Unit,
+    onRemove: (ShoppingItem) -> Unit,
+    onClear: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -788,18 +845,35 @@ private fun AssistantShoppingCard(state: UiState) {
                         color = FcColors.AccentDeep,
                     )
                 }
+                if (state.assistantShoppingItems.isNotEmpty()) {
+                    Surface(
+                        onClick = onClear,
+                        enabled = !state.assistantSideLoading,
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.Transparent,
+                    ) {
+                        Text(
+                            "Очистить",
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = FcColors.Danger,
+                        )
+                    }
+                }
             }
             if (state.assistantShoppingItems.isEmpty()) {
                 Text(
-                    "Список пуст — попросите помощника добавить продукты.",
+                    "Список пуст — добавьте продукты из меню или попросите помощника.",
                     style = MaterialTheme.typography.bodySmall,
                     color = FcColors.Muted,
                 )
             } else {
-                state.assistantShoppingItems.forEach { item -> ShoppingItemRow(item) }
+                state.assistantShoppingItems.forEach { item ->
+                    ShoppingItemRow(item = item, onToggle = { onToggle(item) }, onRemove = { onRemove(item) })
+                }
             }
             Text(
-                "Общие для веба и Android. Меняются только через подтверждение.",
+                "Личные для аккаунта или этого устройства. Отмечайте купленное и удаляйте лишнее здесь или через помощника (с подтверждением).",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                 color = FcColors.Muted,
             )
@@ -808,31 +882,27 @@ private fun AssistantShoppingCard(state: UiState) {
 }
 
 @Composable
-private fun ShoppingItemRow(item: ShoppingItem) {
+private fun ShoppingItemRow(item: ShoppingItem, onToggle: () -> Unit, onRemove: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(18.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (item.done) FcColors.Green else Color.Transparent)
-                .border(
-                    width = 1.5.dp,
-                    color = if (item.done) FcColors.Green else FcColors.LineStrong,
-                    shape = RoundedCornerShape(6.dp),
-                ),
-            contentAlignment = Alignment.Center,
+        Surface(
+            onClick = onToggle,
+            shape = RoundedCornerShape(6.dp),
+            color = if (item.done) FcColors.Green else Color.Transparent,
+            border = BorderStroke(1.5.dp, if (item.done) FcColors.Green else FcColors.LineStrong),
         ) {
-            if (item.done) {
-                Icon(
-                    Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(12.dp),
-                )
+            Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                if (item.done) {
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = "Вернуть в список покупок",
+                        tint = Color.White,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
             }
         }
         Text(
@@ -844,6 +914,14 @@ private fun ShoppingItemRow(item: ShoppingItem) {
         )
         if (item.amount.isNotBlank()) {
             Text(item.amount, style = MaterialTheme.typography.bodySmall, color = FcColors.Muted)
+        }
+        IconButton(onClick = onRemove, modifier = Modifier.size(26.dp)) {
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = "Удалить из списка покупок",
+                tint = FcColors.Muted,
+                modifier = Modifier.size(15.dp),
+            )
         }
     }
 }

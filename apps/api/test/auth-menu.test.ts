@@ -971,3 +971,179 @@ test('гостевые профили: cookie fc_guest на браузер, X-Gu
     await ctx.close();
   }
 });
+
+test('избранное и список покупок: удаление по одному, очистка, отметка «куплено», изоляция владельцев', async () => {
+  const ctx = setup();
+  try {
+    const alice = (await register(ctx, 'alice-fav@example.com', 'password123')).body!;
+    const bob = (await register(ctx, 'bob-fav@example.com', 'password123')).body!;
+    const favorite = (recipeId: string, title: string) => ({
+      recipeId,
+      kind: 'catalog' as const,
+      title,
+      timeMinutes: 20,
+      category: 'Супы',
+      savedAt: '2026-12-19T10:00:00.000Z',
+    });
+    ctx.store.addFavorite(favorite('wb-omelet', 'Омлет'), alice.user.id);
+    ctx.store.addFavorite(favorite('wb-salad', 'Салат'), alice.user.id);
+    ctx.store.addFavorite(favorite('wb-omelet', 'Омлет'), bob.user.id);
+
+    // Алиса удаляет один рецепт; у Боба тот же рецепт остаётся.
+    const delOne = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/v1/favorites/wb-omelet',
+      headers: bearer(alice.token),
+    });
+    assert.equal(delOne.statusCode, 200);
+    const afterOne = FavoritesResponseSchema.parse(delOne.json());
+    assert.deepEqual(afterOne.items.map((item) => item.recipeId), ['wb-salad']);
+    assert.equal(afterOne.total, 1);
+
+    // Чужое избранное не удаляется (404), повторное удаление — тоже 404.
+    const bobDelAlien = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/v1/favorites/wb-salad',
+      headers: bearer(bob.token),
+    });
+    assert.equal(bobDelAlien.statusCode, 404);
+    assert.equal(ErrorResponseSchema.parse(bobDelAlien.json()).error.code, 'FAVORITE_NOT_FOUND');
+    const again = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/v1/favorites/wb-omelet',
+      headers: bearer(alice.token),
+    });
+    assert.equal(again.statusCode, 404);
+
+    // Очистка всего избранного у Алисы не трогает Боба.
+    const cleared = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/v1/favorites',
+      headers: bearer(alice.token),
+    });
+    assert.equal(cleared.statusCode, 200);
+    assert.equal(FavoritesResponseSchema.parse(cleared.json()).total, 0);
+    const bobFav = FavoritesResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/favorites', headers: bearer(bob.token) })).json(),
+    );
+    assert.equal(bobFav.total, 1);
+
+    // Гость со своей cookie не видит чужое избранное.
+    const guestMe = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { 'x-cookie-consent': 'accepted' },
+    });
+    const guestCookie = setCookies(guestMe)
+      .find((cookie) => cookie.startsWith('fc_guest='))!
+      .split(';')[0]!;
+    const guestFav = FavoritesResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/favorites', headers: { cookie: guestCookie } })).json(),
+    );
+    assert.equal(guestFav.total, 0);
+
+    // Список покупок.
+    const addItem = (id: string, name: string, amount: string, owner: string) =>
+      ctx.store.addShoppingItem(
+        {
+          id,
+          name,
+          amount,
+          sourceRecipeId: null,
+          sourceTitle: null,
+          client: 'web',
+          createdAt: '2026-12-19T10:00:00.000Z',
+        },
+        owner,
+      );
+    addItem('shop_a1', 'Молоко', '1 л', alice.user.id);
+    addItem('shop_a2', 'Хлеб', '1 шт.', alice.user.id);
+    addItem('shop_b1', 'Сыр', '200 г', bob.user.id);
+
+    const done = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/shopping-list/shop_a1/done',
+      headers: bearer(alice.token),
+      payload: { done: true },
+    });
+    assert.equal(done.statusCode, 200);
+    const shopDone = ShoppingListResponseSchema.parse(done.json());
+    assert.equal(shopDone.total, 2);
+    assert.equal(shopDone.openCount, 1);
+    assert.equal(shopDone.items.find((item) => item.id === 'shop_a1')?.done, true);
+
+    const undone = ShoppingListResponseSchema.parse(
+      (
+        await ctx.app.inject({
+          method: 'POST',
+          url: '/api/v1/shopping-list/shop_a1/done',
+          headers: bearer(alice.token),
+          payload: { done: false },
+        })
+      ).json(),
+    );
+    assert.equal(undone.openCount, 2);
+
+    // Боб не может отметить или удалить чужой пункт.
+    const bobDone = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/shopping-list/shop_a1/done',
+      headers: bearer(bob.token),
+      payload: { done: true },
+    });
+    assert.equal(bobDone.statusCode, 404);
+    assert.equal(ErrorResponseSchema.parse(bobDone.json()).error.code, 'SHOPPING_ITEM_NOT_FOUND');
+    const bobDelete = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/v1/shopping-list/shop_a1',
+      headers: bearer(bob.token),
+    });
+    assert.equal(bobDelete.statusCode, 404);
+
+    const invalid = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/shopping-list/shop_a1/done',
+      headers: bearer(alice.token),
+      payload: { done: 'yes' },
+    });
+    assert.equal(invalid.statusCode, 400);
+    assert.equal(ErrorResponseSchema.parse(invalid.json()).error.code, 'VALIDATION_ERROR');
+
+    // Удаление одного пункта и очистка всего списка.
+    const removed = ShoppingListResponseSchema.parse(
+      (
+        await ctx.app.inject({
+          method: 'DELETE',
+          url: '/api/v1/shopping-list/shop_a2',
+          headers: bearer(alice.token),
+        })
+      ).json(),
+    );
+    assert.deepEqual(removed.items.map((item) => item.id), ['shop_a1']);
+    const removeMissing = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/v1/shopping-list/shop_a2',
+      headers: bearer(alice.token),
+    });
+    assert.equal(removeMissing.statusCode, 404);
+
+    const clearedShop = ShoppingListResponseSchema.parse(
+      (
+        await ctx.app.inject({
+          method: 'DELETE',
+          url: '/api/v1/shopping-list',
+          headers: bearer(alice.token),
+        })
+      ).json(),
+    );
+    assert.equal(clearedShop.total, 0);
+    assert.equal(clearedShop.openCount, 0);
+
+    const bobShop = ShoppingListResponseSchema.parse(
+      (await ctx.app.inject({ method: 'GET', url: '/api/v1/shopping-list', headers: bearer(bob.token) })).json(),
+    );
+    assert.deepEqual(bobShop.items.map((item) => item.id), ['shop_b1']);
+  } finally {
+    await ctx.close();
+  }
+});

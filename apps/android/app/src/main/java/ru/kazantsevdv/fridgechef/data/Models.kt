@@ -252,6 +252,11 @@ data class ShoppingListResponse(
     val openCount: Int = 0,
 )
 
+@Serializable
+data class ShoppingItemDoneRequest(
+    val done: Boolean,
+)
+
 const val ASSISTANT_MESSAGE_MAX_LENGTH = 1000
 const val ASSISTANT_MESSAGE_MIN_LENGTH = 2
 

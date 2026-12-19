@@ -3041,3 +3041,103 @@ ol {
   }
 }
 
+
+/* ---------- Управление избранным и списком покупок ---------- */
+
+.assistant-side__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.assistant-side__clear {
+  border: 0;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.assistant-side__clear:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.assistant-side__clear:disabled {
+  opacity: 0.55;
+}
+
+.assistant-side__item {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.assistant-side__item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.assistant-side__remove,
+.shopping-item__remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.assistant-side__remove:hover:not(:disabled),
+.shopping-item__remove:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.assistant-side__remove:disabled,
+.shopping-item__remove:disabled {
+  opacity: 0.5;
+}
+
+.shopping-item__check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.shopping-item__check:hover:not(:disabled) {
+  border-color: var(--green);
+}
+
+.shopping-item.is-done .shopping-item__check {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.shopping-item__check:disabled {
+  opacity: 0.6;
+}
+
+.shopping-item__check .spinner {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+}

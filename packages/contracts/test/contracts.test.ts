@@ -28,6 +28,7 @@ import {
   MenuSchema,
   MenuToShoppingListResponseSchema,
   RegisterRequestSchema,
+  ShoppingItemDoneRequestSchema,
 } from '../src/index.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -330,3 +331,10 @@ test('меню на неделю: значения по умолчанию, гр
   });
 });
 
+
+test('список покупок: запрос отметки «куплено»', () => {
+  assert.deepEqual(ShoppingItemDoneRequestSchema.parse({ done: true }), { done: true });
+  assert.deepEqual(ShoppingItemDoneRequestSchema.parse({ done: false }), { done: false });
+  assert.equal(ShoppingItemDoneRequestSchema.safeParse({ done: 'yes' }).success, false);
+  assert.equal(ShoppingItemDoneRequestSchema.safeParse({}).success, false);
+});

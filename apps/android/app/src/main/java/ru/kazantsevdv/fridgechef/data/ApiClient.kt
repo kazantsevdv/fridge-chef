@@ -127,8 +127,41 @@ class FridgeApi(
     suspend fun listFavorites(): FavoritesResponse =
         request("GET", "/favorites", null, FavoritesResponse.serializer(), READ_TIMEOUT_MS)
 
+    suspend fun removeFavorite(recipeId: String): FavoritesResponse =
+        request(
+            method = "DELETE",
+            path = "/favorites/${java.net.URLEncoder.encode(recipeId, "UTF-8")}",
+            body = null,
+            serializer = FavoritesResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
+    suspend fun clearFavorites(): FavoritesResponse =
+        request("DELETE", "/favorites", null, FavoritesResponse.serializer(), READ_TIMEOUT_MS)
+
     suspend fun getShoppingList(): ShoppingListResponse =
         request("GET", "/shopping-list", null, ShoppingListResponse.serializer(), READ_TIMEOUT_MS)
+
+    suspend fun setShoppingItemDone(itemId: String, done: Boolean): ShoppingListResponse =
+        request(
+            method = "POST",
+            path = "/shopping-list/${java.net.URLEncoder.encode(itemId, "UTF-8")}/done",
+            body = json.encodeToString(ShoppingItemDoneRequest.serializer(), ShoppingItemDoneRequest(done)),
+            serializer = ShoppingListResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
+    suspend fun removeShoppingItem(itemId: String): ShoppingListResponse =
+        request(
+            method = "DELETE",
+            path = "/shopping-list/${java.net.URLEncoder.encode(itemId, "UTF-8")}",
+            body = null,
+            serializer = ShoppingListResponse.serializer(),
+            readTimeoutMs = READ_TIMEOUT_MS,
+        )
+
+    suspend fun clearShoppingList(): ShoppingListResponse =
+        request("DELETE", "/shopping-list", null, ShoppingListResponse.serializer(), READ_TIMEOUT_MS)
 
     private suspend fun <T> request(
         method: String,

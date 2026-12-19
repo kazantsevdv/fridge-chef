@@ -31,6 +31,7 @@ import {
   RecipeQueryResponseSchema,
   RecipeSchema,
   RegisterRequestSchema,
+  ShoppingItemDoneRequestSchema,
   ShoppingListResponseSchema,
   SUGGESTED_INGREDIENTS,
   TIME_OPTIONS,
@@ -653,6 +654,30 @@ export function buildOpenApi(): Record<string, unknown> {
             },
           },
         },
+        delete: {
+          operationId: 'clearFavorites',
+          summary: 'Очистить всё избранное пользователя',
+          responses: {
+            '200': {
+              description: 'Обновлённое (пустое) избранное',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/FavoritesResponse' } } },
+            },
+          },
+        },
+      },
+      '/favorites/{recipeId}': {
+        delete: {
+          operationId: 'removeFavorite',
+          summary: 'Удалить один рецепт из избранного',
+          parameters: [{ name: 'recipeId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': {
+              description: 'Обновлённое избранное',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/FavoritesResponse' } } },
+            },
+            '404': { description: 'Рецепт не найден в избранном', content: errorContent },
+          },
+        },
       },
       '/shopping-list': {
         get: {
@@ -663,6 +688,49 @@ export function buildOpenApi(): Record<string, unknown> {
               description: 'Список покупок',
               content: { 'application/json': { schema: { $ref: '#/components/schemas/ShoppingListResponse' } } },
             },
+          },
+        },
+        delete: {
+          operationId: 'clearShoppingList',
+          summary: 'Очистить список покупок целиком',
+          responses: {
+            '200': {
+              description: 'Обновлённый (пустой) список покупок',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ShoppingListResponse' } } },
+            },
+          },
+        },
+      },
+      '/shopping-list/{id}/done': {
+        post: {
+          operationId: 'setShoppingItemDone',
+          summary: 'Отметить пункт списка покупок купленным или вернуть в список',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ShoppingItemDoneRequest' } } },
+          },
+          responses: {
+            '200': {
+              description: 'Обновлённый список покупок',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ShoppingListResponse' } } },
+            },
+            '400': { description: 'Ошибка валидации', content: errorContent },
+            '404': { description: 'Пункт не найден', content: errorContent },
+          },
+        },
+      },
+      '/shopping-list/{id}': {
+        delete: {
+          operationId: 'removeShoppingItem',
+          summary: 'Удалить один пункт списка покупок',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': {
+              description: 'Обновлённый список покупок',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ShoppingListResponse' } } },
+            },
+            '404': { description: 'Пункт не найден', content: errorContent },
           },
         },
       },
@@ -752,6 +820,7 @@ export function buildOpenApi(): Record<string, unknown> {
         PendingAction: component(PendingActionSchema, 'output'),
         FavoritesResponse: component(FavoritesResponseSchema, 'output'),
         ShoppingListResponse: component(ShoppingListResponseSchema, 'output'),
+        ShoppingItemDoneRequest: component(ShoppingItemDoneRequestSchema, 'input'),
         RegisterRequest: component(RegisterRequestSchema, 'input'),
         LoginRequest: component(LoginRequestSchema, 'input'),
         AuthResponse: component(AuthResponseSchema, 'output'),

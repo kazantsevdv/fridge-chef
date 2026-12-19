@@ -339,6 +339,13 @@ export const ShoppingListResponseSchema = z.object({
 });
 export type ShoppingListResponse = z.infer<typeof ShoppingListResponseSchema>;
 
+/** Отметить пункт списка покупок купленным или вернуть в список. */
+export const ShoppingItemDoneRequestSchema = z.object({
+  done: z.boolean(),
+});
+export type ShoppingItemDoneRequest = z.infer<typeof ShoppingItemDoneRequestSchema>;
+export type ShoppingItemDoneRequestInput = z.input<typeof ShoppingItemDoneRequestSchema>;
+
 /* ------------------------------------------------------------------ */
 /* Меню на неделю: подбор блюд с переиспользованием продуктов          */
 /* ------------------------------------------------------------------ */

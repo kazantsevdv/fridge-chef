@@ -23,6 +23,7 @@ import {
   REQUEST_ID_HEADER,
   RegisterRequestSchema,
   SUGGESTED_INGREDIENTS,
+  ShoppingItemDoneRequestSchema,
   TIME_OPTIONS,
   normalizeIngredientText,
   type AuthResponse,
@@ -806,21 +807,74 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return assistant.getConversation(id, authOf(request).ownerId);
   });
 
-  app.get(`${API_PREFIX}/favorites`, async (request): Promise<FavoritesResponse> => {
-    const { ownerId } = authOf(request);
-    return {
-      items: store.listFavorites(LIMITS.historyLimitMax, ownerId),
-      total: store.countFavorites(ownerId),
-    };
+  const favoritesResponse = (ownerId: string): FavoritesResponse => ({
+    items: store.listFavorites(LIMITS.historyLimitMax, ownerId),
+    total: store.countFavorites(ownerId),
   });
-
-  app.get(`${API_PREFIX}/shopping-list`, async (request): Promise<ShoppingListResponse> => {
-    const items = store.listShoppingItems(true, authOf(request).ownerId);
+  const shoppingResponse = (ownerId: string): ShoppingListResponse => {
+    const items = store.listShoppingItems(true, ownerId);
     return {
       items,
       total: items.length,
       openCount: items.filter((item) => !item.done).length,
     };
+  };
+
+  app.get(`${API_PREFIX}/favorites`, async (request): Promise<FavoritesResponse> =>
+    favoritesResponse(authOf(request).ownerId),
+  );
+
+  app.delete(`${API_PREFIX}/favorites`, async (request): Promise<FavoritesResponse> => {
+    const { ownerId } = authOf(request);
+    store.clearFavorites(ownerId);
+    return favoritesResponse(ownerId);
+  });
+
+  app.delete(`${API_PREFIX}/favorites/:recipeId`, async (request): Promise<FavoritesResponse> => {
+    const params = request.params as { recipeId?: string };
+    const recipeId = typeof params.recipeId === 'string' ? params.recipeId : '';
+    const { ownerId } = authOf(request);
+    if (!recipeId || !store.removeFavorite(recipeId, ownerId)) {
+      throw new ApiError(404, 'FAVORITE_NOT_FOUND', 'Рецепт не найден в избранном.');
+    }
+    return favoritesResponse(ownerId);
+  });
+
+  app.get(`${API_PREFIX}/shopping-list`, async (request): Promise<ShoppingListResponse> =>
+    shoppingResponse(authOf(request).ownerId),
+  );
+
+  app.delete(`${API_PREFIX}/shopping-list`, async (request): Promise<ShoppingListResponse> => {
+    const { ownerId } = authOf(request);
+    store.clearShoppingItems(ownerId);
+    return shoppingResponse(ownerId);
+  });
+
+  app.post(`${API_PREFIX}/shopping-list/:id/done`, async (request): Promise<ShoppingListResponse> => {
+    const params = request.params as { id?: string };
+    const id = typeof params.id === 'string' ? params.id : '';
+    const parsed = ShoppingItemDoneRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Поле done должно быть true или false.');
+    }
+    const { ownerId } = authOf(request);
+    const updated = id
+      ? store.updateShoppingItem(id, { done: parsed.data.done }, new Date().toISOString(), ownerId)
+      : null;
+    if (!updated) {
+      throw new ApiError(404, 'SHOPPING_ITEM_NOT_FOUND', 'Пункт списка покупок не найден.');
+    }
+    return shoppingResponse(ownerId);
+  });
+
+  app.delete(`${API_PREFIX}/shopping-list/:id`, async (request): Promise<ShoppingListResponse> => {
+    const params = request.params as { id?: string };
+    const id = typeof params.id === 'string' ? params.id : '';
+    const { ownerId } = authOf(request);
+    if (!id || !store.removeShoppingItem(id, ownerId)) {
+      throw new ApiError(404, 'SHOPPING_ITEM_NOT_FOUND', 'Пункт списка покупок не найден.');
+    }
+    return shoppingResponse(ownerId);
   });
 
   /* --------------------------- Меню на неделю --------------------------- */

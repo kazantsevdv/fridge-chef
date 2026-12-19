@@ -498,6 +498,101 @@ class AppViewModel @JvmOverloads constructor(
         }
     }
 
+    fun removeFavorite(recipeId: String) {
+        viewModelScope.launch {
+            try {
+                val response = api.removeFavorite(recipeId)
+                _state.update {
+                    it.copy(
+                        assistantFavorites = response.items,
+                        assistantFavoritesTotal = response.total,
+                        assistantError = null,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(assistantError = error.userMessage()) }
+            }
+        }
+    }
+
+    fun clearFavorites() {
+        viewModelScope.launch {
+            try {
+                val response = api.clearFavorites()
+                _state.update {
+                    it.copy(
+                        assistantFavorites = response.items,
+                        assistantFavoritesTotal = response.total,
+                        assistantError = null,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(assistantError = error.userMessage()) }
+            }
+        }
+    }
+
+    fun toggleShoppingItem(item: ShoppingItem) {
+        viewModelScope.launch {
+            try {
+                val response = api.setShoppingItemDone(item.id, !item.done)
+                _state.update {
+                    it.copy(
+                        assistantShoppingItems = response.items,
+                        assistantShoppingOpenCount = response.openCount,
+                        assistantError = null,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(assistantError = error.userMessage()) }
+            }
+        }
+    }
+
+    fun removeShoppingItem(itemId: String) {
+        viewModelScope.launch {
+            try {
+                val response = api.removeShoppingItem(itemId)
+                _state.update {
+                    it.copy(
+                        assistantShoppingItems = response.items,
+                        assistantShoppingOpenCount = response.openCount,
+                        assistantError = null,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(assistantError = error.userMessage()) }
+            }
+        }
+    }
+
+    fun clearShoppingList() {
+        viewModelScope.launch {
+            try {
+                val response = api.clearShoppingList()
+                _state.update {
+                    it.copy(
+                        assistantShoppingItems = response.items,
+                        assistantShoppingOpenCount = response.openCount,
+                        assistantError = null,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(assistantError = error.userMessage()) }
+            }
+        }
+    }
+
     fun refreshAssistantSidebar() {
         viewModelScope.launch {
             _state.update { it.copy(assistantSideLoading = true) }

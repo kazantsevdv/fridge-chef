@@ -680,6 +680,18 @@ export class RecipeStore {
     return row ? RecipeStore.parseFavorite(row) : null;
   }
 
+  removeFavorite(recipeId: string, ownerId = GUEST_OWNER_ID): boolean {
+    const result = this.db
+      .prepare(`DELETE FROM favorites WHERE user_id = ? AND recipe_id = ?`)
+      .run(ownerId, recipeId);
+    return Number(result.changes) > 0;
+  }
+
+  clearFavorites(ownerId = GUEST_OWNER_ID): number {
+    const result = this.db.prepare(`DELETE FROM favorites WHERE user_id = ?`).run(ownerId);
+    return Number(result.changes);
+  }
+
   /** Возвращает created=false, если рецепт уже был в избранном (идемпотентно). */
   addFavorite(favorite: Favorite, ownerId = GUEST_OWNER_ID): { favorite: Favorite; created: boolean } {
     const parsed = FavoriteSchema.parse(favorite);
@@ -782,6 +794,18 @@ export class RecipeStore {
       )
       .run(next.name, next.amount, next.done ? 1 : 0, updatedAt, id, ownerId);
     return this.getShoppingItem(id, ownerId);
+  }
+
+  removeShoppingItem(id: string, ownerId = GUEST_OWNER_ID): boolean {
+    const result = this.db
+      .prepare(`DELETE FROM shopping_items WHERE id = ? AND user_id = ?`)
+      .run(id, ownerId);
+    return Number(result.changes) > 0;
+  }
+
+  clearShoppingItems(ownerId = GUEST_OWNER_ID): number {
+    const result = this.db.prepare(`DELETE FROM shopping_items WHERE user_id = ?`).run(ownerId);
+    return Number(result.changes);
   }
 
   /* ---------------------- Подтверждения действий ---------------------- */
